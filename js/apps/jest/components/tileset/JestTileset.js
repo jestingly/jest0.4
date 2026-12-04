@@ -256,8 +256,7 @@ class JestTileset extends JestSavable {
 	// * y - y coordinate of tile in the level grid.
 	cloneTile( x, y ) {
 		// Clone tile if need-be.
-		return new JestTile( this.client,
-			{ ts: this.id, tx: x, ty: y, o: tile.o ?? 0 } );
+		return new JestTile( this.client, { ts: this.id, tx: x, ty: y } );
 	}
 
 	//--------------------------------

@@ -11,17 +11,17 @@ console.log( 'jestAlert: js/apps/jest/components/JestSavable.js loaded' );
 // A class that indicates an [object] is savable with built-in methods for saving.
 class JestSavable extends JestMatrix {
 	// Lexical declaration(s)
-	name		= null;					// [string] value of savable [object] name.
+	name  = null;      // [string] value of savable [object] name.
 
 	//-------------------------
 	// Constructor
 	//-------------------------
 	// Initializes the savable [object].
-	// * client		- [object] Application client that this piece belongs to.
-	// * name		- [string] Value of user username (e.g. 'Antago').
+	// * client  - [object] Application client that this piece belongs to.
+	// * name    - [string] Value of user username (e.g. 'Antago').
 	constructor( client, name ) {
-		super( client );				// construct the parent
-		this.setName( name );			// set the savable [object] name
+		super( client );        // construct the parent
+		this.setName( name );   // set the savable [object] name
 		// Set status to initialized
 		this.jot( 'status', 'initialized' );
 	}
@@ -31,10 +31,10 @@ class JestSavable extends JestMatrix {
 	//-------------------------
 	// Change the name of the [object] (used for filename).
 	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * name		- [string] Value of new name.
+	// * name   - [string] Value of new name.
 	setName( name ) {
 		// Validate & set name
-		this.name	= jsos.prove(name,'string') ? name : 'unnamed';
+		this.name = jsos.prove(name,'string') ? name : 'unnamed';
 		return true;
 	}
 
@@ -53,7 +53,7 @@ class JestSavable extends JestMatrix {
 		this.emit( 'load' );
 		return true;
 	}
-	
+
 	// Complete the [object] data.
 	// RETURNS: [boolean] `true` on success else `false` on fail.
 	complete() {

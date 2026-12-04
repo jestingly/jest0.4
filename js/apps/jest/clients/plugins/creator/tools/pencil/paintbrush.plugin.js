@@ -165,7 +165,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/paintbrush/p
 			//--------------------------------
 			// Register the dropdown select-item event to refit the menu to match contents.
 			//tool.curators.primary.register(
-				//'displayed', 'curator', ()=>client.sidebar.refit('marquee') );
+				//'displayed', 'curator', ()=>client.sidebar.refit('levelMarquee') );
 			client.sidebar.addSection( 'brushes', 'Brushes', tool.curators.primary );
 			client.sidebar.refit( 'brushes' ); // resize menu to match new content
 

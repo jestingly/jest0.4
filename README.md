@@ -1,4 +1,4 @@
-# jest0.44
+# jest0.45
 
 ```text
 //-------------------------------------------------------
@@ -20,6 +20,18 @@ Edit the following files to configure your application:
 • css/vars_local.css
 • js/apps/jest/components/JestConfiguration_loc.js
 • js/apps/jest/components/JestConfiguration_rem.js
+
+//-------------------------------------------------------
+       DEVELOPER NOTES • CHANGES from v0.44 to v0.45
+//-------------------------------------------------------
+
+• Level formats are now registered as plugins with a struct of data & stored in JestParserLevel:
+  - our latest level format is _JLEVD01_
+  - level formats are registered in **js/apps/jest/clients/plugins/jest/parsers/level/versions**
+  - formats include a struct of settings built into the level parser
+
+• Level tiles can now handle rotation & mirror reflections. These tiles are encoded with 3 character, the third being an orientation digit 0-7.
+  - the level editor allows for mirroring & rotating marquee selections
 
 //-------------------------------------------------------
        DEVELOPER NOTES • CHANGES from v0.43 to v0.44

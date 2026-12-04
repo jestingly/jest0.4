@@ -282,4 +282,62 @@
 		color            : #e00;
 		font-weight      : bold;
 	}
+
+	/*-----------------------------
+	  External Selector Button Look
+	  -----------------------------*/
+	.selector-button-look {
+		gap				: 4px !important;
+	}
+
+	.selector-button-look .button {
+		display			: block;
+		width			: 100%;
+	}
+
+	:is(button.selector-button-look, .selector-button-look button) {
+		display         : block;
+		box-sizing		: border-box;
+		position		: relative;
+		width			: 100%;
+		margin			: 0 0;
+		padding			: 6px 10px;
+		border			: none;
+		border-radius	: 3px;
+		background		: #111;
+		color			: #e0e0e0;
+		font-size		: 16px;
+		letter-spacing	: 2px;
+		text-transform	: uppercase;
+		cursor			: pointer;
+		box-shadow		: 2px 2px 2px 0 #111;
+		transition		: transform 0.3s cubic-bezier(.34, 1.56, .64, 1);
+	}
+
+	:is(button.selector-button-look, .selector-button-look button):is(:disabled, .disabled) {
+		background		: #1a1a1a;
+		color			: #444;
+		cursor			: default;
+	}
+
+	:is(button.selector-button-look, .selector-button-look button):not(:disabled):not(.disabled):not(.active):hover {
+		background		: #f22 !important;
+		color			: #fff;
+		transform		: scale(1.08);
+		z-index			: 100;
+	}
+
+	:is(button.selector-button-look, .selector-button-look button):not(:disabled):not(.disabled):active {
+		top				: 2px;
+		left			: 2px;
+		box-shadow		: none;
+		transform		: scale(1);
+	}
+
+	:is(button.selector-button-look, .selector-button-look button).active {
+		background		: #d00;
+		color			: #fff;
+		font-weight		: bold;
+		cursor			: default;
+	}
 }

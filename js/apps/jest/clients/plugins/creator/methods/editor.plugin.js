@@ -425,33 +425,39 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 
 			// Fill a region in the level matrix with a tile.
 			// RETURNS: [boolean] `true` on success else `false` on fail.
-			// * x,y		- [number] Coordinates of location on level to fill.
-			// * w,h		- [number] Width and height dimensions of region to fill.
-			//   tile		- [object] Tile data to flood fill into region.
-			//   layerId	- [int] Value of level layer id.
+			// * x,y     - [number] Coordinates of location on level to fill.
+			// * w,h     - [number] Width and height dimensions of region to fill.
+			//   tile    - [object] Tile data to flood fill into region.
+			//   layerId - [int] Value of level layer id.
 			proto.toolLevelFillRegion = function( x, y, w, h, tile=null, layerId=null ) {
 				//--------------------------------
 				// Gatekeep & Access Level Propert(ies)
 				//--------------------------------
 				// Validate an active view is open.
-				if ( !this.tabbarFile.activeView ) return;		// disabled
-				const view		= this.tabbarFile.activeView;	// get active level file
-				const level		= view.file.context;			// active JestLevel instance
-				const key		= view.skey;					// governor stack key
+				if ( !this.tabbarFile.activeView ) return;  // disabled
+				const view    = this.tabbarFile.activeView; // get active level file
+				const level   = view.file.context;          // active JestLevel instance
+				const key     = view.skey;                  // governor stack key
 
 				//--------------------------------
 				// Resolve Target Level Layer
 				//--------------------------------
 				// Resolve target level layer.
-				const layer     = level.getLayer( layerId, true ); // get layer
+				const layer   = level.getLayer( layerId, true ); // get layer
 				if ( !layer || layer.locked ) return false;
 
 				//--------------------------------
 				// Get Old & New Tile Data
 				//--------------------------------
 				// Build the “new” tile that we want to draw:
-				const swatch	= this.swatches.background.contents;
-				const newTile	= tile ?? { ts: swatch.ts, tx: swatch.tx, ty: swatch.ty };
+				const swatch  = this.swatches.background.contents;
+				const newTile = tile ??
+					{
+						ts: swatch.ts,
+						tx: swatch.tx,
+						ty: swatch.ty,
+						o : swatch.o ?? 0
+					};
 
 				//--------------------------------
 				// Deep-Clone Existing Region on Level Tilemap
@@ -482,10 +488,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 					y       : y,
 					w       : w,
 					h       : h,
-					old     : oldMatrix,	// deep-cloned old region
-					neu     : newMatrix		// deep-cloned “just placed” tiles
+					old     : oldMatrix,  // deep-cloned old region
+					neu     : newMatrix   // deep-cloned “just placed” tiles
 					};
-				view.governor.log( 'edit', log );	// log change in governor
+				view.governor.log( 'edit', log ); // log change in governor
 				return true; // success
 			}
 
@@ -533,8 +539,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 				const isGroundLayer = level.getLayers()[0]===layer;
 
 				// Only the bottom layer receives the background swatch.
-				const swatch	= this.swatches.background.contents;
-				const newTile	=
+				const swatch  = this.swatches.background.contents;
+				const newTile =
 					isGroundLayer
 						? { ts:swatch.ts, tx:swatch.tx, ty:swatch.ty }
 						: null;
@@ -543,8 +549,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 				// Collect Reversible Tile Changes
 				//--------------------------------
 				// Preserve previous and resulting values for each cell.
-				const oldArr = [];
-				const newArr = [];
+				const oldArr  = [];
+				const newArr  = [];
 				for ( let my=0; my<mask.length; my++ ) {
 					for ( let mx=0; mx<mask[my].length; mx++ ) {
 						// Only edit cells belonging to the effective selection.
@@ -571,7 +577,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 							y  : ly,
 							ts : oldTile?.ts ?? null,
 							tx : oldTile?.tx ?? null,
-							ty : oldTile?.ty ?? null
+							ty : oldTile?.ty ?? null,
+							o  : oldTile?.o ?? null
 							});
 
 						// Record the new cell.
@@ -580,7 +587,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 							y  : ly,
 							ts : newTile?.ts ?? null,
 							tx : newTile?.tx ?? null,
-							ty : newTile?.ty ?? null
+							ty : newTile?.ty ?? null,
+							o  : newTile?.o ?? null
 							});
 					}
 				}

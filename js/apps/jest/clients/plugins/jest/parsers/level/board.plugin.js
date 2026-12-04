@@ -35,64 +35,74 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 			//--------------------------------
             // Decode one BOARD record.
 			//--------------------------------
-            proto.decodeBoard = function( line ) {
+			// Decode one BOARD line using the selected version's tile stride.
+			// RETURNS: [object] Row index and decoded tile array.
+            proto.decodeBoard = function( line, version=this.activeVersion ) {
 				//--------------------------------
-				// Access & Validate Token Count
+				// Version Sanity Check
 				//--------------------------------
-				// Split each token by a space character.
-                const tokens	= line.trim().split(/\s+/);
+				// Resolve a signature or definition to one registered format.
+				const format = this.constructor.getVersion( version );
+				if ( !format )
+					throw new Error( 'BOARD has no registered level version.' );
 
-				// Validate first token.
-				if ( tokens[0]!=='BOARD' )
-				    throw new Error( `Expected BOARD record: ${line}` );
-
-				// Require at least 6 tokens.
-                if ( tokens.length<6 )
-                    throw new Error( `Invalid BOARD line: ${line}` );
+				// Separate the BOARD header from its tile data.
+				const tokens = line.trim().split(/\s+/);
+				if ( tokens[0]!=='BOARD' || tokens.length<6 )
+					throw new Error( `Invalid BOARD line: ${line}` );
 
 				// Denote each token as a parsed variable.
-                const rowIndex	= Number( tokens[2] );
-                const width		= Number( tokens[3] );
-                const tileData	= tokens.slice(5).join('');
+                const rowIndex  = Number( tokens[2] );
+                const width     = Number( tokens[3] );
+                const tileData  = tokens.slice(5).join('');
+				const grid      = this.client.config.levelGrid;
+				const stride    = format.tileStride;
+				const empty     = format.getEmptyTileCode();
 
 				//--------------------------------
 				// Validate Board Dimensions
 				//--------------------------------
-				// Access square level tile dimensions [int] value (e.g. 64 -> 64x64 tiles).
-                const grid		= this.client.config.levelGrid;
-				// Validate board dimensions.
+				// Check the board geometry before slicing tile codes.
                 if ( !Number.isInteger(rowIndex) ||
                      rowIndex<0 || rowIndex>=grid ||
                      width!==grid ||
-                     tileData.length!==width*2 )
+                     tileData.length!==width*stride )
                     throw new Error( `Invalid BOARD dimensions: ${line}` );
 
 				//--------------------------------
 				// Iterate & Tile & Validate Encoding
 				//--------------------------------
                 // Validate two-character codes.
-                for ( let j=0; j<tileData.length; j+=2 ) {
-                    const code = tileData.slice(j,j+2);
-                    if ( code==='..' ) continue;
-                    if ( code.length!==2 ||
-                         !this.charset.includes(code[0]) ||
-                         !this.charset.includes(code[1]) )
-                        throw new Error( `Invalid tile code: ${code}` );
+                for ( let j=0; j<tileData.length; j+=stride ) {
+					// Preserve the version's empty-tile marker.
+					const code = tileData.slice( j, j+stride );
+					if ( code===empty ) continue;
+
+					// Every character in a nonempty record must be valid.
+					if ( code.length!==stride ||
+						 [...code].some(char=>!this.charset.includes(char)) )
+						throw new Error( `Invalid tile code: ${code}` );
                 }
 
-				// Return the row index + parsed tiles.
-                return { rowIndex, tiles: this.parseBoardRow(tileData,width) };
+				// Decode the row and return its map coordinates.
+                const tiles = this.parseBoardRow( tileData, width, version );
+                return { rowIndex, tiles };
             };
 
 			//--------------------------------
             // Encode BOARD rows.
 			//--------------------------------
-            proto.encodeBoard = function( board ) {
+			// Encode a 2D board map of tile row(s) into row string(s).
+			// * board   - [array<array>] Tilemap data to encode into file string data.
+			// * version - [string] File version controlling record width.
+            proto.encodeBoard = function( board, version ) {
 				//--------------------------------
-				// Begin Lines Return [Array]
+				// Version Sanity Check
 				//--------------------------------
-				// Begin [array] of lines.
-                const lines	= [];
+				// Resolve the format before encoding individual rows.
+				const format = this.constructor.getVersion( version );
+				if ( !format )
+					throw new Error( 'BOARD has no registered level version.' );
 
 				//--------------------------------
 				// Validate Board & Dimensions
@@ -103,17 +113,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
                 if ( !Array.isArray(board) || board.length!==grid )
                     throw new Error( 'Invalid BOARD height.' );
 
+
 				//--------------------------------
-				// Validate Board Dimensions
+				// Encode Lines of Tiles
 				//--------------------------------
+				// Begin [array] of lines.
+				const lines	= [];
 				// Iterate each row & encode its line of tiles.
-                for ( let y=0; y<grid; y++ ) {
-					// Get board row.
-                    const row		= board[y];
-					const tileData	= this.encodeBoardRow( row ); // encode
-					// Push encoded line into the return output.
-                    lines.push( `BOARD 0 ${y} ${grid} 0 ${tileData}` );
-                }
+				for ( let y=0; y<grid; y++ ) {
+					// Encode one row with this format's tile rules.
+					const tileData = this.encodeBoardRow( board[y], format );
+					lines.push( `BOARD 0 ${y} ${grid} 0 ${tileData}` );
+				}
 
 				// Return modified lines of output.
 				return lines; // [array] of parsed lines
@@ -160,81 +171,119 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 			//-------------------------
 			// Board Row Encoding/Decoding
 			//-------------------------
-			// Parses a single board row's tile data.
-			// RETURNS: [array<int>] Array of tile indices.
-			// * dataString	- [string] Concatenated tile codes.
-			// * width		- [int] Expected number of tiles in the row.
-			proto.parseBoardRow = function( dataString, width ) {
+			// Decode one row of tile records.
+			// RETURNS: [array] Tile records or null cells.
+			// * dataString - [string] Concatenated tile records.
+			// * width      - [int] Number of cells in the row.
+			// * version    - [string] File version controlling record width.
+			proto.parseBoardRow = function( dataString, width, version ) {
+				//--------------------------------
+				// Version Sanity Check
+				//--------------------------------
+				// Resolve the format before encoding individual rows.
+				const format = this.constructor.getVersion( version );
+				if ( !format )
+					throw new Error( 'BOARD has no registered level version.' );
+
 				//--------------------------------
 				// Validate Board Dimensions
 				//--------------------------------
-				// Ensure tile data is complete.
-				const expectedLength = width * 2;
-				if ( dataString.length<expectedLength )
-					throw new Error( `Board row tile data too short. Expected ${expectedLength}, got ${dataString.length}` );
+				// Resolve the record width and empty-cell marker.
+				const stride = format.tileStride;
+				const empty  = format.getEmptyTileCode();
+				const expectedLength = width*stride;
+
+				// Reject truncated tile data.
+				if ( dataString.length!==expectedLength )
+					throw new Error(
+						`Board row tile data length invalid. Expected ${expectedLength}, got ${dataString.length}`
+						);
 
 				//--------------------------------
 				// Decode Tiles
 				//--------------------------------
-				// Decode tile codes.
+				// Decode each record into its tile or transparent cell.
 				const rowTiles = [];
-				for ( let i=0; i<expectedLength; i+=2 ) {
-					// Access tile code from the file.
-					const tileCode = dataString.substr( i, 2 );
-					// Transparent tile.
-					if ( tileCode==='..' ) {
+				for ( let i=0; i<expectedLength; i+=stride ) {
+					// Slice exactly one record.
+					const code = dataString.slice( i, i+stride );
+
+					// Preserve transparent cells.
+					if ( code===empty ) {
 						rowTiles.push( null );
-						continue;
+						continue; // skip
 					}
-					// Try to decode the tile.
-					try {
-						const index	= this.decodeTile( tileCode );
-						rowTiles.push( index );
-						//rowTiles.push( this.tileIndexToXY(index) );
-					}
-					catch ( e ) {
-						throw new Error( `Error decoding tile at index ${i/2}: ${e.message}` );
-					}
+
+					// The first two characters identify the source tile.
+					const tile = this.decodeTile( code.slice(0,2) );
+
+					// A third character stores orientation when supported.
+					tile.o = stride>2 ? this.charset.indexOf(code[2]) : 0;
+					if ( tile.o<0 || tile.o>=64 )
+						throw new Error( `Invalid tile orientation: ${code[2]}` );
+
+					rowTiles.push( tile );
 				}
 
 				//--------------------------------
 				// Finish & Return
 				//--------------------------------
-				// Return all tiles in row.
+				// Return the decoded row.
 				return rowTiles;
 			}
 
 			// Encodes a single row of tile objects into `.nw` tile data.
 			// RETURNS: [string] Concatenated 2-character tile codes.
-			// * rowTiles	- [array<object>] Array of tile objects { ts, tx, ty }.
-			proto.encodeBoardRow = function( rowTiles ) {
+			// * rowTiles - [array<object>] Array of tile objects { ts, tx, ty }.
+			// * version  - [string] File version controlling record width.
+			proto.encodeBoardRow = function( rowTiles, version ) {
+				//--------------------------------
+				// Version Sanity Check
+				//--------------------------------
+				// Resolve the format before encoding individual rows.
+				const format = this.constructor.getVersion( version );
+				if ( !format )
+					throw new Error( 'BOARD has no registered level version.' );
+
 				//--------------------------------
 				// Validate Board Dimensions
 				//--------------------------------
 				// Validate input row length.
-				const grid = this.client.config.levelGrid;
-				if ( rowTiles.length!==grid )
-					throw new Error( `encodeBoardRow: Invalid row length. Expected ${grid}, got ${rowTiles.length}` );
+				const grid   = this.client.config.levelGrid;
+				if ( !Array.isArray(rowTiles) || rowTiles.length!==grid )
+					throw new Error( `Invalid row length. Expected ${grid}, got ${rowTiles.length}` );
+
+				// Use the exact empty marker defined by this version.
+				const empty  = format.getEmptyTileCode();
+				let tileData = '';
 
 				//--------------------------------
 				// Encode Tiles
 				//--------------------------------
-				// Begin tile encoding.
-				let tileData = '';
-				for ( let tile of rowTiles ) {
-					// Transparent tile.
+				// Serialize the source tile and optional orientation.
+				for ( const tile of rowTiles ) {
+					// Empty cells occupy a whole tile record.
 					if ( tile===null ) {
-						tileData += '..';
-						continue;
+						tileData += empty;
+						continue; // skip
 					}
-					// Validate tile object.
-					if ( tile.ts!==0 ) {
-						console.warn( `encodeBoardRow: Tile with ts=${tile.ts} detected, .nw format does not store tileset index.` );
-						// You may choose to throw an error instead:
-						// throw new Error( `encodeBoardRow: ts=${tile.ts} not supported.` );
-					}
-					// Encode tile coordinates.
+
+					// Existing BOARD formats store only tileset zero.
+					if ( tile.ts!==0 )
+						console.warn(
+							`encodeBoardRow: Tile with ts=${tile.ts} detected; this board encoding does not store tileset IDs.`
+							);
+
+					// Write the source tile's two-character code.
 					tileData += this.encodeTile( tile.tx, tile.ty );
+
+					// Formats with a third character also store orientation.
+					if ( format.tileStride>2 ) {
+						const orientation = tile.o ?? 0;
+						if ( !Number.isInteger(orientation) || orientation<0 || orientation>=64 )
+							throw new RangeError( `Invalid tile orientation index: ${orientation}` );
+						tileData += this.charset[orientation];
+					}
 				}
 
 				//--------------------------------
@@ -251,17 +300,16 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
                 subtype,
                 function( ctx, lines, i, result ) {
 					//--------------------------------
-					// Validate Version
+					// Set Version Format
 					//--------------------------------
-					// Must be a GLEVNW01 *.NW level file.
-                    if ( result.version!=='GLEVNW01' )
-                        throw new Error( 'BOARD outside LAYER in JESTNW02.' );
+					// The parser has already checked keyword support.
+					const format = ctx.activeVersion;
 
 					//--------------------------------
 					// Decode Line As Board
 					//--------------------------------
 					// Decode the [array] of lines into a level board.
-                    const { rowIndex, tiles } = ctx.decodeBoard( lines[i] );
+					const { rowIndex, tiles } = ctx.decodeBoard( lines[i], format );
 					// If output hasn't created board row [array], create it.
                     if ( !result.board ) result.board = [];
 					// Prevent duplicate row indices.

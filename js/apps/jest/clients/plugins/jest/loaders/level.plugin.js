@@ -45,7 +45,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/loaders/level
 				if ( fileInfo.network==='none' ) {
 					console.log( 'No File Data Supplied: Generating level using empty file data...' );
 					// Choose base generic tile @ index (0,0)
-					const baseTile   = { ts: 0, tx: 0, ty: 0 };
+					const baseTile   = new JestTile();
 					// level is your JestLevel instance
 					const levelGrid  = this.config.levelGrid; // level WxH
 					const board      = this.grapher.createMatrix( levelGrid, levelGrid, baseTile );
@@ -76,14 +76,19 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/loaders/level
 					//--------------------------------
 			        // Normalize Level Format
 			        //--------------------------------
-					// Get tile board data from the read file.
-					console.log( record );
-		            // Convert legacy board into a single layer.
-			        if ( record.version==='GLEVNW01' )
-						layers[0].board = record.board; // add board to base layer
-					else if ( record.version==='JESTNW02' )
-		            	layers = record.layers;
-		        	else throw new Error( `Unsupported level version: ${record.version}` );
+					// Parse board using level data format.
+					switch ( JestParserLevel.getVersion(record.version).boardMode ) {
+						// Convert board to multi-layered matrices of tiles.
+						case 'layers':
+							layers = record.layers; // encoded separated layers
+							break;
+		            	// Convert legacy board into a single layer.
+						case 'standalone':
+							layers[0].board = record.board; // add board to base layer
+							break;
+						// Unknown board mode type.
+						default: throw new Error( `Unsupported level version: ${record.version}` );
+					}
 
 					//--------------------------------
 					// Debug Parsed Layer Records
@@ -99,7 +104,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/loaders/level
 			        //--------------------------------
 					// Dynamically assign regions via parser keyword registration
 					for ( const keyword of JestParserLevel.keywords ) {
-						const key    = keyword.toLowerCase();
+						const key = keyword.toLowerCase();
 						if ( key==='board' || key==='layer' ) continue;
 						regions[key] = record[key] ?? [];
 					}

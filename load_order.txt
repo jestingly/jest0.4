@@ -207,6 +207,7 @@ js/apps/jest/components/editing/tools/JestFileViewEditorPalette.js
 js/apps/jest/components/editing/JestEasel.js
 
 # Core game parts & components.
+js/apps/jest/components/tileset/JestTile.js
 js/apps/jest/components/tileset/JestTiledefs.js
 js/apps/jest/components/tileset/JestTileset.js
 js/apps/jest/components/animation/JestFantascope.js
@@ -222,6 +223,7 @@ js/apps/jest/components/JestGameboard.js
 js/apps/jest/components/level/JestOverworld.js
 js/apps/jest/components/image/JestGraphic.js
 js/apps/jest/components/sound/JestSound.js
+js/apps/jest/components/level/JestLevelVersion.js
 js/apps/jest/components/level/JestLevelLayer.js
 js/apps/jest/components/level/JestLevel.js
 js/apps/jest/components/world/JestWorld.js
@@ -324,6 +326,11 @@ js/apps/jest/clients/plugins/creator/tools/scrapbook/scrapbook.plugin.js
 js/apps/jest/clients/plugins/creator/tools/flipbook/css/flipbook.css
 js/apps/jest/clients/plugins/creator/tools/flipbook/flipbook.tool.js
 js/apps/jest/clients/plugins/creator/tools/flipbook/flipbook.plugin.js
+
+# Registered level version format plugin(s).
+js/apps/jest/clients/plugins/jest/parsers/level/versions/GLEVNW01.plugin.js
+js/apps/jest/clients/plugins/jest/parsers/level/versions/JESTNW02.plugin.js
+js/apps/jest/clients/plugins/jest/parsers/level/versions/JLEVD01.plugin.js
 
 # Primary embed file
 js/embed/embed.js

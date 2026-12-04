@@ -294,7 +294,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/floodfill/fl
 			//--------------------------------
 			// Register the dropdown select-item event to refit the menu to match contents.
 			tool.curators.primary.register(
-				'displayed', 'curator', ()=>client.sidebar.refit('marquee') );
+				'displayed', 'curator', ()=>client.sidebar.refit('levelMarquee') );
 			client.sidebar.addSection( 'patterns', 'Patterns', tool.curators.primary );
 			client.sidebar.refit( 'patterns' ); // resize menu to match new content
 

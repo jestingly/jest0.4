@@ -12,13 +12,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/keyboard.p
 	//-------------------------
 	// Plugin Definition
 	//-------------------------
-	const type		= 'methods';
-	const subtype	= 'keyboard';
+	const type    = 'methods';
+	const subtype = 'keyboard';
 
 	//-------------------------
 	// Plugin Object
 	//-------------------------
-	const plugin = {
+	const plugin  = {
 		//--------------------------------
 		// Initialization
 		//--------------------------------
@@ -55,17 +55,17 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/keyboard.p
 					if ( client.io.isTypingInInput() ) return;
 					// Handle shortcut by command type.
 					switch ( command ) {
-						case 'openFile'  : client.fileMenuAction( 'open' );		break;
-						case 'newFile'   : client.fileMenuAction( 'new' );		break;
-						case 'closeFile' : client.fileMenuAction( 'close' );	break;
-						case 'copy'      : client.fileMenuAction( 'copy' );		break;
-						case 'paste'     : client.fileMenuAction( 'paste' );	break;
-						case 'undo'      : client.fileMenuAction( 'undo' );		break;
-						case 'redo'      : client.fileMenuAction( 'redo' );		break;
-						case 'delete'    : client.fileMenuAction( 'delete' );	break;
-						case 'cut'       : client.fileMenuAction( 'cut' );		break;
-						case 'save'      : client.fileMenuAction( 'save' );		break;
-						case 'save_as'   : client.fileMenuAction( 'save_as' );	break;
+						case 'openFile'  : client.fileMenuAction( 'open' );     break;
+						case 'newFile'   : client.fileMenuAction( 'new' );      break;
+						case 'closeFile' : client.fileMenuAction( 'close' );    break;
+						case 'copy'      : client.fileMenuAction( 'copy' );     break;
+						case 'paste'     : client.fileMenuAction( 'paste' );    break;
+						case 'undo'      : client.fileMenuAction( 'undo' );     break;
+						case 'redo'      : client.fileMenuAction( 'redo' );     break;
+						case 'delete'    : client.fileMenuAction( 'delete' );   break;
+						case 'cut'       : client.fileMenuAction( 'cut' );      break;
+						case 'save'      : client.fileMenuAction( 'save' );     break;
+						case 'save_as'   : client.fileMenuAction( 'save_as' );  break;
 					}
 				});
 

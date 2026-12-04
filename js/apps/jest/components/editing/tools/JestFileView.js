@@ -113,71 +113,6 @@ class JestFileView extends JestTool {
 		this.emit( 'resize', null, w, h );
 	}
 
-	/*//--------------------------------
-	// Apply View Zoom
-	//--------------------------------
-	// Set the canvas's displayed size while preserving its backing dimensions.
-	// RETURNS: [boolean] `true` on success else `false`.
-	applyZoom() {
-		// Resolve the visible canvas element.
-		const canvas = this.canvas?.el;
-		if ( !canvas ) return false;
-
-		// Scale only its CSS dimensions; canvas.width and canvas.height
-		// remain the unzoomed coordinate space used by drawing operations.
-		canvas.style.width          = `${canvas.width * this.zoom}px`;
-		canvas.style.height         = `${canvas.height * this.zoom}px`;
-		canvas.style.maxWidth       = 'none';
-		canvas.style.maxHeight      = 'none';
-		canvas.style.imageRendering = 'pixelated';
-		return true; // success
-	}
-
-	//--------------------------------
-	// Get Canvas Pixel Position
-	//--------------------------------
-	// Convert a pointer event into unzoomed canvas pixel coordinates.
-	// RETURNS: [object|null] Pixel position, or `null` if unavailable.
-	// * event - [PointerEvent|MouseEvent] Pointer event over this view.
-	getCanvasPosition( event ) {
-		// Resolve the canvas and its displayed bounds.
-		const canvas = this.canvas?.el;
-		const rect   = canvas?.getBoundingClientRect();
-		if ( !canvas || !rect || !rect.width || !rect.height ) return null;
-
-		// Convert from displayed CSS pixels to the canvas backing pixels.
-		// Leave coordinates unclamped so tools can continue a drag outside
-		// the canvas when their existing behavior allows it.
-		return {
-			x: (event.clientX - rect.left) * canvas.width / rect.width,
-			y: (event.clientY - rect.top) * canvas.height / rect.height
-			};
-	}
-
-	//--------------------------------
-	// Get Canvas Grid Position
-	//--------------------------------
-	// Convert a pointer event into this view's grid coordinates.
-	// RETURNS: [object|null] Grid position, or `null` if unavailable.
-	// * event - [PointerEvent|MouseEvent] Pointer event over this view.
-	getCanvasGridPosition( event ) {
-		// Resolve the unzoomed canvas position.
-		const position = this.getCanvasPosition( event );
-		if ( !position ) return null; // fail
-
-		// Validate the view's unzoomed tile measurement.
-		const bounds   = this.anchor.getZoomed();
-		const units    = bounds.display.units;
-		if ( !Number.isFinite(units) || units<=0 )
-			return null; // fail
-
-		// Convert canvas pixels into local grid coordinates.
-		return {
-			x: Math.floor( position.x / units ),
-			y: Math.floor( position.y / units )
-			};
-	}*/
-
 	//---------------------------------
 	// Open File
 	//---------------------------------
@@ -259,26 +194,4 @@ class JestFileView extends JestTool {
 	getViewRender() {
 		return true; // success
 	}
-
-	// Copies the source canvas to the destination canvas at (0,0).
-	// RETURNS: [void]
-	// * sourceCanvas  - [HTMLCanvasElement] Source canvas.
-	// * destCanvas    - [HTMLCanvasElement] Destination canvas.
-	/*refreshCanvas( sourceCanvas, destCanvas ) {
-		// Require file to be set.
-		if ( !this.file ) return;
-		super.refreshCanvas(); // call parent method
-		// Obtain file canvas context & copy contents to canvas.
-		//const sourceCanvas	= this.file.context.tileset.image.el;
-		//const destCanvas	= this.canvas.el;
-		const ctx			= destCanvas.getContext( '2d' );
-		ctx.clearRect( 0, 0, destCanvas.width, destCanvas.height ); // optional clear
-		ctx.drawImage(
-			sourceCanvas, // image contents being copied
-			0, 0, // source crop x,y
-			sourceCanvas.width, sourceCanvas.height, // source W x H
-			0, 0, // destination x,y
-			destCanvas.width, destCanvas.height // destination W x H
-			);
-	}*/
 }

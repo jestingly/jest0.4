@@ -11,15 +11,15 @@ console.log( 'jestAlert: js/apps/jest/components/ui/JestToolbar.js loaded' );
 // Mode selection toolbar using Panel base
 class JestToolbar extends JestMenu {
 	// Object properties
-	//modes			= null;				// [array] of possible modes.
+	//modes  = null;      // [array] of possible modes.
 
 	//---------------------------------
 	// Constructor
 	//---------------------------------
 	// Construct the [object].
 	// RETURNS: [void].
-	// * client		- client [object] that this piece belongs to.
-	// * modes		- [array] of possible default modes.
+	// * client  - client [object] that this piece belongs to.
+	// * modes   - [array] of possible default modes.
 	constructor( client/*, modes*/ ) {
 		super( client ); // call parent constructor
 		// Set default modes.
@@ -31,8 +31,8 @@ class JestToolbar extends JestMenu {
 	//---------------------------------
 	// Build the element [object].
 	// RETURNS: [void].
-	// * name		- unique [string] value of component name in the system.
-	// * classes	- [array] of classes to add to panel element.
+	// * name     - unique [string] value of component name in the system.
+	// * classes  - [array] of classes to add to panel element.
 	build( name='toolbar', classes=[] ) {
 		// Construct the parent panel.
 		if ( classes===null ) classes = [];
@@ -44,7 +44,7 @@ class JestToolbar extends JestMenu {
 	//---------------------------------
 	// Generate menu tool button.
 	// RETURNS: [object] JestButton or [null] on fail.
-	// * action		- [object] Value of action to create a button for.
+	// * action  - [object] Value of action to create a button for.
 	createButton( action ) {
 		//-----------------------------
 		// Sanity Check
@@ -59,10 +59,10 @@ class JestToolbar extends JestMenu {
 		// Create, Build & Add Button
 		//-----------------------------
 		// Create a new button for the action
-		const button	= new JestButtonToolbar( this.client );
+		const button = new JestButtonToolbar( this.client );
 		button.build( action.name, null, action.text ); // build element
 		this.addButton( action, button ); // add button to panel
-		
+
 		// Return success.
 		return button; // success
 	}
@@ -72,9 +72,9 @@ class JestToolbar extends JestMenu {
 	//---------------------------------
 	// Callback when a button was clicked.
 	// RETURNS: [void].
-	// * e			- [object] MouseEvent event listener data.
-	// * action		- [string] Value of action of button.
-	// * button		- [object] JestButton serving as a clickable button.
+	// * e       - [object] MouseEvent event listener data.
+	// * action  - [string] Value of action of button.
+	// * button  - [object] JestButton serving as a clickable button.
 	btnClick( e, action, button ) {
 		// Call parent method.
 		super.btnClick( e, action, button );

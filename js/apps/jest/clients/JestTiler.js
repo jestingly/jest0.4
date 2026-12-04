@@ -126,14 +126,14 @@ JestAppsRegistry.AppJestTiler =
 			// Iterate list of buttons & generate button.
 			tilerActions.forEach(
 				action => {
-					const button	= filemenu.createButton( action )
+					const button = filemenu.createButton( action )
 				});
 
 			//-----------------------------
 			// File Menu Icon(s)
 			//-----------------------------
 			// Use buttons panel to add SVG icons to various button(s).
-			const fmBtns		= filemenu.buttons; // get file menu buttons DOM
+			const fmBtns = filemenu.buttons; // get file menu buttons DOM
 			// Undo tool tip:
 			fmBtns.undo.clicker.addAttribute( 'data-tooltip-keys', 'Ctrl + Z' );
 			// Redo tool tip:
@@ -165,17 +165,17 @@ JestAppsRegistry.AppJestTiler =
 			// Create Swatch Display(s)
 			//---------------------------------
 			// Create swatch(es) list of swatch display(s).
-			this.swatches	= {}; // [object] of tile swatches
+			this.swatches  = {}; // [object] of tile swatches
 
 			// Create primary swatch (foreground).
-			const swatchFg	= new JestDisplay( this );
+			const swatchFg = new JestDisplay( this );
 			this.swatches.foreground = swatchFg;
 			swatchFg.build( 'swatch', ['swatch','swatch-fg'] ); // build display
 			toolbar.panel.addPanel( 'swatchFg', swatchFg.panel );
 			swatchFg.panel.addAttribute( 'data-tooltip', 'Foreground Tile' );
 
 			// Create secondary swatch (background).
-			const swatchBg	= new JestDisplay( this );
+			const swatchBg = new JestDisplay( this );
 			this.swatches.background = swatchBg;
 			swatchBg.build( 'swatch', ['swatch','swatch-bg'] ); // build display
 			toolbar.panel.addPanel( 'swatchBg', swatchBg.panel );
@@ -186,7 +186,7 @@ JestAppsRegistry.AppJestTiler =
 			//---------------------------------
 			// Attempt to download default game world presets.
 			await this.gameboard.addWorld( 'jest' );
-			const world		= this.gameboard.getWorld( 'jest' );
+			const world = this.gameboard.getWorld( 'jest' );
 			//console.log( `Opening new world preset file [object] "${fileInfo.stem}".` );
 
 			// Open game world tileset(s).
@@ -205,12 +205,12 @@ JestAppsRegistry.AppJestTiler =
 			//---------------------------------
 			// Setup temporary loadbar variable(s).
 			// NOTE: Loadbar is accessible after UI plugins.
-			let loadStep    = 0; // tracks current step
-			let loadTotal   = 0; // total steps
+			let loadStep   = 0; // tracks current step
+			let loadTotal  = 0; // total steps
 			// Determine how many tool plugin(s) to load.
-			loadTotal       = this.countPlugins( 'tools' );
+			loadTotal      = this.countPlugins( 'tools' );
 			// Condense loader screen load segments.
-			let loadScrnSteps	= 2;
+			let loadScrnSteps = 2;
 			// Begin discharging load events.
 			this.register(
 				'pluginInitLoadedItem:tools', 'tilerLoadbar',
@@ -350,20 +350,20 @@ JestAppsRegistry.AppJestTiler =
 		//--------------------------------
 		// File menu action taking place.
 		// RETURNS: [void].
-		// * name		- [string] Value of action taking place.
+		// * name - [string] Value of action taking place.
 		async fileMenuAction( name ) {
 			// Block action if app is busy.
-			if ( this.busy() ) return;	// app busy‐gate
+			if ( this.busy() ) return; // app busy‐gate
 			// Process which action is being triggered.
 			let view, level, key;
-			const state	= this.getState();				// get current program state
-			view		= this.tabbarFile.activeView;	// get active level file
-			level		= view.file.context;			// active JestLevel instance
-			key			= view.skey;					// governor stack key
+			const state	= this.getState();       // get current program state
+			view   = this.tabbarFile.activeView; // get active level file
+			level  = view.file.context;          // active JestLevel instance
+			key    = view.skey;                  // governor stack key
 			switch ( name ) {
 				case 'new': // start a new level file
-					this.suspend( 'newFile' );		// suspend app
-					await this.newFile();			// call the new method
+					this.suspend( 'newFile' );   // suspend app
+					await this.newFile();        // call the new method
 					break;
 				case 'open': // open file select
 					await this.fileSelect.openFileDialog();
@@ -388,8 +388,8 @@ JestAppsRegistry.AppJestTiler =
 					// Validate an active view is open.
 					if ( !view ) return; // disabled
 					// Suspend the app & attempt to close the file.
-					this.suspend( 'closeFile' );	// suspend app
-					this.closeFile( view );			// close view (defaults to active)
+					this.suspend( 'closeFile' ); // suspend app
+					this.closeFile( view );      // close view (defaults to active)
 					break;
 				case 'undo': // undo a level action
 					this.revertFile( -1 );
@@ -800,15 +800,15 @@ JestAppsRegistry.AppJestTiler =
 		// RETURNS: [void]
 		enable() {
 			// Add event listener(s)
-			this.reset();		// reset the tool
-			super.enable();		// parent enable method
+			this.reset();       // reset the tool
+			super.enable();     // parent enable method
 		}
 		// Disable the tiler application.
 		// RETURNS: [void]
 		disable() {
 			// Reset the selection.
-			this.reset();		// deselect if selected
-			super.disable();	// parent disable method
+			this.reset();       // deselect if selected
+			super.disable();    // parent disable method
 		}
 
 		//--------------------------------
@@ -820,14 +820,14 @@ JestAppsRegistry.AppJestTiler =
 
 		// Manage the state.
 		// RETURNS: [void].
-		// e	- Ticker event [object] data about frame.
+		// e - Ticker event [object] data about frame.
 		update( e ) {
 			// Get active state info.
-			let state	= this.getState(); // get current program state
+			let state = this.getState(); // get current program state
 			let snapshot, report, mode, enabled, key, toggle;
 			// If no selection is made, return null.
-			enabled		= this.skim( 'enabled' );
-			mode		= this.skim( 'mode' );
+			enabled   = this.skim( 'enabled' );
+			mode      = this.skim( 'mode' );
 			if ( !enabled ) return;
 			// Emit pre-update hook.
 			this.emit( 'preupdate', null, e, state, enabled, mode ); // emit hook
@@ -847,36 +847,36 @@ JestAppsRegistry.AppJestTiler =
 					//--------------------------------
 					// Determine if a file is open.
 					if ( state.levelView!==null ) {
-						key			= state.levelViewKey;
-						report		= state.levelView.governor.report( 'edit' );
+						key    = state.levelViewKey;
+						report = state.levelView.governor.report( 'edit' );
 						//console.log( report );
 						//--------------------------------
 						// Enable/Disable Button(s)
 						//--------------------------------
 						// Check if file changed & is saveable.
-						toggle		= state.levelView.file.skim( "changed" );
+						toggle = state.levelView.file.skim( "changed" );
 						this.filemenu.toggle( 'save', toggle );		// save toggle access
 						// Check if file has ever been saved.
-						toggle		= state.levelView.file.skim( "saved" );
+						toggle = state.levelView.file.skim( "saved" );
 						this.filemenu.toggle( 'save_as', toggle );	// save as toggle access
 						// Check if user is logged in.
-						//toggle		= true;// this.login.logged;
+						//toggle = true;// this.login.logged;
 						//this.filemenu.toggle( 'sync', toggle );		// sync toggle access
 						// Close file is permitted.
 						this.filemenu.toggle( 'close', true );		// close is allowed
 						// Check if undo is possible.
-						toggle		= report.undoCount>0;
+						toggle = report.undoCount>0;
 						this.filemenu.toggle( 'undo', toggle );		// undo toggle access
 						// Check if redo is possible.
-						toggle		= report.redoCount>0;
+						toggle = report.redoCount>0;
 						this.filemenu.toggle( 'redo', toggle );		// redo toggle access
 						// Disable copy & delete buttons by default.
 						this.filemenu.toggle( 'copy', false );		// copy is not allowed
 						this.filemenu.toggle( 'cut', false );		// cut is not allowed
 						this.filemenu.toggle( 'delete', false );	// delete is not allowed
 						// Attempt to enable paste button.
-						snapshot 	= this.governor.current( 'clipboard' );
-						toggle		= snapshot ? true : false;
+						snapshot = this.governor.current( 'clipboard' );
+						toggle = snapshot ? true : false;
 						this.filemenu.toggle( 'paste', toggle );	// paste toggle access
 					}
 					//--------------------------------
@@ -1163,14 +1163,14 @@ JestAppsRegistry.AppJestTiler =
 		// Store some selection to clipboard for paste.
 		copy() {
 			// Emit copy event(s).
-			this.emit( 'copy', null );     // emit hook
+			this.emit( 'copy', null );    // emit hook
 		}
 
 		// Store some selection to clipboard for paste & remove it.
 		cut() {
 			// Emit cut event(s).
-			this.emit( 'copy', null );     // emit hook
-			this.emit( 'delete', null );   // emit hook
+			this.emit( 'copy', null );    // emit hook
+			this.emit( 'delete', null );  // emit hook
 		}
 
 		// Paste an item from the clipboard.
@@ -1229,17 +1229,23 @@ JestAppsRegistry.AppJestTiler =
 		}
 
 		// Convert a 2D tile map [array] into an [ElementCanvas] stamp.
+		// RETURNS: [object] with matrix [array] & ElementCanvas or `false` on fail.
 		// * matrix	- 2D [array] of tile data.
 		getMatrixStamp( matrix ) {
 			//--------------------------------
 			// Check If Paste Possible
 			//--------------------------------
 			// Validate an active view is open.
-			const state   = this.getState();        // get current program state
-			if ( !state.tilesetView ) return false; // no active level
-			const tileset = state.tilesetView.file.context; // active [JestTileset] instance
-			// Convert the region to a stamp.
-			const stamp   = tileset.createStamp( matrix );  // convert to stamp
+			const state   = this.getState();  // get current program state
+			const tileset = state.tileset;    // active [JestTileset] instance
+			// Parse the matrix data to verify it is a proper matrix.
+			const clone   = tileset.cloneMatrix( matrix );
+			if ( !clone ) {
+				console.error( 'getMatrixStamp(): Could not validate matrix.' );
+				return false; // fail
+			}
+			// Convert the region to a stamp using a formatted matrix.
+			const stamp   = tileset.createStamp( clone );
 			return stamp; // return stamp
 		}
 	};

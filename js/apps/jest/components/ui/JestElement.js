@@ -13,16 +13,15 @@ console.log( 'jestAlert: js/apps/jest/components/ui/JestElement.js loaded' );
 // "this.panel" is a reference to a Panel [object] (which is of type OSElement).
 class JestElement extends JestMatrix {
 	// Object properties
-	id			= null;				// [string] Value of item / element id.
-	panel		= null;				// Panel [object] handling the DOM element.
-	contents	= null;				// [...] Backend contents of the element.
+	panel       = null;        // Panel [object] handling the DOM element.
+	contents    = null;        // [...] Backend contents of the element.
 
 	//---------------------------------
 	// Constructor
 	//---------------------------------
 	// Construct the [object].
 	// RETURNS: [void].
-	// * client		- client [object] that this piece belongs to.
+	// * client   - client [object] that this piece belongs to.
 	constructor( client ) {
 		super( client ); // call parent constructor
 	}
@@ -32,16 +31,16 @@ class JestElement extends JestMatrix {
 	//---------------------------------
 	// Build the element panel.
 	// RETURNS: [void].
-	// * tag		- [string] value of DOM element tag (e.g. "div", "input").
-	// * name		- unique [string] value of component name in the system.
-	// * classes	- [array] of classes to add to panel element.
+	// * tag      - [string] value of DOM element tag (e.g. "div", "input").
+	// * name     - unique [string] value of component name in the system.
+	// * classes  - [array] of classes to add to panel element.
 	build( tag, name, classes ) {
 		// Create DOM Panel element [object].
 		this.panel	= new Panel({
 			// Return DOM element [object]
-			tag:		tag,
-			name:		name,
-			classes:	classes
+			tag     : tag,
+			name    : name,
+			classes : classes
 			});
 	}
 
@@ -85,24 +84,4 @@ class JestElement extends JestMatrix {
 		this.contents = null;
 		return true; // success
 	}
-
-	//--------------------------------
-	// Identification Method(s)
-	//--------------------------------
-	// Set object unique id.
-	// RETURNS: [bool] `true` if success, else `false` if fail.
-	// * val	- [str] value of new id value.
-	setId( val ) {
-		// Validate argument(s).
-		if ( val==='' ) return false;
-		// Set property value.
-		this.id	= val;
-		// Emit event(s).
-		this.emit( 'update-id', null, val );
-		return true; // success
-	}
-
-	// Get object unique id.
-	// RETURNS: [str] unique id.
-	getId() { return this.id; }
 }

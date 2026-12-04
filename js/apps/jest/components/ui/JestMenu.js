@@ -69,7 +69,7 @@ class JestMenu extends JestElement {
 			return null; // fail
 		}
 		// Create a new button for the action
-		const button	= new JestButton( this.client );
+		const button = new JestButton( this.client );
 		button.build( action.name, null, action.text );
 		this.addButton( action, button ); // add button to panel
 		return button; // success

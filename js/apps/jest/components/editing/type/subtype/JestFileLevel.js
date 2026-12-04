@@ -139,7 +139,6 @@ class JestFileLevel extends JestFileImage {
 		// Build data to save using parsd queued data.
 		this.data		=
 			this.client.parsers.level.encode({
-				version : 'JESTNW02',
 				layers  : layers,
 				...keywordData
 				});

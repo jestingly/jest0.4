@@ -42,9 +42,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					//--------------------------------
 					// Validate Version
 					//--------------------------------
-					// Validate level file version type supports layers.
-                    if ( result.version!=='JESTNW02' )
-                        throw new Error( 'LAYER requires JESTNW02.' );
+					// This block belongs only to a layered format.
+					if ( ctx.activeVersion.boardMode!=='layers' )
+						throw new Error( `LAYER is not valid in ${ctx.activeVersion.signature}.` );
 
 					//--------------------------------
 					// Access Layer Tokens
@@ -77,10 +77,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					// Instantiate Varaible(s)
 					//--------------------------------
 					// Begin necessary variable(s).
-                    const board		= [];
-                    const grid		= ctx.client.config.levelGrid;
-                    let count		= 0;
-                    let closed		= false;
+                    const board = [];
+                    const grid  = ctx.client.config.levelGrid;
+                    let count   = 0;
+                    let closed  = false;
 
 					//--------------------------------
 					// Iterate each line and decode.
@@ -99,7 +99,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 
 						// Beginning a board row of tiles.
                         if ( line.startsWith('BOARD ') ) {
-                            const {rowIndex,tiles} = ctx.decodeBoard( line );
+							const { rowIndex, tiles } = ctx.decodeBoard( line, result.activeVersion );
 							// Avoid duplicate board rows.
                             if ( board[rowIndex] )
                                 throw new Error( `Duplicate BOARD row ${rowIndex}` );
@@ -142,12 +142,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
             // Encode LAYER blocks.
             Klass.registerKeywordEncoder(
                 subtype,
-                function( ctx, layers, version ) {
+                function( ctx, layers, format ) {
 					//--------------------------------
 					// Validate Version
 					//--------------------------------
 					// Validate level file version type supports layers.
-                    if ( version!=='JESTNW02' ) return [];
+					if ( format.boardMode!=='layers' ) return [];
 
 					//--------------------------------
 					// Encode Each Line
@@ -172,7 +172,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 						// Every property occupies a fixed token position.
 						lines.push( `LAYER ${id} ${name} ${visible} ${locked}` );
 						// Encode the board lines of tile rows & push into [array].
-                        lines.push( ...ctx.encodeBoard(layer.board) );
+                        lines.push( ...ctx.encodeBoard(layer.board,format) );
 						lines.push( 'LAYEREND' ); // finish
                     }
 

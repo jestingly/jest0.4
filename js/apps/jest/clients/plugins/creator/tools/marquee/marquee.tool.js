@@ -1129,15 +1129,10 @@ class JestToolMarquee extends JestTool {
 				this.contents ?
 					{
 					...this.contents,
-					matrix: this.contents.matrix ? structuredClone(this.contents.matrix) : null
+					matrix: this.contents.matrix ? JestTileset.cloneMatrix(this.contents.matrix) : null
 					}
 					: null,
-			anchor    : {
-				x: this.anchor.x,
-				y: this.anchor.y,
-				w: this.anchor.width,
-				h: this.anchor.height
-				},
+			anchor    : this.anchor.getBounds(),
 			transform :
 				this.transform
 					? structuredClone(this.transform)

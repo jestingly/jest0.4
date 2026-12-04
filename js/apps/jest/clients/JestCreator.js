@@ -229,8 +229,8 @@ class JestCreator extends Jest {
 		// Create Input File Select [object]
 		//---------------------------------
 		// Add file open file-select input [object] to filemenu.
-		const fileSelect	= new JestInputFileSelect( this, this.filetypes );
-		this.fileSelect		= fileSelect;
+		const fileSelect = new JestInputFileSelect( this, this.filetypes );
+		this.fileSelect  = fileSelect;
 		fileSelect.build( 'fileSelect', ['open-file-select'] );
 		// Add hidden file-select input panel to filemenu.
 		filemenu.panel.addPanel( 'fileSelect', fileSelect.panel );
@@ -253,16 +253,16 @@ class JestCreator extends Jest {
 		// Create Easels for File View(s)
 		//---------------------------------
 		// Create easel(s) list for file view(s).
-		this.easels			= {}; // [object] of easels
+		this.easels       = {}; // [object] of easels
 		// Create an easel for viewing & editing files.
-		this.easels.files	= new JestEasel( this );
+		this.easels.files = new JestEasel( this );
 
 		//---------------------------------
 		// Create Toolbar [object]
 		//---------------------------------
 		// Create the toolbar.
-		const toolbar		= new JestToolbar( this );
-		this.toolbar		= toolbar; // set toolbar
+		const toolbar     = new JestToolbar( this );
+		this.toolbar      = toolbar; // set toolbar
 		toolbar.build();
 		// Add toolbar to client interface.
 		this.panel.refs.interface.refs.left.addPanel( 'toolbar', toolbar.panel );
@@ -299,23 +299,23 @@ class JestCreator extends Jest {
 		//--------------------------------
 		// Create history (undo/redo) sidebar menu.
 		this.sidebar.addDisableExclusion( 'history' ); // prevent forced collapse
-		const histSection	= this.sidebar.addSection( 'history', 'History', null, {}, null );
+		const histSection = this.sidebar.addSection( 'history', 'History', null, {}, null );
 		/*histSection.panel.createPanel({
-			name       : 'count',
-			tag        : 'div',
-			text       : '15 states',
-			classes    : ['jest-sidebar-section-header-info']
+			name    : 'count',
+			tag     : 'div',
+			text    : '15 states',
+			classes : ['jest-sidebar-section-header-info']
 			});*/
 
 		//---------------------------------
 		// Create Toolbox
 		//---------------------------------
-		const toolbox	= new JestToolbox( this ); // create toolbox
-		this.toolbox	= toolbox; // keep reference
+		const toolbox = new JestToolbox( this ); // create toolbox
+		this.toolbox  = toolbox; // keep reference
 		// Register toolbox unequip tool event.
 		toolbox.register(
 			'unequip', 'appToolsDisable',
-			( name ) => {
+			name => {
 				// Disable all side panels.
 				this.sidebar.disableAllSections();
 				// Reset button display.
@@ -348,10 +348,10 @@ class JestCreator extends Jest {
 					this.draw( e );
 				} );
 		// Create upper right filemenu bar panel.
-		const topright	= new JestDisplay( this );
+		const topright = new JestDisplay( this );
 		topright.build( 'topright', ['jest-filemenu-topright'] );
 		this.panel.refs.system.addPanel( 'topright', topright.panel );
-		loadbar.update();				// step 10
+		loadbar.update(); // step 10
 
 		//---------------------------------
 		// Successfully Exit Build
@@ -359,9 +359,9 @@ class JestCreator extends Jest {
 		// Reveal the application screen.
 		this.spline.goToScreen( 'application' );
 		// App built, set built status
-		this.gearshift( 'built' );		// app build
-		this.emit( 'build', null );		// emit a build hook event
-		this.emit( 'postbuild', null );	// emit a post-build hook event
+		this.gearshift( 'built' );      // app build
+		this.emit( 'build', null );     // emit a build hook event
+		this.emit( 'postbuild', null ); // emit a post-build hook event
 
 		console.log('TEST: plugin types attached per class');
 		console.log('OSConfigurable.plugins:', Object.keys(OSConfigurable.plugins));
@@ -446,8 +446,8 @@ class JestCreator extends Jest {
 		//--------------------------------
 		// Retrieve current application state without calling getFileStatus().
 		// This prevents recursively triggering another tool block check.
-		const state = this.getState();
-		const level = state.level;
+		const state  = this.getState();
+		const level  = state.level;
 
 		// Construct a mutable status object for registered listeners.
 		const status = {
@@ -613,11 +613,11 @@ class JestCreator extends Jest {
 		//--------------------------------
 		// Use notification UI instead of blocking browser alert dialog.
 		this.noticer.notify({
-			text      : message,
-			icon      : `${this.config.root}/images/icons/${icon}`,
-			duration  : 4500,
+			text     : message,
+			icon     : `${this.config.root}/images/icons/${icon}`,
+			duration : 4500,
 			//persistent: true,
-			buttons   :
+			buttons  :
 				[
 				{ label: 'Ok', click: () => {/*console.log('Ok pressed');*/} }
 				]

@@ -195,11 +195,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 
 			// Register the select event to refit the menu to match contents.
 			curator.register(
-				'displayed', 'curator', ()=>client.sidebar.refit('marquee') );
+				'displayed', 'curator', ()=>client.sidebar.refit(subtype) );
 			//client.sidebar.panel.addPanel( 'objSelect', curator.panel );
 
 			// Add the curator panel to the sidebar.
-			client.sidebar.addSection( 'marquee', 'Marquee', curator );
+			client.sidebar.addSection( subtype, 'Marquee', curator );
 
 			//---------------------------------
 			// Settings Change Listener(s)
@@ -336,7 +336,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					if ( name===subtype ) {
 						client.toolbox.setTool( tool ); // enable new tool
 						// Enable side panel options.
-						client.sidebar.enableSection( 'marquee' );
+						client.sidebar.enableSection( subtype );
 						// Activate the menu button
 						client.toolbar.buttons[name].activate();	// toggle button on
 					}
@@ -386,6 +386,112 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						else if ( mode==='selected' )
 							tool.reset( false ); // safe deselect
 					}
+				});
+
+			//-------------------------
+			// Quick-Transform Button(s)
+			//-------------------------
+			/*// Create a dedicated toolbar for managing general marquee action(s).
+			const toolbar         = new JestToolbar( client );
+			// Build the toolbar using its standard JEST classes.
+			toolbar.build( 'marquee-toolbar', 'selector-button-look' );*/
+
+			//-----------------------------
+			// Marquee Transform Icons
+			//-----------------------------
+			// Keep the original SVG paths in one place. The clockwise rotation uses the
+			// counterclockwise path with a horizontal mirror across the 1200-unit viewBox.
+			const rotateIconPath = 'm423.71 242.86 24.094 42.328c12.75 22.359 10.5 50.25-5.6719 70.266-16.078 19.969-42.844 28.078-67.359 20.344l-132-41.531c-30.656-9.6562-48.938-40.922-42.422-72.328l29.016-139.08c5.2969-25.453 25.734-44.953 51.422-49.031 25.688-3.9844 51.141 8.25 64.031 30.797l16.828 29.531c71.531-36.703 152.58-57.422 238.4-57.469 288.79 0.046875 523.26 234.56 523.26 523.31 0 232.78-152.34 430.31-362.72 498.14l-59.484 19.172-38.344-118.92 59.438-19.219c160.13-51.656 276.14-201.94 276.1-379.13 0-219.84-178.4-398.34-398.26-398.34-63.328 0-123.24 14.859-176.34 41.156zm131.63 753-13.828 124.22c-74.531-8.3906-144.61-32.391-206.58-68.906l63.469-107.72c47.109 27.703 100.31 46.078 156.94 52.406zm-243.84-121.4-90.516 86.156c-49.969-52.5-89.25-115.41-114.09-185.29l117.75-41.859c18.938 53.156 48.797 101.06 86.859 141zm-108.98-249.61-124.74 7.7344c-0.375-6-0.65625-12.094-0.84375-18.188-1.9219-69.328 9.7969-135.84 32.625-197.06l117.14 43.734c-17.391 46.547-26.25 97.172-24.797 149.9 0.09375 4.6406 0.28125 9.2812 0.60937 13.875z';
+
+			// Flip Horizontal: the icon is reflected across its vertical dotted axis.
+			const flipHIconPath = 'm712.5 315.79s-2.1094-39 38.719-46.688 53.016 29.484 53.016 29.484l237 609.37s10.312 24.844-7.0312 46.734c-17.438 21.938-43.922 17.484-43.922 17.484l-237.05-33.844s-16.969-1.875-29.156-15.891c-12.141-14.016-11.578-31.125-11.578-31.125zm-225 0.1875v575.48s0.5625 17.109-11.625 31.125c-12.188 14.062-29.156 15.938-29.156 15.938l-237 33.844s-26.484 4.4531-43.922-17.484c-17.391-21.938-7.0781-46.781-7.0781-46.781l237-609.37s12.188-37.078 53.016-29.438 38.766 46.688 38.766 46.688zm149.95 693.37v115.64h-74.953v-115.64zm-74.953-933.94 74.953-0.42187v115.64h-74.953zm74.953 846.47h-74.953v-156.24h74.953zm0-243.74h-74.953v-156.28h74.953zm0-243.79h-74.953v-156.24h74.953z';
+
+			// Flip Vertical: the icon is reflected across its horizontal dotted axis.
+			const flipVIconPath = 'm884.21 712.5s39-2.1094 46.688 38.719-29.484 53.016-29.484 53.016l-609.37 237s-24.844 10.312-46.734-7.0312c-21.938-17.438-17.484-43.922-17.484-43.922l33.844-237.05s1.875-16.969 15.891-29.156c14.062-12.141 31.125-11.578 31.125-11.578zm-0.1875-225h-575.48s-17.109 0.5625-31.125-11.625c-14.062-12.188-15.938-29.156-15.938-29.156l-33.844-237s-4.4531-26.484 17.484-43.922c21.938-17.391 46.781-7.0781 46.781-7.0781l609.37 237s37.078 12.188 29.438 53.016-46.688 38.766-46.688 38.766zm-693.37 149.95h-115.64v-74.953h115.64zm933.94-74.953 0.42187 74.953h-115.64v-74.953zm-846.47 74.953v-74.953h156.24v74.953zm243.74 0v-74.953h156.28v74.953zm243.79 0v-74.953h156.24v74.953z';
+
+			//-----------------------------
+			// Create Marquee Transform Button
+			//-----------------------------
+			// Build the same SVG button structure for every transform. The optional path
+			// transform mirrors the rotate icon without maintaining a second path string.
+			const createMarqueeTransformButton = ( name, tooltip, path, pathTransform=null ) => {
+				const button = client.actionbar.createButton( { name: name, text: null } );
+				button.clicker.addAttribute( 'data-tooltip', tooltip );
+				button.clicker.addElements([
+					{
+						name       : 'icon',
+						tag        : 'svg',
+						attributes :
+							{
+								xmlns         : 'http://www.w3.org/2000/svg',
+								viewBox       : '0 0 1200 1200',
+								width         : '24',
+								height        : '24',
+								'aria-hidden' : 'true'
+							},
+						classes  : [ 'ico-marquee-transform', 'ico-' + name ],
+						elements :
+							[
+								{
+									name       : 'path',
+									tag        : 'path',
+									attributes :
+										{
+											d           : path,
+											fill        : 'currentColor',
+											'fill-rule' : 'evenodd',
+											...( pathTransform ? { transform: pathTransform } : {} )
+										}
+								}
+							]
+					}
+				]);
+
+				return button;
+			};
+
+			//-----------------------------
+			// Marquee Transform Buttons
+			//-----------------------------
+			const rotateCWButton  = createMarqueeTransformButton( 'rotateCW',  'Rotate Clockwise',        rotateIconPath, 'translate(1200 0) scale(-1 1)' );
+			const rotateCCWButton = createMarqueeTransformButton( 'rotateCCW', 'Rotate Counterclockwise', rotateIconPath );
+			const flipHButton     = createMarqueeTransformButton( 'flipH',     'Flip Horizontal',         flipHIconPath );
+			const flipVButton     = createMarqueeTransformButton( 'flipV',     'Flip Vertical',           flipVIconPath );
+
+			//-----------------------------
+			// Marquee Transform Clicks
+			//-----------------------------
+			// Each button calls the existing marquee transform method.
+			rotateCWButton.register( 'click', 'transform-selection', () => client.rotateLevelMarquee( 90 ) );
+			rotateCCWButton.register( 'click', 'transform-selection', () => client.rotateLevelMarquee( -90 ) );
+			flipHButton.register( 'click', 'transform-selection', () => client.invertLevelMarquee( 'horizontal' ) );
+			flipVButton.register( 'click', 'transform-selection', () => client.invertLevelMarquee( 'vertical' ) );
+
+			/*// Add the curator panel to the sidebar.
+			const menu = client.sidebar.getSection( subtype );
+			menu.addItem( 'nav', toolbar );
+			client.sidebar.refit( subtype ); // resize to fit contents*/
+
+			//--------------------------------
+			// Marquee Rotation Keyboard Shortcuts
+			//--------------------------------
+			// Register marquee rotation commands.
+			client.io.registerShortcut( 'R', 'rotateMarqueeCW' );
+			client.io.registerShortcut( 'Shift+R', 'rotateMarqueeCCW' );
+
+			// Run rotation only while the marquee owns keyboard input.
+			client.io.register(
+				'keyboardShortcut', 'levelMarqueeRotate',
+				command => {
+					// Ignore typing and unrelated commands.
+					if ( client.io.isTypingInInput() || !tool.enabled() )
+						return; // abort
+
+					// Rotate the current selection in the chosen direction.
+					if ( command==='rotateMarqueeCW' )
+						client.rotateLevelMarquee( 90 );
+					else if ( command==='rotateMarqueeCCW' )
+						client.rotateLevelMarquee( -90 );
 				});
 
 			//---------------------------------
@@ -527,12 +633,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Check If Paste Possible
 					//--------------------------------
 					// Validate an active view is open.
-					const state		= client.getState();	// get current program state
-					if ( !state.tilesetView ) return false;	// no active level
+					const state     = client.getState();    // get current program state
+					if ( !state.tilesetView ) return false; // no active level
 					// Convert the region to a stamp.
-					const levelView	= state.levelView;
-					const levelKey	= state.levelViewKey;
-					const tileset	= state.tilesetView.file.context;
+					const levelView = state.levelView;
+					const levelKey  = state.levelViewKey;
+					const tileset   = state.tilesetView.file.context;
 					//--------------------------------
 					// Get Input Value(s) (from modal)
 					//--------------------------------
@@ -541,37 +647,37 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					switch ( type ) {
 						case 'mosaic': {
 							// Get user input from modal.
-							modal			= client.modals.newMosaic;
-							const name		= modal.inputs.title.getValue().trim();
+							modal   = client.modals.newMosaic;
+							const name   = modal.inputs.title.getValue().trim();
 							/*if ( name.length===0 ) {
 								alert( 'Invalid name. Object not added.')
 								return;
 							}*/
-							data.name		= name;				// capture object name
+							data.name    = name;    // capture object name
 							// Clone the marquee selected matrix & store in data.
-							const matrix	= tileset.cloneMatrix( region.matrix );
-							data.region		= { matrix };		// capture region
+							const matrix = tileset.cloneMatrix( region.matrix );
+							data.region  = { matrix }; // capture region
 							break; }
 						case 'warp': {
 							// Store coordinates of marquee region in data.
-							data.x			= region.x;			// assign region x
-							data.y			= region.y;			// assign region y
+							data.x  = region.x;     // assign region x
+							data.y  = region.y;     // assign region y
 							// Get location & coordinates of warp-to region from user input in the modal.
-							modal			= client.modals.newWarp;
-							const level		= modal.inputs.level.getValue().trim();
-							const dx		= modal.inputs.dx.getValue().trim();
-							const dy		= modal.inputs.dy.getValue().trim();
+							modal   = client.modals.newWarp;
+							const level = modal.inputs.level.getValue().trim();
+							const dx    = modal.inputs.dx.getValue().trim();
+							const dy    = modal.inputs.dy.getValue().trim();
 							// Ensure dx & dy are numbers.
 							/*if ( !client.isNumber(dx) ) dx = 0;
 							if ( !client.isNumber(dy) ) dy = 0;*/
 							// Assign the input to the data.
-							data.name		= level;			// use level filename as dropdown label
-							data.level		= level;			// assign level filename
-							data.dx			= dx;				// assign warp-to x
-							data.dy			= dy;				// assign warp-to y
-							data.file		= levelView.file.skey; // reference file system key
+							data.name   = level;    // use level filename as dropdown label
+							data.level  = level;    // assign level filename
+							data.dx     = dx;       // assign warp-to x
+							data.dy     = dy;       // assign warp-to y
+							data.file   = levelView.file.skey; // reference file system key
 							// Log undo/redo action.
-							const log		= {
+							const log   = {
 								action : 'warpAdd',
 								type   : 'warp',
 								id	 : data.id,
@@ -586,21 +692,21 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 							break; }
 						case 'sign': {
 							// Store coordinates of marquee region in data.
-							data.x			= region.x;			// assign region x
-							data.y			= region.y;			// assign region y
+							data.x  = region.x;     // assign region x
+							data.y  = region.y;     // assign region y
 							// Get dialog from user input in the modal.
-							modal			= client.modals.newSign;
-							const name		= modal.inputs.name.getValue().trim();
-							const dialog	= modal.inputs.dialog.getValue().trim();
+							modal   = client.modals.newSign;
+							const name   = modal.inputs.name.getValue().trim();
+							const dialog = modal.inputs.dialog.getValue().trim();
 							// Assign the input to the data.
-							data.name		= name;				// sign name
-							data.dialog		= dialog;			// access sign dialogue
-							data.file		= levelView.file.skey; // reference file system key
+							data.name    = name;    // sign name
+							data.dialog  = dialog;  // access sign dialogue
+							data.file    = levelView.file.skey; // reference file system key
 							// Log undo/redo action.
-							const log		= {
+							const log    = {
 								action : 'signAdd',
 								type   : 'sign',
-								id	 : data.id,
+								id	   : data.id,
 								object : structuredClone( data )
 								};
 							// Label the action for history panel.
@@ -640,11 +746,27 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Ignore menu updates when this tool is inactive.
 					if ( !tool.enabled() ) return;
 					// Attempt to enable copy/delete buttons.
-					const toolMode	= tool.skim( 'mode' );
+					const toolMode = tool.skim( 'mode' );
 					if ( toolMode==='selected' || toolMode==='floating' ) {
-						client.filemenu.toggle( 'copy', true );		// copy is allowed
-						client.filemenu.toggle( 'cut', true );		// cut is allowed
-						client.filemenu.toggle( 'delete', true );	// delete is allowed
+						client.filemenu.toggle( 'copy', true );   // copy is allowed
+						client.filemenu.toggle( 'cut', true );    // cut is allowed
+						client.filemenu.toggle( 'delete', true ); // delete is allowed
+					}
+
+					//--------------------------------
+					// Check If Update Possible
+					//--------------------------------
+					// Attempt to enable button(s).
+					const actionbar = client.actionbar;
+					if ( tool.skim('enabled')===true ) {
+						if ( toolMode==='selected' || toolMode==='floating' ) {
+							if ( tool.rects.length===1 ) { // perfect rectangle
+								actionbar.toggle( 'rotateCW', true );  // rotate allowed
+								actionbar.toggle( 'rotateCCW', true ); // rotate allowed
+								actionbar.toggle( 'flipV', true );     // flip vertical
+								actionbar.toggle( 'flipH', true );     // flip horizontal
+							}
+						}
 					}
 				});
 
@@ -660,7 +782,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Check If Update Possible
 					//--------------------------------
 					// Only if client is running.
-					const mode	= client.skim( 'mode' );
+					const mode = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
 					//--------------------------------
 					// Check If Selection Made
@@ -668,15 +790,15 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Determine if tool is enabled.
 					if ( !tool.skim('enabled') ) return; // inactive
 					// Only parse status if mode is selected
-					const toolMode	= tool.skim( 'mode' );
+					const toolMode   = tool.skim( 'mode' );
 					if ( ['selecting','selected','floating','dragging'].includes(toolMode) ) {
-						const bounds	= tool.getBounds();
+						const bounds = tool.getBounds();
 						// Draw marquee rectangle.
 						if ( bounds!==null && bounds.w>0 && bounds.h>0 ) {
 							// Grab bounds.
 							const { x, y, w, h } = bounds;
-							const units	= tool.anchor.units;
-							let parsed	= message;
+							const units = tool.anchor.units;
+							let parsed  = message;
 							if ( message!=='' ) parsed += `  →  `;
 							parsed += `<strong>marquee</strong> (${x/units},${y/units})`;
 							parsed += `  →  <strong>selection</strong> ${w/units} x ${h/units}`;
@@ -716,28 +838,28 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Block action if app is busy.
 					if ( client.busy() ) return; // app busy‐gate
 					// Only if client is running.
-					const mode		= client.skim( 'mode' );
+					const mode  = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
 					//--------------------------------
 					// Check If File Open
 					//--------------------------------
 					// Check for open view & tool.
-					const state		= client.getState(); // get program state
-					const view		= state.levelView;
-					const key		= state.levelViewKey;
+					const state = client.getState(); // get program state
+					const view  = state.levelView;
+					const key   = state.levelViewKey;
 					//--------------------------------
 					// Check If Update Possible
 					//--------------------------------x
 					// Attempt to enable button(s).
-					const toolMode	= tool.skim( 'mode' );
-					const enabled	= tool.skim( 'enabled' );
-					const toolbar	= curator.toolbar;
-					const visible	= curator.getVisibleOptions(); // get visible items
+					const toolMode = tool.skim( 'mode' );
+					const enabled  = tool.skim( 'enabled' );
+					const toolbar  = curator.toolbar;
+					const visible  = curator.getVisibleOptions(); // get visible items
 					// Get curator object item information.
-					const form		= object ? object.display.target : null;
-					const data		= object ? object.data : null;
+					const form  = object ? object.display.target : null;
+					const data  = object ? object.data : null;
 					// Check to toggle various button(s).
-					let toggle		= false; // reusable toggle [bool]
+					let toggle  = false; // reusable toggle [bool]
 					switch ( type ) {
 						case 'mosaic':
 							// Buttons only available if a file is open.
@@ -763,7 +885,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 										toolbar.toggle( 'create', true ); // create allowed
 								// Handle save button allowed if item selected.
 								if ( visible.length>0 ) {
-									toggle			= false; // cannot save (until checks)
+									toggle = false; // cannot save (until checks)
 									// Iterate all fields & toggle if changed.
 									let compare;
 									if ( type==='warp' )
@@ -995,10 +1117,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 
 					// Keep the cropped mask aligned with its original level position.
 					marquee.bounds = {
-						x : x + minX,
-						y : y + minY,
-						w : maxX - minX + 1,
-						h : maxY - minY + 1
+						x: x + minX,
+						y: y + minY,
+						w: maxX - minX + 1,
+						h: maxY - minY + 1
 						};
 				});
 
@@ -1056,8 +1178,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				( marquee ) => {
 					// The current tileset creates the canvas used by the draw hook.
 					const tileset = client.getState().tilesetView?.file?.context;
-					if ( !tileset || !marquee.contents?.matrix )
-						return; // abort
+					if ( !tileset || !marquee.contents?.matrix ) return; // abort
 
 					// Rebuild from the preview matrix, which was resampled from
 					// the immutable source matrix by the tool.
@@ -1091,12 +1212,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Validate item type.
 					if ( type==='warp' || type==='sign' ) {
 						// Check for open view & tool.
-						const state	= client.getState(); // get program state
+						const state = client.getState(); // get program state
 						if ( !state.levelView )
 							return object.jot( 'visible', false );
 						// Check current level being viewed.
-						const view	= state.levelView;
-						const key	= state.levelViewKey;
+						const view  = state.levelView;
+						const key   = state.levelViewKey;
 						// Require object to refer to the current level.
 						if ( data.file!==view.file.skey )
 							object.jot( 'visible', false );
@@ -1110,24 +1231,24 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Block action if app is busy.
 					if ( client.busy() ) return; // app busy‐gate
 					// Determine type.
-					const type	= curator.typeSelected;
+					const type = curator.typeSelected;
 					let modal;
 					switch ( type ) {
 						case 'mosaic':
 							// Get tilemap object definer modal.
-							modal	= client.modals.newMosaic;
+							modal = client.modals.newMosaic;
 							// Open the modal.
 							modal.open( type );
 							break;
 						case 'warp':
 							// Get warp region definer modal.
-							modal	= client.modals.newWarp;
+							modal = client.modals.newWarp;
 							// Open the modal.
 							modal.open( type );
 							break;
 						case 'sign':
 							// Get sign region definer modal.
-							modal	= client.modals.newSign;
+							modal = client.modals.newSign;
 							// Open the modal.
 							modal.open( type );
 							break;
@@ -1169,8 +1290,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 							// Attempt to get a stamp of the region.
 							const stamp	= client.getMatrixStamp( object.data.region.matrix );
 							// Add the [object] matrix's stamp inside its display.
-							object.display.addCanvas( 'stamp' );		// add a canvas for drawing
-							object.display.render( 'stamp', stamp );	// draw the tile matrix snapshot
+							object.display.addCanvas( 'stamp' );     // add a canvas for drawing
+							object.display.render( 'stamp', stamp ); // draw the tile matrix snapshot
 							break;
 						case 'warp': {
 							// Insert an editable field(s) form.
@@ -1732,41 +1853,41 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 								h *= units; // height in tiles on grid
 								// Draw opaque warpzone rectangle.
 								editorCtx.save();
-								editorCtx.globalAlpha	= 1;
-								editorCtx.lineWidth		= stroke; // set line width
+								editorCtx.globalAlpha = 1;
+								editorCtx.lineWidth   = stroke; // set line width
 								// Animate the selected item.
 								if ( item===selected ) {
 									editorCtx.setLineDash( [ 6, 4 ] );
-									editorCtx.lineDashOffset	= (offset + 5) % 10;
-									editorCtx.shadowColor		= 'rgba(255,255,255,0.1)';
+									editorCtx.lineDashOffset = (offset + 5) % 10;
+									editorCtx.shadowColor    = 'rgba(255,255,255,0.1)';
 									// Change composite operation
 									editorCtx.globalCompositeOperation = 'color-dodge';
-									editorCtx.shadowBlur		= 6;	// glow intensity
-									editorCtx.shadowOffsetX		= 0;	// no horizontal offset
-									editorCtx.shadowOffsetY		= 0;	// no vertical offset
-									editorCtx.fillStyle			= 'rgba(0,0,0,0.01)';
+									editorCtx.shadowBlur     = 6;   // glow intensity
+									editorCtx.shadowOffsetX  = 0;   // no horizontal offset
+									editorCtx.shadowOffsetY  = 0;   // no vertical offset
+									editorCtx.fillStyle      = 'rgba(0,0,0,0.01)';
 									editorCtx.fillRect( x, y, w, h );
 									editorCtx.globalCompositeOperation = 'source-over';
 								}
 								// Handle color of zones by object type.
 								if ( type==='warp' ) {
 									// Draw opaque warpzone rectangle.
-									editorCtx.strokeStyle	= 'rgba(255,145,0,1)';
+									editorCtx.strokeStyle = 'rgba(255,145,0,1)';
 									editorCtx.strokeRect( x, y, w, h );
 									// Create stroke outline(s).
-									editorCtx.strokeStyle	= 'rgba(255,200,0,1)';
+									editorCtx.strokeStyle = 'rgba(255,200,0,1)';
 									editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
-									editorCtx.strokeStyle	= 'rgba(255,255,0,1)';
+									editorCtx.strokeStyle = 'rgba(255,255,0,1)';
 									editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
 								}
 								else if ( type==='sign' ) {
 									// Draw opaque warpzone rectangle.
-									editorCtx.strokeStyle		= 'rgba(145,0,0,1)';
+									editorCtx.strokeStyle = 'rgba(145,0,0,1)';
 									editorCtx.strokeRect( x, y, w, h );
 									// Create stroke outline(s).
-									editorCtx.strokeStyle		= 'rgba(200,0,0,1)';
+									editorCtx.strokeStyle = 'rgba(200,0,0,1)';
 									editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
-									editorCtx.strokeStyle		= 'rgba(255,0,0,1)';
+									editorCtx.strokeStyle = 'rgba(255,0,0,1)';
 									editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
 								}
 								// Restore the context.
@@ -1822,13 +1943,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						case 'signEdit':
 						case 'warpEdit':
 							// Get the curator item.
-							const item		= curator.objects[ snapshot.id ];
-							const form		= item.display.target;
-							const data		= snapshot[ dir==='undo' ? 'old' : 'neu' ];
+							const item = curator.objects[ snapshot.id ];
+							const form = item.display.target;
+							const data = snapshot[ dir==='undo' ? 'old' : 'neu' ];
 							if ( snapshot.type==='warp' ) {
-								item.data.level	= data.level;
-								item.data.dx	= data.dx;
-								item.data.dy	= data.dy;
+								item.data.level = data.level;
+								item.data.dx    = data.dx;
+								item.data.dy    = data.dy;
 								// Update visual display of the name.
 								curator.updateOptionLabel( item.id, data.level );
 								// Check for the form to update editable data.
@@ -1839,8 +1960,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 								}
 							}
 							else if ( snapshot.type==='sign' ) {
-								item.data.name		= data.name;
-								item.data.dialog	= data.dialog;
+								item.data.name   = data.name;
+								item.data.dialog = data.dialog;
 								// Update visual display of the name.
 								curator.updateOptionLabel( item.id, data.name );
 								// Check for the form to update editable data.
@@ -1861,8 +1982,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						case 'marqueeFloat':
 						case 'marqueeDrop':
 							tool.restoreSelectionState(
-								dir==='undo' ? snapshot.before : snapshot.after
-								);
+								dir==='undo' ? snapshot.before : snapshot.after );
 							break;
 						default: break;
 					}
@@ -1928,10 +2048,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			// Use secretary to download pre-defined tile objects a.k.a. mosaics
 			await client.secretary.loadFile( 'json/mosaics.json' )
 				.catch(
-					( err ) => {
+					err => {
 						console.warn( `Predefined objects failed to load: ${err.message}` );
 					});
-			const record	= client.secretary.getRecord( 'json/mosaics.json' );
+			const record = client.secretary.getRecord( 'json/mosaics.json' );
 			console.log( record );
 			curator.importObjects( record ); // import json [objects]
 		},
@@ -1945,8 +2065,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			//------------------------------
 			// Copy a composite masked region (not just rectangular).
 			// RETURNS: [object|null] contents data, or null if invalid.]
-			// * x,y		- [int] Values of mask top-left x,y coordinates on canvas.
-			// * mask		- 2d [array<boolean>] of add/subtract regions to draw.
+			// * x,y  - [int] Values of mask top-left x,y coordinates on canvas.
+			// * mask - 2d [array<boolean>] of add/subtract regions to draw.
 			proto.getLevelMarqueeRegion = function( x, y, mask ) {
 				// Block action if app is busy.
 				if ( this.busy() ) return; // app busy‐gate
@@ -1955,25 +2075,25 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Paste Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state       = this.getState();                // get current program state
-				const tool        = this.toolbox.tools.levelMarquee;
+				const state   = this.getState();                // get current program state
+				const tool    = this.toolbox.tools.levelMarquee;
 				// Convert the region to a stamp.
 				const levelView   = state.levelView;
 				const tilesetView = state.tilesetView;
-				if ( !levelView || !tilesetView ) return false;     // no active level or tileset
-				const level       = levelView.file.context;         // access current level
-				const layer       = level.getLayer( tool.layerId ); // get active level layer
-				if ( !layer ) return false;                         // can't find layer
-				const tileset     = tilesetView.file.context;
+				if ( !levelView || !tilesetView ) return false; // no active level or tileset
+				const level   = levelView.file.context;         // access current level
+				const layer   = level.getLayer( tool.layerId ); // get active level layer
+				if ( !layer ) return false;                     // can't find layer
+				const tileset = tilesetView.file.context;
 
 				//--------------------------------
 				// Copy Level Tiles-Matrix From Mask
 				//--------------------------------
 				// Build new matrix from mask.
-				const matrix      = [];
+				const matrix  = [];
 				const h = mask.length, w = mask[0].length;
 				for ( let my=0; my<h; my++ ) {
-					const row     = [];
+					const row = [];
 					for ( let mx=0; mx<w; mx++ ) {
 						if ( mask[my][mx] ) {
 							// Calculate level coordinates to access tile on level.
@@ -2013,13 +2133,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Access the Active Level
 				//--------------------------------
 				// Validate an active view is open.
-				const state		= this.getState();			// get current program state
+				const state     = this.getState();  // get current program state
 				// Convert the region to a stamp.
-				const levelView	= state.levelView;
-				if ( !levelView ) return false;				// no active level
-				const level		= levelView.file.context;	// access current level
-				const layer		= level.getLayer( tool.layerId ); // get active level layer
-				if ( !layer || layer.locked ) return false;	// can't find / edit layer
+				const levelView = state.levelView;
+				if ( !levelView ) return false;     // no active level
+				const level     = levelView.file.context;   // access current level
+				const layer     = level.getLayer( tool.layerId ); // get active level layer
+				if ( !layer || layer.locked ) return false; // can't find / edit layer
 
 				//--------------------------------
 				// Get Mask-Matrix From Level
@@ -2123,23 +2243,24 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Copy Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state			= this.getState();			// get current program state
+				const state  = this.getState(); // get current program state
 				// Convert the region to a stamp.
-				const levelView		= state.levelView;
-				const tilesetView	= state.tilesetView;
-				if ( !levelView || !tilesetView ) return false; // no active level or tileset view
-				const level			= levelView.file.context;
-				const layer			= level.getLayer( tool.layerId ); // get active level layer
-				if ( !layer ) return false;						// can't find layer
+				const levelView   = state.levelView;
+				const tilesetView = state.tilesetView;
+				if ( !levelView || !tilesetView )
+					return false; // no active level or tileset view
+				const level  = levelView.file.context;
+				const layer  = level.getLayer( tool.layerId ); // get active level layer
+				if ( !layer ) return false; // can't find layer
 
 				//--------------------------------
 				// Get Marquee Region(s)
 				//--------------------------------
 				// Get origin x,y & dimensions from marquee anchor.
 				const { x, y, w, h } = tool.anchor.getBounds(); // extract properties from region
-				const anchor		= tool.anchor.getBounds();
-				const rawRects		= tool.rects?.length ? tool.rects : [ tool.createRect(x,y,w,h,'add') ];
-				const rects			=
+				const anchor   = tool.anchor.getBounds();
+				const rawRects = tool.rects?.length ? tool.rects : [ tool.createRect(x,y,w,h,'add') ];
+				const rects    =
 					rawRects.map(
 						r => ({
 							x    : r.x - anchor.x,	// normalize relative to anchor
@@ -2152,14 +2273,14 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Get Mask-Matrix From Level
 				//--------------------------------
 				// Validate marquee tool and active view.
-				const region	= tool.contents ?? layer.cloneMaskRegion( x, y, tool.mask );
+				const region = tool.contents ?? layer.cloneMaskRegion( x, y, tool.mask );
 				if ( !region ) return false;
 
 				//--------------------------------
 				// Create Snapshot For Copy/Paste
 				//--------------------------------
 				// Create log of data for the governor log.
-				const log		= { action:	"levelMarquee", x, y, w, h, rects, region };
+				const log = { action: "levelMarquee", x, y, w, h, rects, region };
 				this.governor.log( 'clipboard', log ); // log as clipboard
 				// Enable paste button.
 				this.filemenu.toggle( 'paste', true );
@@ -2179,7 +2300,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Paste Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state		= this.getState(); // get current program state
+				const state  = this.getState(); // get current program state
 				if ( !state.levelView ) return false; // no active level
 				// Snapshot must be of type "marquee".
 				if ( snapshot?.action!=="levelMarquee" ) return;
@@ -2188,13 +2309,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Determine Drop Location
 				//--------------------------------
 				// Determine paste location.
-				const { w, h }	= snapshot;
-				const level		= state.levelView.file.context;
+				const { w, h } = snapshot;
+				const level  = state.levelView.file.context;
 				// Calculate viewport visible level canvas center.
-				const units		= tool.anchor.units;
-				const center	= this.getVisibleLevelCenter( units );
-				center.x -= Math.floor( w / 2 );
-				center.y -= Math.floor( h / 2 );
+				const units  = tool.anchor.units;
+				const center = this.getVisibleLevelCenter( units );
+				center.x -= Math.floor( w/2 );
+				center.y -= Math.floor( h/2 );
 
 				//--------------------------------
 				// Insert Marquee Selection
@@ -2281,7 +2402,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Generate Stamp Using Matrix
 				//--------------------------------
 				// Build stamp canvas.
-				const stamp		= tileset.createStamp( matrix );
+				const stamp = tileset.createStamp( matrix );
 
 				//--------------------------------
 				// Insert Region (as floating selection)
@@ -2294,7 +2415,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			}
 
 			// Delete contents of an active marquee selection.
-			// * tool	- [object] JestToolMarquee emitting the event.
+			// * tool - [object] JestToolMarquee emitting the event.
 			proto.deleteLevelMarquee = function( tool ) {
 				// Block action if app is busy.
 				if ( this.busy() ) return false; // app busy‐gate
@@ -2303,19 +2424,19 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Delete Possible
 				//--------------------------------
 				// Check for open view & tool.
-				const state		= this.getState(); // get program state
+				const state  = this.getState(); // get program state
 				if ( !state.levelView ) return false;
-				const view		= state.levelView;
-				const key		= state.levelViewKey;
-				const level		= view.file.context;
-				const layer		= level.getLayer( tool.layerId );
+				const view   = state.levelView;
+				const key    = state.levelViewKey;
+				const level  = view.file.context;
+				const layer  = level.getLayer( tool.layerId );
 				if ( !layer || layer.locked ) return false;
 
 				//--------------------------------
 				// Check to Snapshot Marquee
 				//--------------------------------
 				// Require an active marquee selection.
-				const mode		= tool.skim( 'mode' );
+				const mode   = tool.skim( 'mode' );
 				if ( mode!=='floating' && mode!=='selected' ) return false;
 				// Check selection bounds.
 				const { x, y, w, h } = tool.anchor.getBounds();
@@ -2334,10 +2455,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					}
 				}
 				// Deselect the marquee.
-				tool.reset( false );				// reset marquee tool
-				view.governor.dequeue( 'edit' );	// fallback if fail
+				tool.reset( false );             // reset marquee tool
+				view.governor.dequeue( 'edit' ); // fallback if fail
 				// Emit deleted event(s).
-				this.emit( 'deleted', null );		// send signal
+				this.emit( 'deleted', null );    // send signal
 				return true;
 			}
 
@@ -2350,20 +2471,20 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Paste Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state			= this.getState();			// get current program state
+				const state     = this.getState();          // get current program state
 				// Convert the region to a stamp.
-				const levelView		= state.levelView;
-				const tool			= this.toolbox.tools.levelMarquee; // level marquee tool
-				if ( !levelView ) return false;					// no active level
-				const level			= levelView.file.context;
-				const layer			= level.getLayer( tool.layerId ); // get active level layer
-				if ( !layer || layer.locked ) return false;		// can't find / edit layer
+				const levelView = state.levelView;
+				const tool      = this.toolbox.tools.levelMarquee; // level marquee tool
+				if ( !levelView ) return false;             // no active level
+				const level     = levelView.file.context;
+				const layer     = level.getLayer( tool.layerId ); // get active level layer
+				if ( !layer || layer.locked ) return false; // can't find / edit layer
 
 				//--------------------------------
 				// Check If Selection is Made
 				//--------------------------------
 				// Require tool mode to be either "selected" or "floating".
-				const toolMode		= tool.skim( 'mode' );
+				const toolMode  = tool.skim( 'mode' );
 				if ( toolMode!=='selected' && toolMode!=='floating' )
 					return; // nothing to add
 
@@ -2371,19 +2492,19 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Begin Data [object]
 				//--------------------------------
 				// Generate initial data [object].
-				let data		=  { created: Date.now() };
+				let data        =  { created: Date.now() };
 				// Get coordinates of region on level to clone.
-				const { x, y }	= tool.anchor.getBounds();
+				const { x, y }  = tool.anchor.getBounds();
 				// Only one region may be selected (a simple rectangle).
 				if ( tool.rects.length!==1 ) {
 					console.warn( '[JestTiler] defineLevelMarqueeRegion() incorrect selection.' );
 					return; // escape
 				}
 				// Get the marquee selected content(s) (from level).
-				const region	= layer.cloneMaskRegion( x, y, tool.mask );
-				data.action		= subtype;			// object is type marquee
-				data.w			= region.w;			// assign width
-				data.h			= region.h;			// assign height
+				const region    = layer.cloneMaskRegion( x, y, tool.mask );
+				data.action     = subtype;       // object is type marquee
+				data.w          = region.w;      // assign width
+				data.h          = region.h;      // assign height
 				// Emit event to define the region.
 				this.emit( 'defineRegion', null, type, data, region );
 			}
@@ -2401,9 +2522,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Paste Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state			= this.getState(); // get current program state
+				const state      = this.getState(); // get current program state
 				// Convert the region to a stamp.
-				const levelView		= state.levelView;
+				const levelView  = state.levelView;
 				if ( !levelView ) return false; // no active level
 				// Mode gatekeep.
 				if ( !levelView || levelView.governor.skim('reverting') ) return;
@@ -2445,12 +2566,392 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					'edit',
 					{
 						action,
-						layerId : after?.layerId ?? before?.layerId ?? null,
+						layerId: after?.layerId ?? before?.layerId ?? null,
 						before,
 						after
 					});
 				levelView.governor.dequeue( 'edit' );
 			}
+
+			//--------------------------------
+			// Rotate Level Marquee
+			//--------------------------------
+			// Rotate the selected tiles and their effective mask.
+			// A selected region is floated before rotating so its
+			// original cells are cleared through the existing history path.
+			// RETURNS: [boolean] Whether a rotation was applied.
+			// * degrees - [int] 90, 180, 270, or -90.
+			proto.rotateLevelMarquee = function( degrees=90 ) {
+				//--------------------------------
+				// Validate Editing Context
+				//--------------------------------
+				// Require a supported quarter-turn.
+				if ( ![90,180,270,-90].includes(degrees) )
+					return false; // abort
+
+				// Resolve the active marquee, level, and owning layer.
+				const tool  = this.toolbox.tools.levelMarquee;
+				const state = this.getState();
+				const view  = state.levelView;
+				const level = state.level;
+				const layer = level?.getLayer( tool.layerId );
+				const mode  = tool.skim('mode');
+
+				// Only an editable selection can be rotated.
+				if ( this.busy() || !tool.enabled() || !view ||
+					 !layer || layer.locked ||
+					 !['selected','floating'].includes(mode) )
+					return false; // abort
+
+				// The rotated preview needs a tileset to rebuild its stamp.
+				const tileset = state.tileset ?? this.gameboard.tilesets['pics1'];
+				if ( !tileset ) return false; // abort
+
+				//--------------------------------
+				// Lift an Embedded Selection
+				//--------------------------------
+				// Rotating selected tiles first makes them a floating matrix.
+				// The existing float operation clears the source and logs it.
+				if ( mode==='selected' ) {
+					// Preserve the selected state for the float undo step.
+					const selectedState = tool.getSelectionState();
+					tool.lastState = selectedState;
+					tool.jot( 'mode', 'floating' ); // auto-float
+
+					// Restore the selection if lifting was rejected.
+					if ( this.toolLevelMarqueeFloat(tool)!==true ) {
+						tool.restoreSelectionState( selectedState );
+						return false; // abort
+					}
+				}
+
+				//--------------------------------
+				// Validate Floating Matrix
+				//--------------------------------
+				// Matrix and mask must describe the same rectangle.
+				const region = tool.contents;
+				const matrix = region?.matrix;
+				const mask   = tool.mask;
+				const old    = tool.bounds ?? tool.anchor.getBounds();
+
+				if ( !Array.isArray(matrix) || !matrix.length ||
+					 !Array.isArray(mask) || mask.length!==matrix.length )
+					return false; // abort
+
+				const oldH   = matrix.length;
+				const oldW   = matrix[0]?.length ?? 0;
+
+				if ( oldW<1 ||
+					 matrix.some(row=>!Array.isArray(row) || row.length!==oldW) ||
+					 mask.some(row=>!Array.isArray(row) || row.length!==oldW) )
+					return false; // abort
+
+				// Capture the floating state before the rotation undo step.
+				const before = tool.getSelectionState();
+
+				//--------------------------------
+				// Calculate New Bounds
+				//--------------------------------
+				// Quarter turns exchange width and height.
+				const newW = degrees===180 ? oldW : oldH;
+				const newH = degrees===180 ? oldH : oldW;
+
+				// Keep the selection near its previous center.
+				// Math.trunc makes opposite turns cancel on odd differences.
+				const newX = old.x + Math.trunc((oldW-newW)/2);
+				const newY = old.y + Math.trunc((oldH-newH)/2);
+
+				// Create independent destination arrays.
+				const rotatedMatrix =
+					Array.from( { length:newH }, ()=>Array(newW).fill(null) );
+				const rotatedMask   =
+					Array.from( { length:newH }, ()=>Array(newW).fill(false) );
+
+				//--------------------------------
+				// Rotate Cells and Tile Graphics
+				//--------------------------------
+				// Map one old local cell to its new local location.
+				const rotatePoint = ( x, y ) => {
+					// Clockwise quarter turn in screen coordinates.
+					if ( degrees===90 )
+						return { x:oldH-1-y, y:x };
+
+					// Half turn.
+					if ( degrees===180 )
+						return { x:oldW-1-x, y:oldH-1-y };
+
+					// Counterclockwise quarter turn.
+					return { x:y, y:oldW-1-x };
+				};
+
+				// Move every cell, including empty and excluded cells.
+				for ( let y=0; y<oldH; y++ ) {
+					for ( let x=0; x<oldW; x++ ) {
+						// Calculate the destination cell.
+						const next = rotatePoint( x, y );
+						const tile = matrix[y][x];
+
+						// Rotate the selection shape independently of tile data.
+						rotatedMask[next.y][next.x] = Boolean( mask[y][x] );
+
+						// Make a fresh JestTile record so the original state
+						// retained for undo is never mutated.
+						const o   = JestTile.rotateOrientation( tile.o ?? 0, degrees );
+						// Replicate tile with new orientation & store @ rotated pos.
+						rotatedMatrix[next.y][next.x] =
+							tile===null
+								? null
+								: JestLevelLayer.createTile( {...tile,o}, x, y );
+					}
+				}
+
+				//--------------------------------
+				// Rotate Selection Rectangles
+				//--------------------------------
+				// Preserve additive/subtractive rectangles so a later
+				// mask recalculation does not fill an irregular selection.
+				const rotatedRects =
+					Array.isArray(tool.rects)
+						? tool.rects.map(
+							rect => {
+								// Convert the rectangle to old local coordinates.
+								const rx = rect.x-old.x;
+								const ry = rect.y-old.y;
+
+								// Rotate its entire area, including width and height.
+								if ( degrees===90 )
+									return {
+										...rect,
+										x: newX+oldH-ry-rect.h,
+										y: newY+rx,
+										w: rect.h,
+										h: rect.w
+										};
+
+								if ( degrees===180 )
+									return {
+										...rect,
+										x: newX+oldW-rx-rect.w,
+										y: newY+oldH-ry-rect.h
+										};
+
+								return {
+									...rect,
+									x: newX+ry,
+									y: newY+oldW-rx-rect.w,
+									w: rect.h,
+									h: rect.w
+									};
+							})
+							: [];
+
+				//--------------------------------
+				// Commit Floating Selection
+				//--------------------------------
+				// Move and resize the same anchor used by dragging and drawing.
+				tool.anchor.move( newX, newY );
+				tool.anchor.resize( newW, newH );
+				tool.bounds = { x:newX, y:newY, w:newW, h:newH };
+				tool.rects  = rotatedRects;
+				tool.mask   = rotatedMask;
+
+				// Replace the floating contents with the rotated matrix.
+				tool.contents  = {
+					...region,
+					x      : newX,
+					y      : newY,
+					w      : newW,
+					h      : newH,
+					matrix : rotatedMatrix,
+					stamp  : tileset.createStamp(rotatedMatrix)
+					};
+
+				// Preserve the same source layer when the selection is dropped.
+				tool.contents.layerId = layer.id;
+				tool.layerId   = layer.id;
+				tool.lastState = before;
+
+				//--------------------------------
+				// Record Undo and Finish
+				//--------------------------------
+				// The existing marquee history handler restores both states.
+				this.recordMarqueeHistory(
+					'marqueeMove',
+					before,
+					tool.getSelectionState(),
+					`Rotate marquee ${degrees}°.`
+					);
+
+				return true;
+			};
+
+			//--------------------------------
+			// Invert Level Marquee
+			//--------------------------------
+			// Mirror a selected or floating region across its own axis.
+			// Both the tile matrix and irregular selection mask are mirrored.
+			// RETURNS: [boolean] Whether the inversion succeeded.
+			// * axis - [string] 'horizontal' or 'vertical'.
+			proto.invertLevelMarquee = function( axis='horizontal' ) {
+				//--------------------------------
+				// Validate Editing Context
+				//--------------------------------
+				// Require one of the two mirror directions.
+				if ( !['horizontal','vertical'].includes(axis) )
+					return false;
+
+				// Resolve the active marquee and its source layer.
+				const tool  = this.toolbox.tools.levelMarquee;
+				const state = this.getState();
+				const view  = state.levelView;
+				const level = view?.file?.context;
+				const layer = level?.getLayer( tool.layerId );
+				const mode  = tool.skim( 'mode' );
+
+				// Only an editable selection can be mirrored.
+				if ( this.busy() || !tool.enabled() || !view ||
+					 !layer || layer.locked ||
+					 !['selected','floating'].includes(mode) )
+					return false;
+
+				// Resolve the tileset that renders the floating preview.
+				const tileset =
+					state.tilesetView?.file?.context ?? this.gameboard.tilesets['pics1'];
+				if ( !tileset ) return false;
+
+				//--------------------------------
+				// Lift an Embedded Selection
+				//--------------------------------
+				// A selected region still belongs to the level.
+				// Float it first so its source cells are cleared and logged.
+				if ( mode==='selected' ) {
+					// Retain its state for the existing float undo action.
+					const selectedState = tool.getSelectionState();
+					tool.lastState = selectedState;
+					tool.jot( 'mode', 'floating' );
+
+					// Restore the original selection if lifting fails.
+					if ( this.toolLevelMarqueeFloat(tool)!==true ) {
+						tool.restoreSelectionState( selectedState );
+						return false;
+					}
+				}
+
+				//--------------------------------
+				// Read Floating Contents
+				//--------------------------------
+				// Require a rectangular matrix and matching selection mask.
+				const region = tool.contents;
+				const matrix = region?.matrix;
+				const mask   = tool.mask;
+				const bounds = tool.bounds ?? tool.anchor.getBounds();
+
+				if ( !Array.isArray(matrix) || !matrix.length ||
+					 !Array.isArray(mask) || mask.length!==matrix.length )
+					return false;
+
+				const h = matrix.length;
+				const w = matrix[0]?.length ?? 0;
+
+				if ( w<1 ||
+					 matrix.some(row=>!Array.isArray(row) || row.length!==w) ||
+					 mask.some(row=>!Array.isArray(row) || row.length!==w) )
+					return false;
+
+				// Capture the state for one inversion undo action.
+				const before = tool.getSelectionState();
+
+				//--------------------------------
+				// Mirror Matrix and Mask
+				//--------------------------------
+				// Allocate independent arrays so history retains old cells.
+				const invertedMatrix =
+					Array.from({ length:h },()=>Array(w).fill(null));
+				const invertedMask =
+					Array.from({ length:h },()=>Array(w).fill(false));
+
+				// Move each cell to the opposite side of the chosen axis.
+				for ( let y=0; y<h; y++ ) {
+					for ( let x=0; x<w; x++ ) {
+						// Horizontal changes columns; vertical changes rows.
+						const nx   = axis==='horizontal' ? w-1-x : x;
+						const ny   = axis==='vertical'   ? h-1-y : y;
+						const tile = matrix[y][x];
+
+						// Mirror the selection shape, including its holes.
+						invertedMask[ny][nx]   = Boolean(mask[y][x]);
+
+						// Make a fresh JestTile record so the original state
+						// retained for undo is never mutated.
+						const o   = JestTile.invertOrientation( tile.o ?? 0, axis );
+						// Clone and mirror each tile's own graphic.
+						invertedMatrix[ny][nx] =
+							tile===null
+								? null
+								: JestLevelLayer.createTile( {...tile,o}, x, y );
+					}
+				}
+
+				//--------------------------------
+				// Mirror Selection Rectangles
+				//--------------------------------
+				// Keep the rectangle list consistent with the new mask.
+				// This matters if the marquee later recalculates its mask.
+				const invertedRects =
+					Array.isArray(tool.rects)
+						? tool.rects.map(
+							rect => {
+								// Read the rectangle relative to marquee bounds.
+								const rx = rect.x-bounds.x;
+								const ry = rect.y-bounds.y;
+
+								// Preserve its type, width, and height.
+								return {
+									...rect,
+									x:
+										axis==='horizontal'
+											? bounds.x+w-rx-rect.w
+											: rect.x,
+									y:
+										axis==='vertical'
+											? bounds.y+h-ry-rect.h
+											: rect.y
+									};
+							})
+						: [];
+
+				//--------------------------------
+				// Commit Floating Contents
+				//--------------------------------
+				// The outer bounds and anchor do not move.
+				tool.mask  = invertedMask;
+				tool.rects = invertedRects;
+
+				// Rebuild the preview from the inverted tile records.
+				tool.contents  = {
+					...region,
+					matrix:invertedMatrix,
+					stamp:tileset.createStamp(invertedMatrix),
+					layerId:layer.id
+					};
+
+				// Preserve the source layer and previous state.
+				tool.layerId   = layer.id;
+				tool.lastState = before;
+
+				//--------------------------------
+				// Record Undo
+				//--------------------------------
+				// The existing marquee move history restores both snapshots.
+				this.recordMarqueeHistory(
+					'marqueeMove',
+					before,
+					tool.getSelectionState(),
+					`Invert marquee ${axis}.`
+					);
+
+				return true;
+			};
 		}
 	};
 

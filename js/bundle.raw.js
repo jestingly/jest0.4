@@ -7803,24 +7803,45 @@ console.log( 'jestAlert: js/apps/jest/components/draw/JestMatrix.js loaded' );
 // A matrix class for accessing grid-based graticulated propert(ies).
 class JestMatrix extends JestGamepiece {
 	// Movement propert(ies)
-	anchor		= null;			// [object] Anchor for matrix handling.
+	id        = null;        // [string] Value of item / element id.
+	anchor    = null;        // [object] Anchor for matrix handling.
 
 	//--------------------------------
 	// Constructor
 	//--------------------------------
 	// Construct the [object].
 	// RETURNS: [void].
-	// * client		- client [object] that this piece belongs to.
+	// * client - client [object] that this piece belongs to.
 	constructor( client ) {
 		super( client ); // call parent constructor
 		//---------------------------------
 		// Create Anchor [object]
 		//---------------------------------
 		// Create an anchor [object] for moving & size specifications
-		const anchor	= new Anchor();		// create central anchor
-		anchor.move( 0, 0 );				// move anchor to default position
-		this.anchor		= anchor;			// store anchor as property
+		const anchor = new Anchor();    // create central anchor
+		anchor.move( 0, 0 );            // move anchor to default position
+		this.anchor  = anchor;          // store anchor as property
 	}
+
+	//--------------------------------
+	// Identification Method(s)
+	//--------------------------------
+	// Set object unique id.
+	// RETURNS: [bool] `true` if success, else `false` if fail.
+	// * val - [str] value of new id value.
+	setId( val ) {
+		// Validate argument(s).
+		if ( val==='' ) return false;
+		// Set property value.
+		this.id	= val;
+		// Emit event(s).
+		this.emit( 'update-id', null, val );
+		return true; // success
+	}
+
+	// Get object unique id.
+	// RETURNS: [str] unique id.
+	getId() { return this.id; }
 }
 
 /* --- BEGIN js/apps/jest/components/JestSavable.js --- */
@@ -7837,17 +7858,17 @@ console.log( 'jestAlert: js/apps/jest/components/JestSavable.js loaded' );
 // A class that indicates an [object] is savable with built-in methods for saving.
 class JestSavable extends JestMatrix {
 	// Lexical declaration(s)
-	name		= null;					// [string] value of savable [object] name.
+	name  = null;      // [string] value of savable [object] name.
 
 	//-------------------------
 	// Constructor
 	//-------------------------
 	// Initializes the savable [object].
-	// * client		- [object] Application client that this piece belongs to.
-	// * name		- [string] Value of user username (e.g. 'Antago').
+	// * client  - [object] Application client that this piece belongs to.
+	// * name    - [string] Value of user username (e.g. 'Antago').
 	constructor( client, name ) {
-		super( client );				// construct the parent
-		this.setName( name );			// set the savable [object] name
+		super( client );        // construct the parent
+		this.setName( name );   // set the savable [object] name
 		// Set status to initialized
 		this.jot( 'status', 'initialized' );
 	}
@@ -7857,10 +7878,10 @@ class JestSavable extends JestMatrix {
 	//-------------------------
 	// Change the name of the [object] (used for filename).
 	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * name		- [string] Value of new name.
+	// * name   - [string] Value of new name.
 	setName( name ) {
 		// Validate & set name
-		this.name	= jsos.prove(name,'string') ? name : 'unnamed';
+		this.name = jsos.prove(name,'string') ? name : 'unnamed';
 		return true;
 	}
 
@@ -7879,7 +7900,7 @@ class JestSavable extends JestMatrix {
 		this.emit( 'load' );
 		return true;
 	}
-	
+
 	// Complete the [object] data.
 	// RETURNS: [boolean] `true` on success else `false` on fail.
 	complete() {
@@ -8298,21 +8319,21 @@ console.log( 'jestAlert: js/apps/jest/components/parse/JestParserLevel.js loaded
 // Parses Graal game `.nw` map files.
 class JestParserLevel extends JestGamepiece {
 	// Static class properties
-	// Keywords: [object] Set array of acceptable keyword(s).
 	static keywords        = new Set();
-	static keywordParsers  = {};   // { keywordName : (ctx, lineArray, indexRef, resultObj) => newIndex }
-	static keywordEncoders = {};   // { keywordName : (ctx, dataObjArray) => stringLines[] }
-	// Explicit filetype & versioning properties
-	version          = 'JESTNW02'; // Level file version
+	static keywordParsers  = {};  // { keywordName : (ctx, lineArray, indexRef, resultObj) => newIndex }
+	static keywordEncoders = {};  // { keywordName : (ctx, dataObjArray) => stringLines[] }
+	// The format currently being parsed.
+	static versions = new Map();  // [map] of all recognized level file format(s)
+	activeVersion   = null;       // [string] value of current version
 	// Tileset scanline reading / handling definition(s)
-	charset          = null;       // [string] Default tile decoding order.
-	tileWrap         = 16;         // after 16 tiles, the indices wrap
-	tileBlock        = null;       // how many tiles in the wrapping block
-	tilesetWidth     = 2048;       // width of tileset in pixels
-	tilesetHeight    = 512;        // height of tileset in pixels
-	tilesetRows      = null;       // 128 tiles per row
-	tilesetColumns   = null;       // 32 tiles per column
-	totalTiles       = null;       // 4096 total tiles
+	charset         = null;       // [string] Default tile decoding order.
+	tileWrap        = 16;         // after 16 tiles, the indices wrap
+	tileBlock       = null;       // how many tiles in the wrapping block
+	tilesetWidth    = 2048;       // width of tileset in pixels
+	tilesetHeight   = 512;        // height of tileset in pixels
+	tilesetRows     = null;       // 128 tiles per row
+	tilesetColumns  = null;       // 32 tiles per column
+	totalTiles      = null;       // 4096 total tiles
 
 	//-------------------------
 	// Constructor
@@ -8346,7 +8367,8 @@ class JestParserLevel extends JestGamepiece {
 
 	// Setup the parser (use async).
 	async setup() {
-		// Initialize method plugin(s).
+		// Initialize both kinds of parser plugin.
+		await JestParserLevel.initPlugins( 'version', this );
 		await JestParserLevel.initPlugins( 'keyword', this );
 	}
 
@@ -8365,6 +8387,43 @@ class JestParserLevel extends JestGamepiece {
 	}
 
 	//-------------------------
+	// Version Registration
+	//-------------------------
+	// Register a format definition under its file signature.
+	// RETURNS: [JestLevelVersion] Registered definition.
+	static registerVersion( version ) {
+		// Require a real format definition.
+		if ( !(version instanceof JestLevelVersion) )
+			throw new TypeError( 'Expected a JestLevelVersion.' );
+
+		// Prevent one plugin from silently replacing another format.
+		if ( this.versions.has(version.signature) )
+			throw new Error( `Duplicate level version: ${version.signature}` );
+
+		// Store the definition for parsing and encoding.
+		this.versions.set( version.signature, version );
+		return version;
+	}
+
+	// Resolve either a signature or an already resolved definition.
+	// RETURNS: [JestLevelVersion|null] Matching format.
+	static getVersion( value ) {
+		// Accept a definition passed down from another parser method.
+		if ( value instanceof JestLevelVersion ) return value;
+		// Resolve a file signature through the registry.
+		return this.versions.get(value) ?? null;
+	}
+
+	// Choose the registered default for the supplied data shape.
+	// RETURNS: [JestLevelVersion|null] Default format.
+	static getDefaultVersion( data ) {
+		// A layers property selects the registered layered default.
+		const kind = data.layers!=null ? 'layers' : 'board';
+		// Find the plugin that declares itself the default.
+		return [...this.versions.values()].find( version => version.defaultFor===kind ) ?? null;
+	}
+
+	//-------------------------
 	// NW File Parsing
 	//-------------------------
 	// Parses the provided `.nw` file content.
@@ -8375,44 +8434,62 @@ class JestParserLevel extends JestGamepiece {
 		// Begin Line Split + Return Result
 		//-------------------------
 		// Begin declarations
-		const lines		= fileContent.split( /\r?\n/ ); // Normalize line breaks.
-		const result	= {
-			version:	null,	// game version identifier
-			};
+		const lines  = fileContent.split( /\r?\n/ ); // Normalize line breaks.
+		const result = { version: null };
 		// Declare reusable counter variable
 		let i = 0;
 
 		//-------------------------
 		// Validate File Signature
 		//-------------------------
-		while ( i<lines.length && lines[i].trim()==='' ) i++; // Skip blank lines
-		if ( i>=lines.length || !['GLEVNW01','JESTNW02'].includes(lines[i].trim()) ) {
-			console.warn( 'Invalid or unsupported level file signature.' );
-			return false; // Reject file immediately
+		// Skip whitespace before the file signature.
+		while ( i<lines.length && lines[i].trim()==='' ) i++;
+
+		// Resolve the signature through registered versions.
+		const signature = i<lines.length ? lines[i].trim() : '';
+		const format    = this.constructor.getVersion( signature );
+
+		// Reject files whose version plugin has not registered.
+		if ( !format ) {
+			console.warn( `Invalid or unsupported level file signature: ${signature}` );
+			return false; // abort
 		}
-		result.version	= lines[i].trim();
-		i++;
+
+		// Keep the existing string in results for file consumers.
+		result.version = format.signature;
+
+		// Let keyword parsers access the active format definition.
+		this.activeVersion = format;
+		i++; // iterate next line
 
 		//-------------------------
 		// Parse Map Contents
 		//-------------------------
 		while ( i<lines.length ) {
-			let line	= lines[i].trim();
-			let decode; // declare temp vars
+			let line = lines[i].trim();
+			let decode;   // declare temp vars
 			if ( line==='' ) {
-				i++;
-				continue;
+				i++;      // next line
+				continue; // skip
 			}
 
 			//-------------------------
 			// PLUGIN Block Parsing
 			//-------------------------
+			// Identify this line's top-level keyword.
 			const keyword = line.split(/\s+/)[0];
+
+			// Find its registered keyword parser.
 			if ( this.constructor.keywords.has(keyword) ) {
+				// Enforce the structural rules declared by the version.
+				if ( !format.supportsKeyword(keyword) )
+					throw new Error( `${keyword} is not valid in ${format.signature}.` );
+
+				// Parse the block and advance to its next line.
 				const fn = this.constructor.keywordParsers[keyword];
 				if ( typeof fn==='function' ) {
 					i = fn( this, lines, i, result ) ?? (i+1);
-					continue;
+					continue; // skip
 				}
 			}
 
@@ -8421,31 +8498,12 @@ class JestParserLevel extends JestGamepiece {
 		} // end while loop
 
 		//--------------------------------
-		// Validate Legacy Board
+		// Final File Version Data Validation
 		//--------------------------------
-		// Check for legacy file version.
-		if ( result.version==='GLEVNW01' ) {
-			// Access level square dimensions (in tiles, e.g. 64s).
-    		const grid = this.client.config.levelGrid;
-			// Validate legacy BOARD completeness
-		    if ( !Array.isArray(result.board) ||
-		         result.board.length!==grid ||
-		         Array.from({length:grid},(_,i)=>result.board[i])
-		             .some(row=>!Array.isArray(row) || row.length!==grid) ) {
-				// File data failed parse-check.
-		        console.warn( 'Invalid legacy BOARD: incomplete tile data.' );
-				return false; // fail
-		    }
-		}
-
-		//--------------------------------
-		// Finish & Return
-		//--------------------------------
-		// Validate layer count.
-		if ( result.version==='JESTNW02' &&
-		     (!Array.isArray(result.layers) || result.layers.length===0) ) {
-		    console.warn( 'JESTNW02 requires at least one LAYER.' );
-			return false; // fail
+		// Let the version definition validate its required structure.
+		if ( !format.validate(result,this.client.config.levelGrid) ) {
+			console.warn( `Incomplete ${format.signature} level data.` );
+			return false; // abort
 		}
 		// Return result.
 		return result; // successfully parsed
@@ -8461,17 +8519,25 @@ class JestParserLevel extends JestGamepiece {
 		//--------------------------------
 		// Validate Version
 		//--------------------------------
-		// Add initial file version to output.
-		version	??= data.layers ? 'JESTNW02' : 'GLEVNW01';
-		// Check if level file version is valid.
-		if ( !['GLEVNW01','JESTNW02'].includes(version) )
+		// Use an explicit signature, or the default registered for this data.
+		const format =
+			version==null
+				? this.constructor.getDefaultVersion( data )
+				: this.constructor.getVersion( version );
+
+		// Fail if the requested version has no registered definition.
+		if ( !format )
 			throw new Error( `Unsupported level version: ${version}` );
+
+		// Validate the required BOARD or LAYER structure before writing.
+		if ( !format.validate(data,this.client.config.levelGrid) )
+			throw new Error( `Incomplete ${format.signature} level data.` );
 
 		//--------------------------
 		// Encode Plugin Keyword Blocks
 		//--------------------------
-		// Begin return output with level file version.
-		let out	  = `${version}\n`;
+		// Start the file with the registered signature.
+		let out = `${format.signature}\n`;
 		// Iterate each registered keyword & compile applicable code.
 		for ( const keyword of this.constructor.keywords ) {
 			// Grab encoder function, keyword, & value.
@@ -8480,8 +8546,8 @@ class JestParserLevel extends JestGamepiece {
 			const value		= data[key];
 			// Require encoder function to be a function.
 			if ( typeof encoderFn!=='function' || value==null ) continue;
-			// Pass lines through encode function.
-			const lines		= encoderFn( this, value, version );
+			// Give each encoder the resolved definition, not a signature guess.
+			const lines     = encoderFn( this, value, format );
 			// Iterate each line and compile the output.
 			for ( const line of lines ) out += line + '\n';
 		}
@@ -9187,64 +9253,74 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 			//--------------------------------
             // Decode one BOARD record.
 			//--------------------------------
-            proto.decodeBoard = function( line ) {
+			// Decode one BOARD line using the selected version's tile stride.
+			// RETURNS: [object] Row index and decoded tile array.
+            proto.decodeBoard = function( line, version=this.activeVersion ) {
 				//--------------------------------
-				// Access & Validate Token Count
+				// Version Sanity Check
 				//--------------------------------
-				// Split each token by a space character.
-                const tokens	= line.trim().split(/\s+/);
+				// Resolve a signature or definition to one registered format.
+				const format = this.constructor.getVersion( version );
+				if ( !format )
+					throw new Error( 'BOARD has no registered level version.' );
 
-				// Validate first token.
-				if ( tokens[0]!=='BOARD' )
-				    throw new Error( `Expected BOARD record: ${line}` );
-
-				// Require at least 6 tokens.
-                if ( tokens.length<6 )
-                    throw new Error( `Invalid BOARD line: ${line}` );
+				// Separate the BOARD header from its tile data.
+				const tokens = line.trim().split(/\s+/);
+				if ( tokens[0]!=='BOARD' || tokens.length<6 )
+					throw new Error( `Invalid BOARD line: ${line}` );
 
 				// Denote each token as a parsed variable.
-                const rowIndex	= Number( tokens[2] );
-                const width		= Number( tokens[3] );
-                const tileData	= tokens.slice(5).join('');
+                const rowIndex  = Number( tokens[2] );
+                const width     = Number( tokens[3] );
+                const tileData  = tokens.slice(5).join('');
+				const grid      = this.client.config.levelGrid;
+				const stride    = format.tileStride;
+				const empty     = format.getEmptyTileCode();
 
 				//--------------------------------
 				// Validate Board Dimensions
 				//--------------------------------
-				// Access square level tile dimensions [int] value (e.g. 64 -> 64x64 tiles).
-                const grid		= this.client.config.levelGrid;
-				// Validate board dimensions.
+				// Check the board geometry before slicing tile codes.
                 if ( !Number.isInteger(rowIndex) ||
                      rowIndex<0 || rowIndex>=grid ||
                      width!==grid ||
-                     tileData.length!==width*2 )
+                     tileData.length!==width*stride )
                     throw new Error( `Invalid BOARD dimensions: ${line}` );
 
 				//--------------------------------
 				// Iterate & Tile & Validate Encoding
 				//--------------------------------
                 // Validate two-character codes.
-                for ( let j=0; j<tileData.length; j+=2 ) {
-                    const code = tileData.slice(j,j+2);
-                    if ( code==='..' ) continue;
-                    if ( code.length!==2 ||
-                         !this.charset.includes(code[0]) ||
-                         !this.charset.includes(code[1]) )
-                        throw new Error( `Invalid tile code: ${code}` );
+                for ( let j=0; j<tileData.length; j+=stride ) {
+					// Preserve the version's empty-tile marker.
+					const code = tileData.slice( j, j+stride );
+					if ( code===empty ) continue;
+
+					// Every character in a nonempty record must be valid.
+					if ( code.length!==stride ||
+						 [...code].some(char=>!this.charset.includes(char)) )
+						throw new Error( `Invalid tile code: ${code}` );
                 }
 
-				// Return the row index + parsed tiles.
-                return { rowIndex, tiles: this.parseBoardRow(tileData,width) };
+				// Decode the row and return its map coordinates.
+                const tiles = this.parseBoardRow( tileData, width, version );
+                return { rowIndex, tiles };
             };
 
 			//--------------------------------
             // Encode BOARD rows.
 			//--------------------------------
-            proto.encodeBoard = function( board ) {
+			// Encode a 2D board map of tile row(s) into row string(s).
+			// * board   - [array<array>] Tilemap data to encode into file string data.
+			// * version - [string] File version controlling record width.
+            proto.encodeBoard = function( board, version ) {
 				//--------------------------------
-				// Begin Lines Return [Array]
+				// Version Sanity Check
 				//--------------------------------
-				// Begin [array] of lines.
-                const lines	= [];
+				// Resolve the format before encoding individual rows.
+				const format = this.constructor.getVersion( version );
+				if ( !format )
+					throw new Error( 'BOARD has no registered level version.' );
 
 				//--------------------------------
 				// Validate Board & Dimensions
@@ -9255,17 +9331,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
                 if ( !Array.isArray(board) || board.length!==grid )
                     throw new Error( 'Invalid BOARD height.' );
 
+
 				//--------------------------------
-				// Validate Board Dimensions
+				// Encode Lines of Tiles
 				//--------------------------------
+				// Begin [array] of lines.
+				const lines	= [];
 				// Iterate each row & encode its line of tiles.
-                for ( let y=0; y<grid; y++ ) {
-					// Get board row.
-                    const row		= board[y];
-					const tileData	= this.encodeBoardRow( row ); // encode
-					// Push encoded line into the return output.
-                    lines.push( `BOARD 0 ${y} ${grid} 0 ${tileData}` );
-                }
+				for ( let y=0; y<grid; y++ ) {
+					// Encode one row with this format's tile rules.
+					const tileData = this.encodeBoardRow( board[y], format );
+					lines.push( `BOARD 0 ${y} ${grid} 0 ${tileData}` );
+				}
 
 				// Return modified lines of output.
 				return lines; // [array] of parsed lines
@@ -9312,81 +9389,119 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 			//-------------------------
 			// Board Row Encoding/Decoding
 			//-------------------------
-			// Parses a single board row's tile data.
-			// RETURNS: [array<int>] Array of tile indices.
-			// * dataString	- [string] Concatenated tile codes.
-			// * width		- [int] Expected number of tiles in the row.
-			proto.parseBoardRow = function( dataString, width ) {
+			// Decode one row of tile records.
+			// RETURNS: [array] Tile records or null cells.
+			// * dataString - [string] Concatenated tile records.
+			// * width      - [int] Number of cells in the row.
+			// * version    - [string] File version controlling record width.
+			proto.parseBoardRow = function( dataString, width, version ) {
+				//--------------------------------
+				// Version Sanity Check
+				//--------------------------------
+				// Resolve the format before encoding individual rows.
+				const format = this.constructor.getVersion( version );
+				if ( !format )
+					throw new Error( 'BOARD has no registered level version.' );
+
 				//--------------------------------
 				// Validate Board Dimensions
 				//--------------------------------
-				// Ensure tile data is complete.
-				const expectedLength = width * 2;
-				if ( dataString.length<expectedLength )
-					throw new Error( `Board row tile data too short. Expected ${expectedLength}, got ${dataString.length}` );
+				// Resolve the record width and empty-cell marker.
+				const stride = format.tileStride;
+				const empty  = format.getEmptyTileCode();
+				const expectedLength = width*stride;
+
+				// Reject truncated tile data.
+				if ( dataString.length!==expectedLength )
+					throw new Error(
+						`Board row tile data length invalid. Expected ${expectedLength}, got ${dataString.length}`
+						);
 
 				//--------------------------------
 				// Decode Tiles
 				//--------------------------------
-				// Decode tile codes.
+				// Decode each record into its tile or transparent cell.
 				const rowTiles = [];
-				for ( let i=0; i<expectedLength; i+=2 ) {
-					// Access tile code from the file.
-					const tileCode = dataString.substr( i, 2 );
-					// Transparent tile.
-					if ( tileCode==='..' ) {
+				for ( let i=0; i<expectedLength; i+=stride ) {
+					// Slice exactly one record.
+					const code = dataString.slice( i, i+stride );
+
+					// Preserve transparent cells.
+					if ( code===empty ) {
 						rowTiles.push( null );
-						continue;
+						continue; // skip
 					}
-					// Try to decode the tile.
-					try {
-						const index	= this.decodeTile( tileCode );
-						rowTiles.push( index );
-						//rowTiles.push( this.tileIndexToXY(index) );
-					}
-					catch ( e ) {
-						throw new Error( `Error decoding tile at index ${i/2}: ${e.message}` );
-					}
+
+					// The first two characters identify the source tile.
+					const tile = this.decodeTile( code.slice(0,2) );
+
+					// A third character stores orientation when supported.
+					tile.o = stride>2 ? this.charset.indexOf(code[2]) : 0;
+					if ( tile.o<0 || tile.o>=64 )
+						throw new Error( `Invalid tile orientation: ${code[2]}` );
+
+					rowTiles.push( tile );
 				}
 
 				//--------------------------------
 				// Finish & Return
 				//--------------------------------
-				// Return all tiles in row.
+				// Return the decoded row.
 				return rowTiles;
 			}
 
 			// Encodes a single row of tile objects into `.nw` tile data.
 			// RETURNS: [string] Concatenated 2-character tile codes.
-			// * rowTiles	- [array<object>] Array of tile objects { ts, tx, ty }.
-			proto.encodeBoardRow = function( rowTiles ) {
+			// * rowTiles - [array<object>] Array of tile objects { ts, tx, ty }.
+			// * version  - [string] File version controlling record width.
+			proto.encodeBoardRow = function( rowTiles, version ) {
+				//--------------------------------
+				// Version Sanity Check
+				//--------------------------------
+				// Resolve the format before encoding individual rows.
+				const format = this.constructor.getVersion( version );
+				if ( !format )
+					throw new Error( 'BOARD has no registered level version.' );
+
 				//--------------------------------
 				// Validate Board Dimensions
 				//--------------------------------
 				// Validate input row length.
-				const grid = this.client.config.levelGrid;
-				if ( rowTiles.length!==grid )
-					throw new Error( `encodeBoardRow: Invalid row length. Expected ${grid}, got ${rowTiles.length}` );
+				const grid   = this.client.config.levelGrid;
+				if ( !Array.isArray(rowTiles) || rowTiles.length!==grid )
+					throw new Error( `Invalid row length. Expected ${grid}, got ${rowTiles.length}` );
+
+				// Use the exact empty marker defined by this version.
+				const empty  = format.getEmptyTileCode();
+				let tileData = '';
 
 				//--------------------------------
 				// Encode Tiles
 				//--------------------------------
-				// Begin tile encoding.
-				let tileData = '';
-				for ( let tile of rowTiles ) {
-					// Transparent tile.
+				// Serialize the source tile and optional orientation.
+				for ( const tile of rowTiles ) {
+					// Empty cells occupy a whole tile record.
 					if ( tile===null ) {
-						tileData += '..';
-						continue;
+						tileData += empty;
+						continue; // skip
 					}
-					// Validate tile object.
-					if ( tile.ts!==0 ) {
-						console.warn( `encodeBoardRow: Tile with ts=${tile.ts} detected, .nw format does not store tileset index.` );
-						// You may choose to throw an error instead:
-						// throw new Error( `encodeBoardRow: ts=${tile.ts} not supported.` );
-					}
-					// Encode tile coordinates.
+
+					// Existing BOARD formats store only tileset zero.
+					if ( tile.ts!==0 )
+						console.warn(
+							`encodeBoardRow: Tile with ts=${tile.ts} detected; this board encoding does not store tileset IDs.`
+							);
+
+					// Write the source tile's two-character code.
 					tileData += this.encodeTile( tile.tx, tile.ty );
+
+					// Formats with a third character also store orientation.
+					if ( format.tileStride>2 ) {
+						const orientation = tile.o ?? 0;
+						if ( !Number.isInteger(orientation) || orientation<0 || orientation>=64 )
+							throw new RangeError( `Invalid tile orientation index: ${orientation}` );
+						tileData += this.charset[orientation];
+					}
 				}
 
 				//--------------------------------
@@ -9403,17 +9518,16 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
                 subtype,
                 function( ctx, lines, i, result ) {
 					//--------------------------------
-					// Validate Version
+					// Set Version Format
 					//--------------------------------
-					// Must be a GLEVNW01 *.NW level file.
-                    if ( result.version!=='GLEVNW01' )
-                        throw new Error( 'BOARD outside LAYER in JESTNW02.' );
+					// The parser has already checked keyword support.
+					const format = ctx.activeVersion;
 
 					//--------------------------------
 					// Decode Line As Board
 					//--------------------------------
 					// Decode the [array] of lines into a level board.
-                    const { rowIndex, tiles } = ctx.decodeBoard( lines[i] );
+					const { rowIndex, tiles } = ctx.decodeBoard( lines[i], format );
 					// If output hasn't created board row [array], create it.
                     if ( !result.board ) result.board = [];
 					// Prevent duplicate row indices.
@@ -9496,9 +9610,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					//--------------------------------
 					// Validate Version
 					//--------------------------------
-					// Validate level file version type supports layers.
-                    if ( result.version!=='JESTNW02' )
-                        throw new Error( 'LAYER requires JESTNW02.' );
+					// This block belongs only to a layered format.
+					if ( ctx.activeVersion.boardMode!=='layers' )
+						throw new Error( `LAYER is not valid in ${ctx.activeVersion.signature}.` );
 
 					//--------------------------------
 					// Access Layer Tokens
@@ -9531,10 +9645,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					// Instantiate Varaible(s)
 					//--------------------------------
 					// Begin necessary variable(s).
-                    const board		= [];
-                    const grid		= ctx.client.config.levelGrid;
-                    let count		= 0;
-                    let closed		= false;
+                    const board = [];
+                    const grid  = ctx.client.config.levelGrid;
+                    let count   = 0;
+                    let closed  = false;
 
 					//--------------------------------
 					// Iterate each line and decode.
@@ -9553,7 +9667,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 
 						// Beginning a board row of tiles.
                         if ( line.startsWith('BOARD ') ) {
-                            const {rowIndex,tiles} = ctx.decodeBoard( line );
+							const { rowIndex, tiles } = ctx.decodeBoard( line, result.activeVersion );
 							// Avoid duplicate board rows.
                             if ( board[rowIndex] )
                                 throw new Error( `Duplicate BOARD row ${rowIndex}` );
@@ -9596,12 +9710,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
             // Encode LAYER blocks.
             Klass.registerKeywordEncoder(
                 subtype,
-                function( ctx, layers, version ) {
+                function( ctx, layers, format ) {
 					//--------------------------------
 					// Validate Version
 					//--------------------------------
 					// Validate level file version type supports layers.
-                    if ( version!=='JESTNW02' ) return [];
+					if ( format.boardMode!=='layers' ) return [];
 
 					//--------------------------------
 					// Encode Each Line
@@ -9626,7 +9740,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 						// Every property occupies a fixed token position.
 						lines.push( `LAYER ${id} ${name} ${visible} ${locked}` );
 						// Encode the board lines of tile rows & push into [array].
-                        lines.push( ...ctx.encodeBoard(layer.board) );
+                        lines.push( ...ctx.encodeBoard(layer.board,format) );
 						lines.push( 'LAYEREND' ); // finish
                     }
 
@@ -9667,7 +9781,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 		// Initialize the plugin.
 		init: function( parser ) {
 			// Get the client from parser.
-			const client	= parser.client;
+			const client = parser.client;
 			if ( !client.is('tiler') ) return; // for tiler app
 
 			//--------------------------------
@@ -9678,10 +9792,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 				'presave', 'levelEntitiesCuratorNPCItems',
 				( file ) => {
 					// Get the Entities curator.
-					const curator	=
+					const curator =
 						client.toolbox.tools.entities.curators.primary;
 					// Get NPC objects belonging to active level.
-					const npcObjs	= curator.getVisibleObjects( 'hook' );
+					const npcObjs = curator.getVisibleObjects( 'hook' );
 					// Queue NPCs for serialization.
 					file.enqueue( 'npc', npcObjs );
 				});
@@ -10813,16 +10927,15 @@ console.log( 'jestAlert: js/apps/jest/components/ui/JestElement.js loaded' );
 // "this.panel" is a reference to a Panel [object] (which is of type OSElement).
 class JestElement extends JestMatrix {
 	// Object properties
-	id			= null;				// [string] Value of item / element id.
-	panel		= null;				// Panel [object] handling the DOM element.
-	contents	= null;				// [...] Backend contents of the element.
+	panel       = null;        // Panel [object] handling the DOM element.
+	contents    = null;        // [...] Backend contents of the element.
 
 	//---------------------------------
 	// Constructor
 	//---------------------------------
 	// Construct the [object].
 	// RETURNS: [void].
-	// * client		- client [object] that this piece belongs to.
+	// * client   - client [object] that this piece belongs to.
 	constructor( client ) {
 		super( client ); // call parent constructor
 	}
@@ -10832,16 +10945,16 @@ class JestElement extends JestMatrix {
 	//---------------------------------
 	// Build the element panel.
 	// RETURNS: [void].
-	// * tag		- [string] value of DOM element tag (e.g. "div", "input").
-	// * name		- unique [string] value of component name in the system.
-	// * classes	- [array] of classes to add to panel element.
+	// * tag      - [string] value of DOM element tag (e.g. "div", "input").
+	// * name     - unique [string] value of component name in the system.
+	// * classes  - [array] of classes to add to panel element.
 	build( tag, name, classes ) {
 		// Create DOM Panel element [object].
 		this.panel	= new Panel({
 			// Return DOM element [object]
-			tag:		tag,
-			name:		name,
-			classes:	classes
+			tag     : tag,
+			name    : name,
+			classes : classes
 			});
 	}
 
@@ -10885,26 +10998,6 @@ class JestElement extends JestMatrix {
 		this.contents = null;
 		return true; // success
 	}
-
-	//--------------------------------
-	// Identification Method(s)
-	//--------------------------------
-	// Set object unique id.
-	// RETURNS: [bool] `true` if success, else `false` if fail.
-	// * val	- [str] value of new id value.
-	setId( val ) {
-		// Validate argument(s).
-		if ( val==='' ) return false;
-		// Set property value.
-		this.id	= val;
-		// Emit event(s).
-		this.emit( 'update-id', null, val );
-		return true; // success
-	}
-
-	// Get object unique id.
-	// RETURNS: [str] unique id.
-	getId() { return this.id; }
 }
 
 /* --- BEGIN js/apps/jest/components/ui/JestLoadbar.js --- */
@@ -24151,7 +24244,6 @@ class JestFileLevel extends JestFileImage {
 		// Build data to save using parsd queued data.
 		this.data		=
 			this.client.parsers.level.encode({
-				version : 'JESTNW02',
 				layers  : layers,
 				...keywordData
 				});
@@ -25819,71 +25911,6 @@ class JestFileView extends JestTool {
 		this.emit( 'resize', null, w, h );
 	}
 
-	/*//--------------------------------
-	// Apply View Zoom
-	//--------------------------------
-	// Set the canvas's displayed size while preserving its backing dimensions.
-	// RETURNS: [boolean] `true` on success else `false`.
-	applyZoom() {
-		// Resolve the visible canvas element.
-		const canvas = this.canvas?.el;
-		if ( !canvas ) return false;
-
-		// Scale only its CSS dimensions; canvas.width and canvas.height
-		// remain the unzoomed coordinate space used by drawing operations.
-		canvas.style.width          = `${canvas.width * this.zoom}px`;
-		canvas.style.height         = `${canvas.height * this.zoom}px`;
-		canvas.style.maxWidth       = 'none';
-		canvas.style.maxHeight      = 'none';
-		canvas.style.imageRendering = 'pixelated';
-		return true; // success
-	}
-
-	//--------------------------------
-	// Get Canvas Pixel Position
-	//--------------------------------
-	// Convert a pointer event into unzoomed canvas pixel coordinates.
-	// RETURNS: [object|null] Pixel position, or `null` if unavailable.
-	// * event - [PointerEvent|MouseEvent] Pointer event over this view.
-	getCanvasPosition( event ) {
-		// Resolve the canvas and its displayed bounds.
-		const canvas = this.canvas?.el;
-		const rect   = canvas?.getBoundingClientRect();
-		if ( !canvas || !rect || !rect.width || !rect.height ) return null;
-
-		// Convert from displayed CSS pixels to the canvas backing pixels.
-		// Leave coordinates unclamped so tools can continue a drag outside
-		// the canvas when their existing behavior allows it.
-		return {
-			x: (event.clientX - rect.left) * canvas.width / rect.width,
-			y: (event.clientY - rect.top) * canvas.height / rect.height
-			};
-	}
-
-	//--------------------------------
-	// Get Canvas Grid Position
-	//--------------------------------
-	// Convert a pointer event into this view's grid coordinates.
-	// RETURNS: [object|null] Grid position, or `null` if unavailable.
-	// * event - [PointerEvent|MouseEvent] Pointer event over this view.
-	getCanvasGridPosition( event ) {
-		// Resolve the unzoomed canvas position.
-		const position = this.getCanvasPosition( event );
-		if ( !position ) return null; // fail
-
-		// Validate the view's unzoomed tile measurement.
-		const bounds   = this.anchor.getZoomed();
-		const units    = bounds.display.units;
-		if ( !Number.isFinite(units) || units<=0 )
-			return null; // fail
-
-		// Convert canvas pixels into local grid coordinates.
-		return {
-			x: Math.floor( position.x / units ),
-			y: Math.floor( position.y / units )
-			};
-	}*/
-
 	//---------------------------------
 	// Open File
 	//---------------------------------
@@ -25965,28 +25992,6 @@ class JestFileView extends JestTool {
 	getViewRender() {
 		return true; // success
 	}
-
-	// Copies the source canvas to the destination canvas at (0,0).
-	// RETURNS: [void]
-	// * sourceCanvas  - [HTMLCanvasElement] Source canvas.
-	// * destCanvas    - [HTMLCanvasElement] Destination canvas.
-	/*refreshCanvas( sourceCanvas, destCanvas ) {
-		// Require file to be set.
-		if ( !this.file ) return;
-		super.refreshCanvas(); // call parent method
-		// Obtain file canvas context & copy contents to canvas.
-		//const sourceCanvas	= this.file.context.tileset.image.el;
-		//const destCanvas	= this.canvas.el;
-		const ctx			= destCanvas.getContext( '2d' );
-		ctx.clearRect( 0, 0, destCanvas.width, destCanvas.height ); // optional clear
-		ctx.drawImage(
-			sourceCanvas, // image contents being copied
-			0, 0, // source crop x,y
-			sourceCanvas.width, sourceCanvas.height, // source W x H
-			0, 0, // destination x,y
-			destCanvas.width, destCanvas.height // destination W x H
-			);
-	}*/
 }
 
 /* --- BEGIN js/apps/jest/components/editing/tools/JestFileViewEditor.js --- */
@@ -26886,6 +26891,315 @@ class JestEasel extends OSObject {
 	}
 }
 
+/* --- BEGIN js/apps/jest/components/tileset/JestTile.js --- */
+//-------------------------------------------------------
+// JEST ® All Rights Reserved
+// Antago (God of Gravity), author of Graal2001 & Destiny
+// Copyright ® 1999-2026
+//-------------------------------------------------------
+console.log( 'jestAlert: js/apps/jest/components/level/JestTile.js loaded' );
+
+//-------------------------
+// JestTile Class
+//-------------------------
+// Represents one tile instance placed in a level.
+class JestTile extends JestGamepiece {
+	// Orientation uses 32 angle steps and one reflection bit.
+	static angles = 32;
+
+	// Level position, in tile coordinates.
+	x   = 0;        // [number] Horizontal tile position.
+	y   = 0;        // [number] Vertical tile position.
+
+	// Source tile position, in tileset coordinates.
+	tx  = 0;        // [number] Horizontal source tile position.
+	ty  = 0;        // [number] Vertical source tile position.
+	ts  = 0;        // [number|string] Identifier for the tileset.
+
+	// Tile orientation and level ordering data.
+	o   = 0;        // [int] Orientation index from 0 through 63.
+	z   = 0;        // [number] Logical depth or layer index.
+	t   = 0;        // [number] Optional simulation or animation time.
+
+	//---------------------------------
+	// Constructor
+	//---------------------------------
+	// Construct a tile instance.
+	// * client  - [object] Application client creating the object.
+	// * options - [object] Initial tile properties.
+	constructor( client, options={} ) {
+		// Initialize the parent gamepiece.
+		super( client );
+
+		// Apply the provided values through the setters.
+		this.setPosition( options.x ?? 0, options.y ?? 0 );
+		this.setTileset(
+			options.tx ?? 0,
+			options.ty ?? 0,
+			options.ts ?? 0
+			);
+		this.setOrientation( options.o ?? 0 );
+		this.setZ( options.z ?? 0 );
+		this.setT( options.t ?? 0 );
+
+		// Mark the tile as constructed when the parent supports status tracking.
+		if ( typeof this.jot==='function' )
+			this.jot( 'status', 'constructed' );
+	}
+
+	//-------------------------
+	// Position Methods
+	//-------------------------
+	// Set the tile's level position.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * x - [number] Horizontal position in tile coordinates.
+	// * y - [number] Vertical position in tile coordinates.
+	setPosition( x, y ) {
+		this.x = Number( x );
+		this.y = Number( y );
+		return this;
+	}
+
+	// Return the tile's level position.
+	// RETURNS: [object] Position as { x, y }.
+	getPosition() {
+		return { x: this.x, y: this.y };
+	}
+
+	// Set the tile's horizontal level position.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * x - [number] Horizontal position in tile coordinates.
+	setX( x ) {
+		this.x = Number( x );
+		return this;
+	}
+
+	// Return the tile's horizontal level position.
+	// RETURNS: [number] Horizontal position in tile coordinates.
+	getX() {
+		return this.x;
+	}
+
+	// Set the tile's vertical level position.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * y - [number] Vertical position in tile coordinates.
+	setY( y ) {
+		this.y = Number( y );
+		return this;
+	}
+
+	// Return the tile's vertical level position.
+	// RETURNS: [number] Vertical position in tile coordinates.
+	getY() {
+		return this.y;
+	}
+
+	//-------------------------
+	// Tileset Methods
+	//-------------------------
+	// Set the source tile and its tileset identifier.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * x  - [number] Horizontal source position in tile coordinates.
+	// * y  - [number] Vertical source position in tile coordinates.
+	// * id - [number|string] Tileset identifier.
+	setTileset( x, y, id=this.ts ) {
+		this.tx = Number( x );
+		this.ty = Number( y );
+		this.ts = id;
+		return this;
+	}
+
+	// Return the source tile and its tileset identifier.
+	// RETURNS: [object] Tileset data as { x, y, id }.
+	getTileset() {
+		return {
+			x:  this.tx,
+			y:  this.ty,
+			id: this.ts,
+			};
+	}
+
+	// Set the horizontal source position in the tileset.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * x - [number] Horizontal source position in tile coordinates.
+	setTilesetX( x ) {
+		// Cast argument to numeric datatype.
+		this.tx = Number( x );
+		return this;
+	}
+
+	// Return the horizontal source position in the tileset.
+	// RETURNS: [number] Horizontal source position in tile coordinates.
+	getTilesetX() {
+		return this.tx;
+	}
+
+	// Set the vertical source position in the tileset.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * y - [number] Vertical source position in tile coordinates.
+	setTilesetY( y ) {
+		// Cast argument to numeric datatype.
+		this.ty = Number( y );
+		return this;
+	}
+
+	// Return the vertical source position in the tileset.
+	// RETURNS: [number] Vertical source position in tile coordinates.
+	getTilesetY() {
+		return this.ty;
+	}
+
+	// Set the tileset identifier.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * id - [number|string] Tileset identifier.
+	setTilesetId( id ) {
+		this.ts = id;
+		return this;
+	}
+
+	// Return the tileset identifier.
+	// RETURNS: [number|string] Tileset identifier.
+	getTilesetId() {
+		return this.ts;
+	}
+
+	//-------------------------
+	// Orientation Methods
+	//-------------------------
+	// Set the orientation index.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * index - [int] Orientation index from 0 through 63.
+	setOrientation( index ) {
+		// Cast argument to numeric datatype.
+		const value = Number( index );
+
+		// Require an integer that the configured 64-character charset can encode.
+		if ( !Number.isInteger(value) || value<0 || value>=JestTile.angles*2 )
+			throw new RangeError(
+				`Tile orientation must be an integer from 0 through ${JestTile.angles*2-1}.` );
+
+		// Set the orientation.
+		this.o = value;
+		return this;
+	}
+
+	// Return the orientation index.
+	// RETURNS: [int] Orientation index from 0 through 63.
+	getOrientation() {
+		return this.o;
+	}
+
+	// Return the orientation's rotation in degrees.
+	// RETURNS: [number] Rotation from 0 up to, but not including, 360 degrees.
+	getRotation() {
+		const angleIndex = this.o % JestTile.angles;
+		return angleIndex * (360/JestTile.angles);
+	}
+
+	// Return whether the orientation includes a reflection.
+	// RETURNS: [boolean] `true` when the reflected orientation range is used.
+	isReflected() {
+		return this.o >= JestTile.angles;
+	}
+
+	// Set rotation and reflection together, normalizing the angle to one full turn.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * degrees   - [number] Rotation angle in degrees.
+	// * reflected - [boolean] Whether the tile should be reflected.
+	setTransform( degrees, reflected=this.isReflected() ) {
+		// Cast argument to numeric datatype.
+		const angle = Number( degrees );
+
+		// Reject non-finite angle values before converting them to an index.
+		if ( !Number.isFinite(angle) )
+			throw new TypeError( 'Tile rotation must be a finite number.' );
+
+		// Normalize negative and over-one-turn angles to the 0–360 range.
+		const normalized = ((angle%360) + 360) % 360;
+		const angleIndex = Math.round( normalized / (360/JestTile.angles) ) % JestTile.angles;
+		const flipOffset = reflected ? JestTile.angles : 0;
+
+		// Store the angle step and reflection bit in one charset-compatible index.
+		return this.setOrientation( flipOffset+angleIndex );
+	}
+
+	//-------------------------
+	// Depth and Time Methods
+	//-------------------------
+	// Set the tile's logical depth or layer index.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * z - [number] Logical depth or layer index.
+	setZ( z ) {
+		// Cast argument to numeric datatype.
+		this.z = Number( z );
+		return this;
+	}
+
+	// Return the tile's logical depth or layer index.
+	// RETURNS: [number] Logical depth or layer index.
+	getZ() {
+		return this.z;
+	}
+
+	// Set the tile's optional simulation or animation time value.
+	// RETURNS: [object] This tile, allowing chained calls.
+	// * t - [number] Simulation or animation time value.
+	setT( t ) {
+		// Cast argument to numeric datatype.
+		this.t = Number( t );
+		return this;
+	}
+
+	// Return the tile's optional simulation or animation time value.
+	// RETURNS: [number] Simulation or animation time value.
+	getT() {
+		return this.t;
+	}
+
+	//---------------------------------
+	// Rotate Orientation
+	//---------------------------------
+	// Rotate this tile while preserving its reflection state.
+	// RETURNS: [JestTile] This tile.
+	// * degrees - [int] Quarter-turn angle: 90, 180, or 270.
+	rotate( degrees ) {
+		// Require a quarter-turn supported by the selection tool.
+		if ( ![90,180,270,-90].includes(degrees) )
+			throw new RangeError( `Unsupported tile rotation: ${degrees}` );
+
+		// One quarter turn occupies eight of the 32 angle steps.
+		const steps = degrees / (360 / JestTile.angles);
+
+		// Keep the reflection bit and wrap only the rotation portion.
+		const reflected = this.o >= JestTile.angles;
+		const angle     = this.o % JestTile.angles;
+		const next      = ((angle + steps) % JestTile.angles + JestTile.angles) % JestTile.angles;
+
+		return this.setOrientation( (reflected ? JestTile.angles : 0) + next );
+	}
+
+	// Rotate a stored tile orientation without requiring a JestTile instance.
+	// The level's current tilemap contains plain tile records.
+	// RETURNS: [int] New orientation index from 0 through 63.
+	static rotateOrientation( orientation=0, degrees=90 ) {
+		// Validate the stored orientation and requested quarter turn.
+		const value = Number( orientation );
+		if ( !Number.isInteger(value) || value<0 || value>=JestTile.angles*2 )
+			throw new RangeError( `Invalid tile orientation: ${orientation}` );
+
+		if ( ![90,180,270,-90].includes(degrees) )
+			throw new RangeError( `Unsupported tile rotation: ${degrees}` );
+
+		// Preserve reflection while advancing the angular component.
+		const reflected = value >= JestTile.angles;
+		const angle  = value % JestTile.angles;
+		const steps  = degrees / (360/JestTile.angles);
+		const next   = ((angle+steps) % JestTile.angles + JestTile.angles) % JestTile.angles;
+
+		return (reflected ? JestTile.angles : 0) + next;
+	}
+}
+
 /* --- BEGIN js/apps/jest/components/tileset/JestTiledefs.js --- */
 //-------------------------------------------------------
 // JEST ® All Rights Reserved
@@ -27078,20 +27392,22 @@ console.log( 'jestAlert: js/apps/jest/components/tileset/JestTileset.js loaded' 
 // Tileset class for attaching tileset image to its definitions
 class JestTileset extends JestSavable {
 	// Configuration properties
-	default			= 'pics1';			// [string] Value of fallback default tileset filename.
+	default  = 'pics1';       // [string] Value of fallback default tileset filename.
 	// Tileset propert(ies)
-	image			= null;				// [object] ElementImage of loaded image
-	tiledefs		= null;				// [object] JestTiledefs used to define tileset tile properties.
+	image    = null;          // [object] ElementImage of loaded image
+	tiledefs = null;          // [object] JestTiledefs used to define tileset tile properties.
+	// System propert(ies)
+	id       = 0;             // [int] Value of tileset id.
 
 	//---------------------------------
 	// Constructor
 	//---------------------------------
 	// Construct the [object].
-	// * client		- [object] Application client that this piece belongs to.
-	// * name		- [string] Value of overworld tileset (e.g. 'pics1').
+	// * client - [object] Application client that this piece belongs to.
+	// * name   - [string] Value of overworld tileset (e.g. 'pics1').
 	constructor( client, name ) {
 		// Call the parent application constructor
-		super( client, name );			// construct the parent
+		super( client, name ); // construct the parent
 	}
 
 	//-------------------------
@@ -27103,11 +27419,11 @@ class JestTileset extends JestSavable {
 		//---------------------------------
 		// Build Level
 		//---------------------------------
-		this.build();					// build the object
+		this.build(); // build the object
 		//---------------------------------
 		// Load File(s) Data
 		//---------------------------------
-		await this.load();				// load the data
+		await this.load(); // load the data
 		return true; // success
 	}
 
@@ -27123,23 +27439,23 @@ class JestTileset extends JestSavable {
 	// Load the data [object].
 	// RETURNS: [boolean] `true` on success else `false` on fail.
 	async load() {
-		super.load();		// call parent load start method
+		super.load();     // call parent load start method
 		// Try to load & set the image
 		try { await this.setImage(this.name); }	// set tileset image
 		catch( err ) { throw err; }
 		// Try to load & set the tiledefs
 		try { await this.setTiledefs(this.name); }	// set tiledefs
 		catch( err ) { throw err; }
-		this.complete();	// call complete method
-		return true;		// success
+		this.complete();  // call complete method
+		return true;      // success
 	}
 
 	// Complete data load.
 	// RETURNS: [boolean] `true` on success else `false` on fail.
 	complete() {
-		super.complete();	// call parent complete method
+		super.complete(); // call parent complete method
 		//this.client.gameboard.tilesets[this.name] = this; // store reference in stack [object]
-		return true;		// success
+		return true;      // success
 	}
 
 	//-------------------------
@@ -27147,13 +27463,12 @@ class JestTileset extends JestSavable {
 	//-------------------------
 	// Load & set the image.
 	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * stem	- [string] Value of URL filename stem to load, without filetype (e.g. 'pics1')
+	// * stem - [string] Value of URL filename stem to load, without filetype (e.g. 'pics1')
 	async setImage( stem ) {
 		// Validate argument(s)
-		if ( !jsos.prove(stem,'string') ) {
+		if ( !jsos.prove(stem,'string') )
 			throw new Error( `Argument "stem" must be of type [string].` );
-		}
-		stem	= stem ?? this.default;		// store stem (NOTE: file load handled separately)
+		stem = stem ?? this.default; // store stem (NOTE: file load handled separately)
 		//---------------------------------
 		// Load Tileset Image Data
 		//---------------------------------
@@ -27164,14 +27479,14 @@ class JestTileset extends JestSavable {
 					// Update this [object] name.
 					this.setName( stem ); // store stem [string]
 					// Attempt to get the asset
-					const asset		= this.client.imager.getFile( `tilesets/${stem}.png` );
+					const asset = this.client.imager.getFile( `tilesets/${stem}.png` );
 					if ( !asset ) { // tileset image not found
 						console.warn( 'Could not locate tileset image data.' );
-						return;
+						return; // abort
 					}
 					console.log( `Tileset '${stem}' image successfully loaded!` );
 					// Set the asset as the current image
-					this.image		= asset;
+					this.image  = asset;
 				})
 			.catch( (err) => console.error(`Tileset "${stem}.png" image could not be loaded: ${err}`) );
 		return true; // success
@@ -27179,15 +27494,15 @@ class JestTileset extends JestSavable {
 
 	// Load & set the tileset definitions.
 	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * stem	- [string] Value of URL filename stem to load, without filetype (e.g. 'pics1')
+	// * stem - [string] Value of URL filename stem to load, without filetype (e.g. 'pics1')
 	async setTiledefs( stem ) {
 		//---------------------------------
 		// Validate Argument(s)
 		//---------------------------------
 		if ( !jsos.prove(stem,'string') )
 			throw new Error( `Argument 'stem' must be of type [string].` );
-		stem	= stem ?? this.default;		// store stem (NOTE: file load handled separately)
-		const filename	= `${stem}.tdefs`;
+		stem = stem ?? this.default; // store stem (NOTE: file load handled separately)
+		const filename = `${stem}.tdefs`;
 
 		//---------------------------------
 		// Load Tileset Tiledefs Data
@@ -27197,17 +27512,17 @@ class JestTileset extends JestSavable {
 			.then(
 				() => {
 					// Grab tiledefs loaded data.
-					const record	= this.client.secretary.getRecord(filename) ?? null;
+					const record   = this.client.secretary.getRecord(filename) ?? null;
 					if ( !record ) { // record not found
 						console.warn( 'Could not locate tileset definitions data.' );
-						return;
+						return; // abort
 					}
 					console.log( `Tileset '${stem}' tiledefs successfully loaded!` );
 					// Render a new tileset definitions [object] using data.
-					const tiledefs	= new JestTiledefs();	// create new JestTiledefs [object]
-					tiledefs.render( record.defs );			// load data into JestTiledefs [object]
+					const tiledefs = new JestTiledefs(); // create new JestTiledefs [object]
+					tiledefs.render( record.defs );      // load data into JestTiledefs [object]
 					// Keep a quick-reference to the JestTiledefs [object].
-					this.tiledefs	= tiledefs;				// cross-ref JestTiledefs [object]
+					this.tiledefs  = tiledefs;           // cross-ref JestTiledefs [object]
 				})
 			.catch(
 				( err ) =>
@@ -27221,14 +27536,15 @@ class JestTileset extends JestSavable {
 	//--------------------------
 	// Build a “generic” tile data object.
 	// RETURNS: { ts, tx, ty }
-	// * tileset	– [string] key used in this.client.gameboard.tilesets (e.g. "pics1").
-	// * tx, ty		– [ints] column & row (in tiles) within that tileset.
+	// * tileset  – [string] key used in this.client.gameboard.tilesets (e.g. "pics1").
+	// * tx, ty   – [ints] column & row (in tiles) within that tileset.
 	getTileData( tx, ty ) {
 		// Return a new object with keys matching { ts, tx, ty }
 		return {
-			ts: 0,			// tileset identifier used in this.client.gameboard.tilesets
-			tx: tx,			// column index of the tile within that tileset
-			ty: ty			// row index of the tile within that tileset
+			ts : 0,   // tileset identifier used in this.client.gameboard.tilesets
+			tx : tx,  // column index of the tile within that tileset
+			ty : ty,  // row index of the tile within that tileset
+			o  : 0    // default orientation to no flip or rotation
 			};
 	}
 
@@ -27237,31 +27553,54 @@ class JestTileset extends JestSavable {
 	//-------------------------
 	// Given an (x,y) coordinate, return a brand‐new [ElementCanvas] tile drawing.
 	// RETURNS: [ElementCanvas] or [null] on failure.
-	// * x		– [int] Value of tile column within the tileset.
-	// * y		– [int] Value of tile row within the tileset.
+	// * x – [int] Value of tile column within the tileset.
+	// * y – [int] Value of tile row within the tileset.
 	getTileStamp( x, y ) {
 		// Determine if image is loaded.
 		if ( !this.image?.file?.el ) return null;
 		// Determine the size of one tile in pixels
-		const units	= this.client.config.tileGrid;
+		const units  = this.client.config.tileGrid;
 		// Create a brand‐new ElementCanvas for this single tile
 		const canvas = new ElementCanvas();
 		canvas.resize( units, units ); // Canvas dims = units×units
 		// Grab the 2D drawing context from the new canvas
-		const ctx	= canvas.el.getContext( '2d' );
+		const ctx    = canvas.el.getContext( '2d' );
 		// Compute source coordinates in the tileset image:
 		//   sx = tile column × tile‐pixel‐size
 		//   sy = tile row    × tile‐pixel‐size
-		const sx	= x * units;
-		const sy	= y * units;
+		const sx     = x * units;
+		const sy     = y * units;
 		// Draw requested tile from tileset.image at (0,0) of canvas.
 		ctx.drawImage(
-			this.image.file.el,		// source image element
-			sx,  sy,  units, units,	// source rectangle (x,y,width,height)
-			0,   0,   units, units 	// destination rectangle on new canvas
+			this.image.file.el,     // source image element
+			sx,  sy,  units, units, // source rectangle (x,y,width,height)
+			0,   0,   units, units  // destination rectangle on new canvas
 			);
 		// Return [ElementCanvas] tile image.
 		return canvas;
+	}
+
+	// Draw one source tile with its stored transform.
+	// RETURNS: [void].
+	// * ctx     - [object] Canvas rendering context.
+	// * tile    - [JestTile] Tile to draw.
+	// * dx, dy  - [number] Destination position in pixels.
+	drawTile( ctx, tile, dx, dy, units=this.client.config.tileGrid ) {
+		// Resolve the tile size and its transform.
+		const angle = tile.getRotation() * Math.PI / 180;
+
+		// Rotate and reflect around the center of the destination cell.
+		ctx.save();
+		ctx.translate( dx+units/2, dy+units/2 );
+		ctx.rotate( angle );
+		ctx.scale( (!tile.isReflected() ? 1 : -1), 1 );
+
+		// Draw the source tile centered on the transformed cell.
+		ctx.drawImage(
+			this.image.file.el,
+			tile.tx*units, tile.ty*units, units, units,
+			-units/2, -units/2, units, units );
+		ctx.restore();
 	}
 
 	//--------------------------------
@@ -27269,7 +27608,7 @@ class JestTileset extends JestSavable {
 	//--------------------------------
 	// RETURNS: a deep-cloned copy of `matrix`
 	// * matrix – 2D [array] of tile objects {ts,tx,ty} or null
-	cloneMatrix( matrix ) {
+	static cloneMatrix( matrix ) {
 		// If matrix is empty, return.
 		if ( !Array.isArray(matrix) ) return [];
 		// Iterate matrix & clone each tile.
@@ -27277,61 +27616,37 @@ class JestTileset extends JestSavable {
 			row => Array.isArray(row)
 				? row.map(
 					tile => tile
-						? { ts: tile.ts, tx: tile.tx, ty: tile.ty }  // shallow-copy each tile
+						? new JestTile(
+							this.client,
+							{ ts: tile.ts, tx: tile.tx, ty: tile.ty, o: tile.o ?? 0 }
+							)
 						: null
 					)
-				: []
-			);
+				: [] );
 	}
+
+	// Dynamic method delegate to static method.
+	cloneMatrix( matrix ) { return this.constructor.cloneMatrix(matrix); }
 
 	//--------------------------------
 	// Clone a Tile [object]
 	//--------------------------------
 	// Return a shallow copy of the tile data at (x,y).
-	// RETURNS: cloned [object], or [null] if out of bounds.
-	// * x	– x coordinate of tile in the level grid.
-	// * y	- y coordinate of tile in the level grid.
+	// RETURNS: [JestTile], or [null] if out of bounds.
+	// * x – x coordinate of tile in the level grid.
+	// * y - y coordinate of tile in the level grid.
 	cloneTile( x, y ) {
 		// Clone tile if need-be.
-		return { ts: 0, tx: x, ty: y };
+		return new JestTile( this.client,
+			{ ts: this.id, tx: x, ty: y, o: tile.o ?? 0 } );
 	}
 
 	//--------------------------------
 	// Image Rendering Method(s)
 	//--------------------------------
-	// Render a temp tile matrix to stamp onto a canvas.
-	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * canvas		- [object] ElementCanvas to stamp tiles onto.
-	// * matrix		- [array] 2D tile array `{ ts, tx, ty }`.
-	deboss( canvas, matrix ) {
-		// Determine if image is loaded.
-		if ( !this.image?.file?.el ) return null;
-		// Get tile units.
-		let units	= this.client.config.tileGrid;
-		// Determine width & height of the matrix
-		let width	= matrix[0].length * units;
-		let height	= matrix.length * units;
-		const ctx	= canvas.el.getContext('2d');
-		// Iterate tile(s) in matrix & generate stamp
-		matrix.forEach(
-			( row, ly ) => {
-				row.forEach(
-					( tile, lx ) => {
-						// Define sprite x,y of tile & destination + width/hegith
-						let sx	= tile.tx * units;		// Source X in tileset
-						let sy	= tile.ty * units;		// Source Y in tileset
-						let dx	= lx * units;			// Destination X in pixels
-						let dy	= ly * units;			// Destination Y in pixels
-						// Draw the tile on the map
-						ctx.drawImage( this.image.file.el, sx, sy, units, units, dx, dy, units, units );
-					});
-			});
-		return true; // success
-	}
-
 	// Convert a matrix to a new stamp.
 	// RETURNS: [object] with matrix [array] & ElementCanvas.
-	// * matrix		- 2d [array] matrix to convert into a stamp.
+	// * matrix - 2d [array] matrix to convert into a stamp.
 	createStamp( matrix ) {
 		// Create a new temporary ElementCanvas for the region
 		const stamp = new ElementCanvas();
@@ -27344,9 +27659,6 @@ class JestTileset extends JestSavable {
 		return stamp;
 	}
 
-	//--------------------------------
-	// Image Rendering Method(s)
-	//--------------------------------
 	// Render a temp tile matrix to stamp onto a canvas.
 	// RETURNS: [boolean] `true` on success else `false` on fail.
 	// * canvas		- [object] ElementCanvas to stamp tiles onto.
@@ -27355,11 +27667,11 @@ class JestTileset extends JestSavable {
 		// Determine if image is loaded.
 		if ( !this.image?.file?.el ) return null;
 		// Get tile units.
-		let units   = this.client.config.tileGrid;
+		let units  = this.client.config.tileGrid;
 		// Determine width & height of the matrix
-		let width   = matrix[0].length * units;
-		let height  = matrix.length * units;
-		const ctx   = canvas.el.getContext('2d');
+		let width  = matrix[0].length * units;
+		let height = matrix.length * units;
+		const ctx  = canvas.el.getContext('2d');
 		// Iterate tile(s) in matrix & generate stamp
 		matrix.forEach(
 			( row, ly ) => {
@@ -27372,14 +27684,8 @@ class JestTileset extends JestSavable {
 						let sy = tile.ty * units;   // Source Y in tileset
 						let dx = lx * units;        // Destination X in pixels
 						let dy = ly * units;        // Destination Y in pixels
-						// Draw the tile on the map
-						ctx.drawImage(
-							this.image.file.el,
-							sx, sy,
-							units, units,
-							dx, dy,
-							units, units
-							);
+						// Draw this tile with its stored rotation and reflection.
+						this.drawTile( ctx, tile, dx, dy );
 					});
 			});
 		return true; // success
@@ -27390,10 +27696,10 @@ class JestTileset extends JestSavable {
 	//--------------------------------
 	// Grab a matrix of tiles from tileset image and return matrix + rendered stamp.
 	// RETURNS: [object] { matrix, stamp }
-	// * tx			– [int] starting tile column (x) in tileset.
-	// * ty			– [int] starting tile row (y) in tileset.
-	// * width		– [int] width (in tiles) of matrix.
-	// * height		– [int] height (in tiles) of matrix.
+	// * tx      – [int] starting tile column (x) in tileset.
+	// * ty      – [int] starting tile row (y) in tileset.
+	// * width   – [int] width (in tiles) of matrix.
+	// * height  – [int] height (in tiles) of matrix.
 	snapshotRegion( tx, ty, width, height ) {
 		// Validate image is loaded
 		if ( !this.image?.file?.el )
@@ -27405,14 +27711,14 @@ class JestTileset extends JestSavable {
 			return { matrix: [], stamp: null };
 
 		// Get tile size in pixels
-		const units		= this.client.config.tileGrid;
+		const units = this.client.config.tileGrid;
 
 		//-------------------------
 		// Generate 2D Tile Matrix
 		//-------------------------
-		const matrix	= [];
+		const matrix = [];
 		for ( let y=0; y<height; y++ ) {
-			const row	= [];
+			const row = [];
 			for ( let x=0; x<width; x++ ) {
 				const tile = this.cloneTile( tx+x, ty+y );
 				row.push( tile );
@@ -27423,7 +27729,7 @@ class JestTileset extends JestSavable {
 		//-------------------------
 		// Render Stamp Canvas
 		//-------------------------
-		const stamp		= new ElementCanvas();
+		const stamp = new ElementCanvas();
 		stamp.resize( width*units, height*units );
 		this.deboss( stamp, matrix );
 
@@ -30281,6 +30587,109 @@ class JestSound extends JestSavable {
 	}
 }
 
+/* --- BEGIN js/apps/jest/components/level/JestLevelVersion.js --- */
+//-------------------------------------------------------
+// JEST ® All Rights Reserved
+// Antago (God of Gravity), author of Graal2001 & Destiny
+// Copyright ® 1999-2026
+//-------------------------------------------------------
+console.log( 'jestAlert: js/apps/jest/components/level/JestLevelVersion.js loaded' );
+
+//-------------------------
+// JestLevelVersion Class
+//-------------------------
+// Describes one serialized level format.
+// This class does not represent a loaded or editable JestLevel.
+class JestLevelVersion {
+	//-------------------------
+	// Constructor
+	//-------------------------
+	// Store the rules used to recognize, parse, and write this format.
+	// * signature  - [string] First line of the level file.
+	// * boardMode  - [string] 'standalone' or 'layers'.
+	// * tileStride - [int] Number of characters stored per tile.
+	// * defaultFor - [string|null] Default for 'board' or 'layers'.
+	// * keywords   - [array|null] Optional restriction on other keywords.
+	constructor( { signature, boardMode, tileStride, defaultFor=null, keywords=null }={} ) {
+		// Reject malformed format definitions when they are registered.
+		if ( !signature || !['standalone','layers'].includes(boardMode) )
+			throw new Error( 'Invalid level version definition.' );
+
+		if ( !Number.isInteger(tileStride) || tileStride<2 )
+			throw new Error( `Invalid tile stride for ${signature}.` );
+
+		// Store the format's identity and structural rules.
+		this.signature  = signature;
+		this.boardMode  = boardMode;
+		this.tileStride = tileStride;
+		this.defaultFor = defaultFor;
+		this.keywords   = keywords ? new Set(keywords) : null;
+	}
+
+	//-------------------------
+	// Keyword Support
+	//-------------------------
+	// Decide whether a top-level keyword belongs to this format.
+	// BOARD records inside a LAYER are handled by the LAYER parser.
+	// RETURNS: [boolean] Whether this keyword is permitted.
+	supportsKeyword( keyword ) {
+		// Only standalone formats accept top-level BOARD records.
+		if ( keyword==='BOARD' )
+			return this.boardMode==='standalone';
+
+		// Only layered formats accept LAYER blocks.
+		if ( keyword==='LAYER' )
+			return this.boardMode==='layers';
+
+		// Preserve shared keywords unless this version restricts them.
+		return this.keywords===null || this.keywords.has(keyword);
+	}
+
+	//-------------------------
+	// Tile Encoding Rules
+	//-------------------------
+	// Return the marker occupying one empty tile record.
+	// RETURNS: [string] Marker matching this format's tile stride.
+	getEmptyTileCode() {
+		return '.'.repeat( this.tileStride );
+	}
+
+	//-------------------------
+	// Parsed Data Validation
+	//-------------------------
+	// Check that the format's required board structure exists.
+	// RETURNS: [boolean] Whether the supplied result is complete.
+	// * result - [object] Parsed level data.
+	// * grid   - [int] Expected number of board rows and columns.
+	validate( result, grid ) {
+		// A standalone level requires one complete BOARD.
+		if ( this.boardMode==='standalone' )
+			return this.validateBoard( result.board, grid );
+
+		// A layered level requires at least one complete LAYER.
+		if ( !Array.isArray(result.layers) || result.layers.length===0 )
+			return false; // abort
+
+		// Check every layer's board, including missing row indices.
+		return result.layers.every( layer=>this.validateBoard(layer.board,grid) );
+	}
+
+	// Check every row and column of one board.
+	// RETURNS: [boolean] Whether the board is complete.
+	validateBoard( board, grid ) {
+		// Reject a missing, short, or sparse board.
+		if ( !Array.isArray(board) || board.length!==grid )
+			return false;
+
+		// Require the expected number of tiles in every row.
+		return Array.from( { length:grid }, (_,y) => board[y] )
+				.every( row => Array.isArray(row) && row.length===grid );
+	}
+}
+
+// Make the version definition available to its plugins.
+window.JestLevelVersion = JestLevelVersion;
+
 /* --- BEGIN js/apps/jest/components/level/JestLevelLayer.js --- */
 //-------------------------------------------------------
 // JEST ® All Rights Reserved
@@ -30492,12 +30901,19 @@ class JestLevelLayer extends JestMatrix {
 		const status  = this.skim( 'status' );
 		if ( status!=='empty' && status!=='rendered' ) return false;
 		this.jot( 'status', 'rendering' ); // set status
-		// Collect all known tile-types on board.
-		this.tilemap  = tiles; // store tiles 2D [array]
-		this.buildTileTypes( tiles ); // store tile def types
+		// Convert parsed or restored records into positioned JestTile instances.
+		this.tilemap =
+			tiles.map(
+				(row,y) =>
+					row.map(
+						(tile,x) => this.createTile(tile,x,y)
+						));
+
+		// Build tile definitions and render chunks from the normalized tilemap.
+		this.buildTileTypes( this.tilemap );
 		// Organize tile types into chunks for blitting.
-		const chunks  = this.encodeRawLevelToChunks( tiles );
-		this.chunks   = chunks; // save chunks
+		const chunks  = this.encodeRawLevelToChunks( this.tilemap );
+		this.chunks   = chunks;
 		//console.log( tilemap );
 		// Get canvas contexts & clear it.
 		if ( this.canvas?.el ) {
@@ -30526,33 +30942,40 @@ class JestLevelLayer extends JestMatrix {
 	//-------------------------
 	// Level Handling
 	//-------------------------
-	// Encode a 2D array of tiles into a compact string format.
-	// RETURNS: [string] Encoded tile string representation.
-	// * grid - [array] 2D array of tiles, where each tile has `ts`, `tx`, and `ty` properties.
+	// Encode a 2D tile matrix into a compact string.
+	// RETURNS: [string] Encoded tile matrix.
+	// * grid - [array] 2D array of tile objects.
 	encodeMatrixID( grid ) {
+		// Encode each tile's tileset, source position, and orientation.
 		return grid.map(
 			row => row.map(
 				tile =>
 					tile.ts.toString(16).padStart(2,'0') +
 					tile.tx.toString(16).padStart(2,'0') +
-					tile.ty.toString(16).padStart(2,'0')
+					tile.ty.toString(16).padStart(2,'0') +
+					(tile.o ?? 0).toString(16).padStart(2,'0')
 				).join('')
 			).join('_');
 	}
 
-	// Decode a string-encoded tile representation back into a 2D tile array.
-	// RETURNS: [array] 2D array of tile objects `{ ts, tx, ty }`.
-	// * encoded - [string] Encoded tile string representation.
+	// Decode a compact tile matrix into tile records.
+	// RETURNS: [array] 2D array of tile objects.
+	// * encoded - [string] Encoded tile matrix.
 	decodeMatrixID( encoded ) {
+		// Decode each eight-character tile record.
 		return encoded.split('_').map(
 			row =>
-				row.match(/.{6}/g).map(
-					hex => ({
-						ts: parseInt( hex.substring(0,2), 16 ),	// Tileset id
-						tx: parseInt( hex.substring(2,4), 16 ),	// Sprite X coordinate on tileset
-						ty: parseInt( hex.substring(4,6), 16 )	// Sprite Y coordinate on tileset
-					}))
-			);
+				row.match(/.{8}/g).map(
+					hex =>
+						new JestTile(
+							this.client,
+							{
+							ts: parseInt( hex.substring(0,2), 16 ),	// Tileset id
+							tx: parseInt( hex.substring(2,4), 16 ),	// Sprite X coordinate on tileset
+							ty: parseInt( hex.substring(4,6), 16 ),	// Sprite Y coordinate on tileset
+							o : parseInt( hex.substring(6,8), 16 )  // Tile orientation during render
+							})
+						));
 	}
 
 	// Encode an object `{ x, y }` into a 4-character hex string.
@@ -30646,13 +31069,18 @@ class JestLevelLayer extends JestMatrix {
 		return chunks;
 	}
 
-	// Compare two tiles.
-	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * tileA  - [object] first tile to compare.
-	// * tileB  - [object] second tile to compare.
+	// Compare two tiles, including their orientation.
+	// RETURNS: [boolean] Whether both tiles render identically.
+	// * tileA, tileB - [object] Tiles to compare.
 	sameTile( tileA, tileB ) {
+		// Empty cells are not chunked as tiles.
 		if ( !tileA || !tileB ) return false;
-		return tileA.ts===tileB.ts && tileA.tx===tileB.tx && tileA.ty===tileB.ty;
+
+		// Older tile records use the default orientation.
+		return tileA.ts===tileB.ts &&
+			   tileA.tx===tileB.tx &&
+			   tileA.ty===tileB.ty &&
+			   (tileA.o ?? 0)===(tileB.o ?? 0);
 	}
 
 	//-------------------------
@@ -30694,15 +31122,13 @@ class JestLevelLayer extends JestMatrix {
 	//-------------------------
 	// Level Clipping
 	//-------------------------
-	// Return a shallow copy of the tile data at (x,y).
-	// RETURNS: cloned [object], or [null] if out of bounds.
-	// * x	– x coordinate of tile in the level grid.
-	// * y	- y coordinate of tile in the level grid.
+	// Clone the tile at a level position.
+	// RETURNS: [JestTile|null] An independent tile instance.
+	// * x, y - [int] Level tile coordinates.
 	cloneTile( x, y ) {
-		// Try to get the tile.
+		// Read and clone the requested tile.
 		const tile = this.getTile( x, y );
-		// Clone tile if need-be.
-		return tile ? { ts: tile.ts, tx: tile.tx, ty: tile.ty } : null;
+		return tile ? this.createTile( tile, x, y ) : null;
 	}
 
 	// Check whether a 1D interval [origin, origin+length) lies fully inside [0, max)
@@ -30837,24 +31263,45 @@ class JestLevelLayer extends JestMatrix {
 		return this.tilemap[y][x]; // return tile [object]
 	}
 
-	// Given (x,y,w,h), use getRegionMatrix to grab the tile objects,
-	// then return a brand-new 2D array of plain {ts,tx,ty} (or null) clones.
+	// Create a JestTile for a tilemap cell.
+	// RETURNS: [JestTile|null] A positioned tile, or null for an empty cell.
+	// * data - [object|null] Tile data to convert.
+	// * x, y - [int] Position of the tile in the level.
+	static createTile( data, x=0, y=0 ) {
+		// Preserve empty cells.
+		if ( !data ) return null;
+
+		// Build a class instance with the cell position and tile properties.
+		return new JestTile(
+			this.client,
+				{
+				x  : x,
+				y  : y,
+				ts : data.ts ?? 0,
+				tx : data.tx,
+				ty : data.ty,
+				o  : data.o ?? 0,
+				z  : this.level?.layers.indexOf(this) ?? 0,
+				t  : data.t ?? 0
+				});
+	}
+
+	// Dynamic method delegate to static method.
+	createTile( data, x=0, y=0 ) { return this.constructor.createTile(data,x,y); }
+
+	// Given a region, return independent JestTile instances or null cells.
+	// RETURNS: [array] Cloned tile matrix.
+	// * x, y, w, h - [int] Region bounds in level tiles.
 	cloneRegion( x, y, w, h ) {
-		// Get the raw region (these are references into this.tilemap).
+		// Get the requested region from the tilemap.
 		const raw = this.getRegionMatrix( x, y, w, h );
 		if ( !raw || !raw.length ) return [];
-		// Build a cloned 2D [array].
-		const copy =
-			raw.map(
-				row =>
-					row.map(
-						tile => {
-							if ( !tile ) return null;
-							// shallow‐copy the ts/tx/ty fields into a fresh object
-							return { ts: tile.ts, tx: tile.tx, ty: tile.ty };
-						})
-					);
-		return copy; // this 2D [array] is entirely separate from tilemap
+
+		// Clone each occupied cell with its new level position.
+		return raw.map(
+			(row,my) => row.map(
+				(tile,mx) => tile ? this.createTile(tile,x+mx,y+my) : null
+			));
 	}
 
 	// Paste a 2D tile‐matrix into tilemap at (originX, originY).
@@ -30880,8 +31327,8 @@ class JestLevelLayer extends JestMatrix {
 				// Get tile & skip if [null].
 				const tile = matrix[row][col];
 				if ( !tile ) continue; // empty tile data
-				// Overwrite tilemap with cloned tile data at (x,y)
-				this.tilemap[y][x] = { ...tile };
+				// Store an independent tile at its destination coordinates.
+				this.tilemap[y][x] = this.createTile( tile, x, y );
 			}
 		}
 		return true; // success
@@ -30916,24 +31363,17 @@ class JestLevelLayer extends JestMatrix {
 				const dx = x * units;
 				// Determine if tile is out of bounds.
 				if ( !this.inBounds1D(x) ) continue; // out of bounds
-				// Overwrite tilemap at (x, y) with a shallow clone of `tile`.
-				this.tilemap[y][x] = {
-					ts:	tile.ts,
-					tx:	tile.tx,
-					ty:	tile.ty
-					};
+
 				//--------------------------------
-				// Clear Previous Cell Before Drawing
+				// Create New Tile & Draw It @ (x,y)
 				//--------------------------------
-				// Transparent pixels in the replacement tile must not
-				// preserve pixels from the previous image.
+				// Store the tile at this cell with its current orientation.
+				const placedTile = this.createTile( tile, x, y );
+				this.tilemap[y][x] = placedTile;
+				// Clear the cell before drawing transparent tile pixels.
 				ctx.clearRect( dx, dy, units, units );
-				// Continue to draw tile on the map.
-				ctx.drawImage(
-					tileset.image.file.el,	// use tileset image for tile graphic
-					sx, sy, units, units,   // source rectangle
-					dx, dy, units, units    // destination rectangle
-					);
+				// Draw the source tile using its rotation and reflection.
+				tileset.drawTile( ctx, placedTile, dx, dy );
 			}
 		}
 		return true; // success
@@ -30959,15 +31399,11 @@ class JestLevelLayer extends JestMatrix {
 				// Source (sx, sy) in tileset
 				const sx   = tile.tx * units;
 				const sy   = tile.ty * units;
-				// Destination (dx, dy) on level canvas in pixels
+				// Calculate the destination pixel position.
 				const dx   = (originX + col) * units;
 				const dy   = (originY + row) * units;
-				// Draw image at area
-				ctx.drawImage(
-					tileset.image.file.el,
-					sx, sy, units, units,  // source rect
-					dx, dy, units, units   // dest rect
-					);
+				// Draw the tile using its stored orientation.
+				tileset.drawTile( ctx, tile, dx, dy );
 			}
 		}
 		return true; // success
@@ -31038,7 +31474,7 @@ class JestLevelLayer extends JestMatrix {
 		// Apply Individual Tile Changes
 		//--------------------------------
 		// Every cell is independently updated and redrawn.
-		for ( const { x, y, ts, tx, ty } of tiles ) {
+		for ( const { x, y, ts, tx, ty, o=0 } of tiles ) {
 			// Ignore positions outside the layer.
 			if ( !this.inBounds1D(x) || !this.inBounds1D(y) )
 				continue; // skip
@@ -31058,8 +31494,7 @@ class JestLevelLayer extends JestMatrix {
 			//--------------------------------
 			// Handle Empty Tiles
 			//--------------------------------
-			// Null, undefined, or legacy x/y-only entries all
-			// represent an empty tile in sparse history.
+			// A record without source coordinates clears the cell.
 			if ( ts==null || tx==null || ty==null ) {
 				this.tilemap[y][x] = null; // clear tile
 				continue; // skip drawing
@@ -31068,15 +31503,12 @@ class JestLevelLayer extends JestMatrix {
 			//--------------------------------
 			// Store and Render Occupied Tile
 			//--------------------------------
-			// Preserve the tile's actual source coordinates.
-			this.tilemap[y][x] = { ts, tx, ty };
+			// Build and store the positioned tile instance.
+			const tile = this.createTile( { ts, tx, ty, o }, x, y );
+			this.tilemap[y][x] = tile;
 
-			// Draw the replacement tile onto the cleared cell.
-			ctx.drawImage(
-				tileset.image.file.el,
-				tx * units, ty * units, units, units,
-				dx, dy, units, units
-				);
+			// Draw the replacement tile with its saved orientation.
+			tileset.drawTile( ctx, tile, dx, dy );
 		}
 
 		return true; // success
@@ -31091,11 +31523,12 @@ class JestLevelLayer extends JestMatrix {
 	// * tx, ty   – [ints] column & row (in tiles) within that tileset.
 	getTileData( tileset, tx, ty ) {
 		// Return a new object with keys matching { ts, tx, ty }
-		return {
-			ts: tileset,  // tileset identifier used in this.client.gameboard.tilesets
-			tx: tx,       // column index of the tile within that tileset
-			ty: ty        // row index of the tile within that tileset
-			};
+		return this.createTile({
+			ts : tileset,  // tileset identifier used in this.client.gameboard.tilesets
+			tx : tx,       // column index of the tile within that tileset
+			ty : ty,       // row index of the tile within that tileset
+			o  : 0         // default orientation to no flip or rotation
+			});
 	}
 }
 
@@ -37067,8 +37500,8 @@ class JestCreator extends Jest {
 		// Create Input File Select [object]
 		//---------------------------------
 		// Add file open file-select input [object] to filemenu.
-		const fileSelect	= new JestInputFileSelect( this, this.filetypes );
-		this.fileSelect		= fileSelect;
+		const fileSelect = new JestInputFileSelect( this, this.filetypes );
+		this.fileSelect  = fileSelect;
 		fileSelect.build( 'fileSelect', ['open-file-select'] );
 		// Add hidden file-select input panel to filemenu.
 		filemenu.panel.addPanel( 'fileSelect', fileSelect.panel );
@@ -37091,16 +37524,16 @@ class JestCreator extends Jest {
 		// Create Easels for File View(s)
 		//---------------------------------
 		// Create easel(s) list for file view(s).
-		this.easels			= {}; // [object] of easels
+		this.easels       = {}; // [object] of easels
 		// Create an easel for viewing & editing files.
-		this.easels.files	= new JestEasel( this );
+		this.easels.files = new JestEasel( this );
 
 		//---------------------------------
 		// Create Toolbar [object]
 		//---------------------------------
 		// Create the toolbar.
-		const toolbar		= new JestToolbar( this );
-		this.toolbar		= toolbar; // set toolbar
+		const toolbar     = new JestToolbar( this );
+		this.toolbar      = toolbar; // set toolbar
 		toolbar.build();
 		// Add toolbar to client interface.
 		this.panel.refs.interface.refs.left.addPanel( 'toolbar', toolbar.panel );
@@ -37137,23 +37570,23 @@ class JestCreator extends Jest {
 		//--------------------------------
 		// Create history (undo/redo) sidebar menu.
 		this.sidebar.addDisableExclusion( 'history' ); // prevent forced collapse
-		const histSection	= this.sidebar.addSection( 'history', 'History', null, {}, null );
+		const histSection = this.sidebar.addSection( 'history', 'History', null, {}, null );
 		/*histSection.panel.createPanel({
-			name       : 'count',
-			tag        : 'div',
-			text       : '15 states',
-			classes    : ['jest-sidebar-section-header-info']
+			name    : 'count',
+			tag     : 'div',
+			text    : '15 states',
+			classes : ['jest-sidebar-section-header-info']
 			});*/
 
 		//---------------------------------
 		// Create Toolbox
 		//---------------------------------
-		const toolbox	= new JestToolbox( this ); // create toolbox
-		this.toolbox	= toolbox; // keep reference
+		const toolbox = new JestToolbox( this ); // create toolbox
+		this.toolbox  = toolbox; // keep reference
 		// Register toolbox unequip tool event.
 		toolbox.register(
 			'unequip', 'appToolsDisable',
-			( name ) => {
+			name => {
 				// Disable all side panels.
 				this.sidebar.disableAllSections();
 				// Reset button display.
@@ -37186,10 +37619,10 @@ class JestCreator extends Jest {
 					this.draw( e );
 				} );
 		// Create upper right filemenu bar panel.
-		const topright	= new JestDisplay( this );
+		const topright = new JestDisplay( this );
 		topright.build( 'topright', ['jest-filemenu-topright'] );
 		this.panel.refs.system.addPanel( 'topright', topright.panel );
-		loadbar.update();				// step 10
+		loadbar.update(); // step 10
 
 		//---------------------------------
 		// Successfully Exit Build
@@ -37197,9 +37630,9 @@ class JestCreator extends Jest {
 		// Reveal the application screen.
 		this.spline.goToScreen( 'application' );
 		// App built, set built status
-		this.gearshift( 'built' );		// app build
-		this.emit( 'build', null );		// emit a build hook event
-		this.emit( 'postbuild', null );	// emit a post-build hook event
+		this.gearshift( 'built' );      // app build
+		this.emit( 'build', null );     // emit a build hook event
+		this.emit( 'postbuild', null ); // emit a post-build hook event
 
 		console.log('TEST: plugin types attached per class');
 		console.log('OSConfigurable.plugins:', Object.keys(OSConfigurable.plugins));
@@ -37284,8 +37717,8 @@ class JestCreator extends Jest {
 		//--------------------------------
 		// Retrieve current application state without calling getFileStatus().
 		// This prevents recursively triggering another tool block check.
-		const state = this.getState();
-		const level = state.level;
+		const state  = this.getState();
+		const level  = state.level;
 
 		// Construct a mutable status object for registered listeners.
 		const status = {
@@ -37451,11 +37884,11 @@ class JestCreator extends Jest {
 		//--------------------------------
 		// Use notification UI instead of blocking browser alert dialog.
 		this.noticer.notify({
-			text      : message,
-			icon      : `${this.config.root}/images/icons/${icon}`,
-			duration  : 4500,
+			text     : message,
+			icon     : `${this.config.root}/images/icons/${icon}`,
+			duration : 4500,
 			//persistent: true,
-			buttons   :
+			buttons  :
 				[
 				{ label: 'Ok', click: () => {/*console.log('Ok pressed');*/} }
 				]
@@ -37600,14 +38033,14 @@ JestAppsRegistry.AppJestTiler =
 			// Iterate list of buttons & generate button.
 			tilerActions.forEach(
 				action => {
-					const button	= filemenu.createButton( action )
+					const button = filemenu.createButton( action )
 				});
 
 			//-----------------------------
 			// File Menu Icon(s)
 			//-----------------------------
 			// Use buttons panel to add SVG icons to various button(s).
-			const fmBtns		= filemenu.buttons; // get file menu buttons DOM
+			const fmBtns = filemenu.buttons; // get file menu buttons DOM
 			// Undo tool tip:
 			fmBtns.undo.clicker.addAttribute( 'data-tooltip-keys', 'Ctrl + Z' );
 			// Redo tool tip:
@@ -37639,17 +38072,17 @@ JestAppsRegistry.AppJestTiler =
 			// Create Swatch Display(s)
 			//---------------------------------
 			// Create swatch(es) list of swatch display(s).
-			this.swatches	= {}; // [object] of tile swatches
+			this.swatches  = {}; // [object] of tile swatches
 
 			// Create primary swatch (foreground).
-			const swatchFg	= new JestDisplay( this );
+			const swatchFg = new JestDisplay( this );
 			this.swatches.foreground = swatchFg;
 			swatchFg.build( 'swatch', ['swatch','swatch-fg'] ); // build display
 			toolbar.panel.addPanel( 'swatchFg', swatchFg.panel );
 			swatchFg.panel.addAttribute( 'data-tooltip', 'Foreground Tile' );
 
 			// Create secondary swatch (background).
-			const swatchBg	= new JestDisplay( this );
+			const swatchBg = new JestDisplay( this );
 			this.swatches.background = swatchBg;
 			swatchBg.build( 'swatch', ['swatch','swatch-bg'] ); // build display
 			toolbar.panel.addPanel( 'swatchBg', swatchBg.panel );
@@ -37660,7 +38093,7 @@ JestAppsRegistry.AppJestTiler =
 			//---------------------------------
 			// Attempt to download default game world presets.
 			await this.gameboard.addWorld( 'jest' );
-			const world		= this.gameboard.getWorld( 'jest' );
+			const world = this.gameboard.getWorld( 'jest' );
 			//console.log( `Opening new world preset file [object] "${fileInfo.stem}".` );
 
 			// Open game world tileset(s).
@@ -37679,12 +38112,12 @@ JestAppsRegistry.AppJestTiler =
 			//---------------------------------
 			// Setup temporary loadbar variable(s).
 			// NOTE: Loadbar is accessible after UI plugins.
-			let loadStep    = 0; // tracks current step
-			let loadTotal   = 0; // total steps
+			let loadStep   = 0; // tracks current step
+			let loadTotal  = 0; // total steps
 			// Determine how many tool plugin(s) to load.
-			loadTotal       = this.countPlugins( 'tools' );
+			loadTotal      = this.countPlugins( 'tools' );
 			// Condense loader screen load segments.
-			let loadScrnSteps	= 2;
+			let loadScrnSteps = 2;
 			// Begin discharging load events.
 			this.register(
 				'pluginInitLoadedItem:tools', 'tilerLoadbar',
@@ -37824,20 +38257,20 @@ JestAppsRegistry.AppJestTiler =
 		//--------------------------------
 		// File menu action taking place.
 		// RETURNS: [void].
-		// * name		- [string] Value of action taking place.
+		// * name - [string] Value of action taking place.
 		async fileMenuAction( name ) {
 			// Block action if app is busy.
-			if ( this.busy() ) return;	// app busy‐gate
+			if ( this.busy() ) return; // app busy‐gate
 			// Process which action is being triggered.
 			let view, level, key;
-			const state	= this.getState();				// get current program state
-			view		= this.tabbarFile.activeView;	// get active level file
-			level		= view.file.context;			// active JestLevel instance
-			key			= view.skey;					// governor stack key
+			const state	= this.getState();       // get current program state
+			view   = this.tabbarFile.activeView; // get active level file
+			level  = view.file.context;          // active JestLevel instance
+			key    = view.skey;                  // governor stack key
 			switch ( name ) {
 				case 'new': // start a new level file
-					this.suspend( 'newFile' );		// suspend app
-					await this.newFile();			// call the new method
+					this.suspend( 'newFile' );   // suspend app
+					await this.newFile();        // call the new method
 					break;
 				case 'open': // open file select
 					await this.fileSelect.openFileDialog();
@@ -37862,8 +38295,8 @@ JestAppsRegistry.AppJestTiler =
 					// Validate an active view is open.
 					if ( !view ) return; // disabled
 					// Suspend the app & attempt to close the file.
-					this.suspend( 'closeFile' );	// suspend app
-					this.closeFile( view );			// close view (defaults to active)
+					this.suspend( 'closeFile' ); // suspend app
+					this.closeFile( view );      // close view (defaults to active)
 					break;
 				case 'undo': // undo a level action
 					this.revertFile( -1 );
@@ -38274,15 +38707,15 @@ JestAppsRegistry.AppJestTiler =
 		// RETURNS: [void]
 		enable() {
 			// Add event listener(s)
-			this.reset();		// reset the tool
-			super.enable();		// parent enable method
+			this.reset();       // reset the tool
+			super.enable();     // parent enable method
 		}
 		// Disable the tiler application.
 		// RETURNS: [void]
 		disable() {
 			// Reset the selection.
-			this.reset();		// deselect if selected
-			super.disable();	// parent disable method
+			this.reset();       // deselect if selected
+			super.disable();    // parent disable method
 		}
 
 		//--------------------------------
@@ -38294,14 +38727,14 @@ JestAppsRegistry.AppJestTiler =
 
 		// Manage the state.
 		// RETURNS: [void].
-		// e	- Ticker event [object] data about frame.
+		// e - Ticker event [object] data about frame.
 		update( e ) {
 			// Get active state info.
-			let state	= this.getState(); // get current program state
+			let state = this.getState(); // get current program state
 			let snapshot, report, mode, enabled, key, toggle;
 			// If no selection is made, return null.
-			enabled		= this.skim( 'enabled' );
-			mode		= this.skim( 'mode' );
+			enabled   = this.skim( 'enabled' );
+			mode      = this.skim( 'mode' );
 			if ( !enabled ) return;
 			// Emit pre-update hook.
 			this.emit( 'preupdate', null, e, state, enabled, mode ); // emit hook
@@ -38321,36 +38754,36 @@ JestAppsRegistry.AppJestTiler =
 					//--------------------------------
 					// Determine if a file is open.
 					if ( state.levelView!==null ) {
-						key			= state.levelViewKey;
-						report		= state.levelView.governor.report( 'edit' );
+						key    = state.levelViewKey;
+						report = state.levelView.governor.report( 'edit' );
 						//console.log( report );
 						//--------------------------------
 						// Enable/Disable Button(s)
 						//--------------------------------
 						// Check if file changed & is saveable.
-						toggle		= state.levelView.file.skim( "changed" );
+						toggle = state.levelView.file.skim( "changed" );
 						this.filemenu.toggle( 'save', toggle );		// save toggle access
 						// Check if file has ever been saved.
-						toggle		= state.levelView.file.skim( "saved" );
+						toggle = state.levelView.file.skim( "saved" );
 						this.filemenu.toggle( 'save_as', toggle );	// save as toggle access
 						// Check if user is logged in.
-						//toggle		= true;// this.login.logged;
+						//toggle = true;// this.login.logged;
 						//this.filemenu.toggle( 'sync', toggle );		// sync toggle access
 						// Close file is permitted.
 						this.filemenu.toggle( 'close', true );		// close is allowed
 						// Check if undo is possible.
-						toggle		= report.undoCount>0;
+						toggle = report.undoCount>0;
 						this.filemenu.toggle( 'undo', toggle );		// undo toggle access
 						// Check if redo is possible.
-						toggle		= report.redoCount>0;
+						toggle = report.redoCount>0;
 						this.filemenu.toggle( 'redo', toggle );		// redo toggle access
 						// Disable copy & delete buttons by default.
 						this.filemenu.toggle( 'copy', false );		// copy is not allowed
 						this.filemenu.toggle( 'cut', false );		// cut is not allowed
 						this.filemenu.toggle( 'delete', false );	// delete is not allowed
 						// Attempt to enable paste button.
-						snapshot 	= this.governor.current( 'clipboard' );
-						toggle		= snapshot ? true : false;
+						snapshot = this.governor.current( 'clipboard' );
+						toggle = snapshot ? true : false;
 						this.filemenu.toggle( 'paste', toggle );	// paste toggle access
 					}
 					//--------------------------------
@@ -38637,14 +39070,14 @@ JestAppsRegistry.AppJestTiler =
 		// Store some selection to clipboard for paste.
 		copy() {
 			// Emit copy event(s).
-			this.emit( 'copy', null );     // emit hook
+			this.emit( 'copy', null );    // emit hook
 		}
 
 		// Store some selection to clipboard for paste & remove it.
 		cut() {
 			// Emit cut event(s).
-			this.emit( 'copy', null );     // emit hook
-			this.emit( 'delete', null );   // emit hook
+			this.emit( 'copy', null );    // emit hook
+			this.emit( 'delete', null );  // emit hook
 		}
 
 		// Paste an item from the clipboard.
@@ -38703,17 +39136,23 @@ JestAppsRegistry.AppJestTiler =
 		}
 
 		// Convert a 2D tile map [array] into an [ElementCanvas] stamp.
+		// RETURNS: [object] with matrix [array] & ElementCanvas or `false` on fail.
 		// * matrix	- 2D [array] of tile data.
 		getMatrixStamp( matrix ) {
 			//--------------------------------
 			// Check If Paste Possible
 			//--------------------------------
 			// Validate an active view is open.
-			const state   = this.getState();        // get current program state
-			if ( !state.tilesetView ) return false; // no active level
-			const tileset = state.tilesetView.file.context; // active [JestTileset] instance
-			// Convert the region to a stamp.
-			const stamp   = tileset.createStamp( matrix );  // convert to stamp
+			const state   = this.getState();  // get current program state
+			const tileset = state.tileset;    // active [JestTileset] instance
+			// Parse the matrix data to verify it is a proper matrix.
+			const clone   = tileset.cloneMatrix( matrix );
+			if ( !clone ) {
+				console.error( 'getMatrixStamp(): Could not validate matrix.' );
+				return false; // fail
+			}
+			// Convert the region to a stamp using a formatted matrix.
+			const stamp   = tileset.createStamp( clone );
 			return stamp; // return stamp
 		}
 	};
@@ -39699,7 +40138,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/loaders/level
 				if ( fileInfo.network==='none' ) {
 					console.log( 'No File Data Supplied: Generating level using empty file data...' );
 					// Choose base generic tile @ index (0,0)
-					const baseTile   = { ts: 0, tx: 0, ty: 0 };
+					const baseTile   = new JestTile();
 					// level is your JestLevel instance
 					const levelGrid  = this.config.levelGrid; // level WxH
 					const board      = this.grapher.createMatrix( levelGrid, levelGrid, baseTile );
@@ -39730,14 +40169,19 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/loaders/level
 					//--------------------------------
 			        // Normalize Level Format
 			        //--------------------------------
-					// Get tile board data from the read file.
-					console.log( record );
-		            // Convert legacy board into a single layer.
-			        if ( record.version==='GLEVNW01' )
-						layers[0].board = record.board; // add board to base layer
-					else if ( record.version==='JESTNW02' )
-		            	layers = record.layers;
-		        	else throw new Error( `Unsupported level version: ${record.version}` );
+					// Parse board using level data format.
+					switch ( JestParserLevel.getVersion(record.version).boardMode ) {
+						// Convert board to multi-layered matrices of tiles.
+						case 'layers':
+							layers = record.layers; // encoded separated layers
+							break;
+		            	// Convert legacy board into a single layer.
+						case 'standalone':
+							layers[0].board = record.board; // add board to base layer
+							break;
+						// Unknown board mode type.
+						default: throw new Error( `Unsupported level version: ${record.version}` );
+					}
 
 					//--------------------------------
 					// Debug Parsed Layer Records
@@ -39753,7 +40197,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/loaders/level
 			        //--------------------------------
 					// Dynamically assign regions via parser keyword registration
 					for ( const keyword of JestParserLevel.keywords ) {
-						const key    = keyword.toLowerCase();
+						const key = keyword.toLowerCase();
 						if ( key==='board' || key==='layer' ) continue;
 						regions[key] = record[key] ?? [];
 					}
@@ -42331,33 +42775,39 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 
 			// Fill a region in the level matrix with a tile.
 			// RETURNS: [boolean] `true` on success else `false` on fail.
-			// * x,y		- [number] Coordinates of location on level to fill.
-			// * w,h		- [number] Width and height dimensions of region to fill.
-			//   tile		- [object] Tile data to flood fill into region.
-			//   layerId	- [int] Value of level layer id.
+			// * x,y     - [number] Coordinates of location on level to fill.
+			// * w,h     - [number] Width and height dimensions of region to fill.
+			//   tile    - [object] Tile data to flood fill into region.
+			//   layerId - [int] Value of level layer id.
 			proto.toolLevelFillRegion = function( x, y, w, h, tile=null, layerId=null ) {
 				//--------------------------------
 				// Gatekeep & Access Level Propert(ies)
 				//--------------------------------
 				// Validate an active view is open.
-				if ( !this.tabbarFile.activeView ) return;		// disabled
-				const view		= this.tabbarFile.activeView;	// get active level file
-				const level		= view.file.context;			// active JestLevel instance
-				const key		= view.skey;					// governor stack key
+				if ( !this.tabbarFile.activeView ) return;  // disabled
+				const view    = this.tabbarFile.activeView; // get active level file
+				const level   = view.file.context;          // active JestLevel instance
+				const key     = view.skey;                  // governor stack key
 
 				//--------------------------------
 				// Resolve Target Level Layer
 				//--------------------------------
 				// Resolve target level layer.
-				const layer     = level.getLayer( layerId, true ); // get layer
+				const layer   = level.getLayer( layerId, true ); // get layer
 				if ( !layer || layer.locked ) return false;
 
 				//--------------------------------
 				// Get Old & New Tile Data
 				//--------------------------------
 				// Build the “new” tile that we want to draw:
-				const swatch	= this.swatches.background.contents;
-				const newTile	= tile ?? { ts: swatch.ts, tx: swatch.tx, ty: swatch.ty };
+				const swatch  = this.swatches.background.contents;
+				const newTile = tile ??
+					{
+						ts: swatch.ts,
+						tx: swatch.tx,
+						ty: swatch.ty,
+						o : swatch.o ?? 0
+					};
 
 				//--------------------------------
 				// Deep-Clone Existing Region on Level Tilemap
@@ -42388,10 +42838,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 					y       : y,
 					w       : w,
 					h       : h,
-					old     : oldMatrix,	// deep-cloned old region
-					neu     : newMatrix		// deep-cloned “just placed” tiles
+					old     : oldMatrix,  // deep-cloned old region
+					neu     : newMatrix   // deep-cloned “just placed” tiles
 					};
-				view.governor.log( 'edit', log );	// log change in governor
+				view.governor.log( 'edit', log ); // log change in governor
 				return true; // success
 			}
 
@@ -42439,8 +42889,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 				const isGroundLayer = level.getLayers()[0]===layer;
 
 				// Only the bottom layer receives the background swatch.
-				const swatch	= this.swatches.background.contents;
-				const newTile	=
+				const swatch  = this.swatches.background.contents;
+				const newTile =
 					isGroundLayer
 						? { ts:swatch.ts, tx:swatch.tx, ty:swatch.ty }
 						: null;
@@ -42449,8 +42899,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 				// Collect Reversible Tile Changes
 				//--------------------------------
 				// Preserve previous and resulting values for each cell.
-				const oldArr = [];
-				const newArr = [];
+				const oldArr  = [];
+				const newArr  = [];
 				for ( let my=0; my<mask.length; my++ ) {
 					for ( let mx=0; mx<mask[my].length; mx++ ) {
 						// Only edit cells belonging to the effective selection.
@@ -42477,7 +42927,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 							y  : ly,
 							ts : oldTile?.ts ?? null,
 							tx : oldTile?.tx ?? null,
-							ty : oldTile?.ty ?? null
+							ty : oldTile?.ty ?? null,
+							o  : oldTile?.o ?? null
 							});
 
 						// Record the new cell.
@@ -42486,7 +42937,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/editor.plu
 							y  : ly,
 							ts : newTile?.ts ?? null,
 							tx : newTile?.tx ?? null,
-							ty : newTile?.ty ?? null
+							ty : newTile?.ty ?? null,
+							o  : newTile?.o ?? null
 							});
 					}
 				}
@@ -42543,13 +42995,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/keyboard.p
 	//-------------------------
 	// Plugin Definition
 	//-------------------------
-	const type		= 'methods';
-	const subtype	= 'keyboard';
+	const type    = 'methods';
+	const subtype = 'keyboard';
 
 	//-------------------------
 	// Plugin Object
 	//-------------------------
-	const plugin = {
+	const plugin  = {
 		//--------------------------------
 		// Initialization
 		//--------------------------------
@@ -42586,17 +43038,17 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/methods/keyboard.p
 					if ( client.io.isTypingInInput() ) return;
 					// Handle shortcut by command type.
 					switch ( command ) {
-						case 'openFile'  : client.fileMenuAction( 'open' );		break;
-						case 'newFile'   : client.fileMenuAction( 'new' );		break;
-						case 'closeFile' : client.fileMenuAction( 'close' );	break;
-						case 'copy'      : client.fileMenuAction( 'copy' );		break;
-						case 'paste'     : client.fileMenuAction( 'paste' );	break;
-						case 'undo'      : client.fileMenuAction( 'undo' );		break;
-						case 'redo'      : client.fileMenuAction( 'redo' );		break;
-						case 'delete'    : client.fileMenuAction( 'delete' );	break;
-						case 'cut'       : client.fileMenuAction( 'cut' );		break;
-						case 'save'      : client.fileMenuAction( 'save' );		break;
-						case 'save_as'   : client.fileMenuAction( 'save_as' );	break;
+						case 'openFile'  : client.fileMenuAction( 'open' );     break;
+						case 'newFile'   : client.fileMenuAction( 'new' );      break;
+						case 'closeFile' : client.fileMenuAction( 'close' );    break;
+						case 'copy'      : client.fileMenuAction( 'copy' );     break;
+						case 'paste'     : client.fileMenuAction( 'paste' );    break;
+						case 'undo'      : client.fileMenuAction( 'undo' );     break;
+						case 'redo'      : client.fileMenuAction( 'redo' );     break;
+						case 'delete'    : client.fileMenuAction( 'delete' );   break;
+						case 'cut'       : client.fileMenuAction( 'cut' );      break;
+						case 'save'      : client.fileMenuAction( 'save' );     break;
+						case 'save_as'   : client.fileMenuAction( 'save_as' );  break;
 					}
 				});
 
@@ -42813,7 +43265,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 				name       : 'copyright',
 				tag        : 'div',
 				classes    : [ 'jest-copyright' ],
-				text       : 'Copyright <b>©</b> 2026 <strong>JEST® v0.43</strong>. All rights reserved.'
+				text       : 'Copyright <b>©</b> 2026 <strong>JEST® v0.44</strong>. All rights reserved.'
 				});
 
 			//---------------------------------
@@ -47706,15 +48158,10 @@ class JestToolMarquee extends JestTool {
 				this.contents ?
 					{
 					...this.contents,
-					matrix: this.contents.matrix ? structuredClone(this.contents.matrix) : null
+					matrix: this.contents.matrix ? JestTileset.cloneMatrix(this.contents.matrix) : null
 					}
 					: null,
-			anchor    : {
-				x: this.anchor.x,
-				y: this.anchor.y,
-				w: this.anchor.width,
-				h: this.anchor.height
-				},
+			anchor    : this.anchor.getBounds(),
 			transform :
 				this.transform
 					? structuredClone(this.transform)
@@ -48752,6 +49199,28 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					}
 				});
 
+			//--------------------------------
+			// Marquee Rotation Keyboard Shortcuts
+			//--------------------------------
+			// Register marquee rotation commands.
+			client.io.registerShortcut( 'R', 'rotateMarqueeCW' );
+			client.io.registerShortcut( 'Shift+R', 'rotateMarqueeCCW' );
+
+			// Run rotation only while the marquee owns keyboard input.
+			client.io.register(
+				'keyboardShortcut', 'levelMarqueeRotate',
+				command => {
+					// Ignore typing and unrelated commands.
+					if ( client.io.isTypingInInput() || !tool.enabled() )
+						return; // abort
+
+					// Rotate the current selection in the chosen direction.
+					if ( command==='rotateMarqueeCW' )
+						client.rotateLevelMarquee( 90 );
+					else if ( command==='rotateMarqueeCCW' )
+						client.rotateLevelMarquee( -90 );
+				});
+
 			//---------------------------------
 			// Create Modal(s)
 			//---------------------------------
@@ -48891,12 +49360,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Check If Paste Possible
 					//--------------------------------
 					// Validate an active view is open.
-					const state		= client.getState();	// get current program state
-					if ( !state.tilesetView ) return false;	// no active level
+					const state     = client.getState();    // get current program state
+					if ( !state.tilesetView ) return false; // no active level
 					// Convert the region to a stamp.
-					const levelView	= state.levelView;
-					const levelKey	= state.levelViewKey;
-					const tileset	= state.tilesetView.file.context;
+					const levelView = state.levelView;
+					const levelKey  = state.levelViewKey;
+					const tileset   = state.tilesetView.file.context;
 					//--------------------------------
 					// Get Input Value(s) (from modal)
 					//--------------------------------
@@ -48905,37 +49374,37 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					switch ( type ) {
 						case 'mosaic': {
 							// Get user input from modal.
-							modal			= client.modals.newMosaic;
-							const name		= modal.inputs.title.getValue().trim();
+							modal   = client.modals.newMosaic;
+							const name   = modal.inputs.title.getValue().trim();
 							/*if ( name.length===0 ) {
 								alert( 'Invalid name. Object not added.')
 								return;
 							}*/
-							data.name		= name;				// capture object name
+							data.name    = name;    // capture object name
 							// Clone the marquee selected matrix & store in data.
-							const matrix	= tileset.cloneMatrix( region.matrix );
-							data.region		= { matrix };		// capture region
+							const matrix = tileset.cloneMatrix( region.matrix );
+							data.region  = { matrix }; // capture region
 							break; }
 						case 'warp': {
 							// Store coordinates of marquee region in data.
-							data.x			= region.x;			// assign region x
-							data.y			= region.y;			// assign region y
+							data.x  = region.x;     // assign region x
+							data.y  = region.y;     // assign region y
 							// Get location & coordinates of warp-to region from user input in the modal.
-							modal			= client.modals.newWarp;
-							const level		= modal.inputs.level.getValue().trim();
-							const dx		= modal.inputs.dx.getValue().trim();
-							const dy		= modal.inputs.dy.getValue().trim();
+							modal   = client.modals.newWarp;
+							const level = modal.inputs.level.getValue().trim();
+							const dx    = modal.inputs.dx.getValue().trim();
+							const dy    = modal.inputs.dy.getValue().trim();
 							// Ensure dx & dy are numbers.
 							/*if ( !client.isNumber(dx) ) dx = 0;
 							if ( !client.isNumber(dy) ) dy = 0;*/
 							// Assign the input to the data.
-							data.name		= level;			// use level filename as dropdown label
-							data.level		= level;			// assign level filename
-							data.dx			= dx;				// assign warp-to x
-							data.dy			= dy;				// assign warp-to y
-							data.file		= levelView.file.skey; // reference file system key
+							data.name   = level;    // use level filename as dropdown label
+							data.level  = level;    // assign level filename
+							data.dx     = dx;       // assign warp-to x
+							data.dy     = dy;       // assign warp-to y
+							data.file   = levelView.file.skey; // reference file system key
 							// Log undo/redo action.
-							const log		= {
+							const log   = {
 								action : 'warpAdd',
 								type   : 'warp',
 								id	 : data.id,
@@ -48950,21 +49419,21 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 							break; }
 						case 'sign': {
 							// Store coordinates of marquee region in data.
-							data.x			= region.x;			// assign region x
-							data.y			= region.y;			// assign region y
+							data.x  = region.x;     // assign region x
+							data.y  = region.y;     // assign region y
 							// Get dialog from user input in the modal.
-							modal			= client.modals.newSign;
-							const name		= modal.inputs.name.getValue().trim();
-							const dialog	= modal.inputs.dialog.getValue().trim();
+							modal   = client.modals.newSign;
+							const name   = modal.inputs.name.getValue().trim();
+							const dialog = modal.inputs.dialog.getValue().trim();
 							// Assign the input to the data.
-							data.name		= name;				// sign name
-							data.dialog		= dialog;			// access sign dialogue
-							data.file		= levelView.file.skey; // reference file system key
+							data.name    = name;    // sign name
+							data.dialog  = dialog;  // access sign dialogue
+							data.file    = levelView.file.skey; // reference file system key
 							// Log undo/redo action.
-							const log		= {
+							const log    = {
 								action : 'signAdd',
 								type   : 'sign',
-								id	 : data.id,
+								id	   : data.id,
 								object : structuredClone( data )
 								};
 							// Label the action for history panel.
@@ -49004,11 +49473,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Ignore menu updates when this tool is inactive.
 					if ( !tool.enabled() ) return;
 					// Attempt to enable copy/delete buttons.
-					const toolMode	= tool.skim( 'mode' );
+					const toolMode = tool.skim( 'mode' );
 					if ( toolMode==='selected' || toolMode==='floating' ) {
-						client.filemenu.toggle( 'copy', true );		// copy is allowed
-						client.filemenu.toggle( 'cut', true );		// cut is allowed
-						client.filemenu.toggle( 'delete', true );	// delete is allowed
+						client.filemenu.toggle( 'copy', true );   // copy is allowed
+						client.filemenu.toggle( 'cut', true );    // cut is allowed
+						client.filemenu.toggle( 'delete', true ); // delete is allowed
 					}
 				});
 
@@ -49024,7 +49493,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Check If Update Possible
 					//--------------------------------
 					// Only if client is running.
-					const mode	= client.skim( 'mode' );
+					const mode = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
 					//--------------------------------
 					// Check If Selection Made
@@ -49032,15 +49501,15 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Determine if tool is enabled.
 					if ( !tool.skim('enabled') ) return; // inactive
 					// Only parse status if mode is selected
-					const toolMode	= tool.skim( 'mode' );
+					const toolMode   = tool.skim( 'mode' );
 					if ( ['selecting','selected','floating','dragging'].includes(toolMode) ) {
-						const bounds	= tool.getBounds();
+						const bounds = tool.getBounds();
 						// Draw marquee rectangle.
 						if ( bounds!==null && bounds.w>0 && bounds.h>0 ) {
 							// Grab bounds.
 							const { x, y, w, h } = bounds;
-							const units	= tool.anchor.units;
-							let parsed	= message;
+							const units = tool.anchor.units;
+							let parsed  = message;
 							if ( message!=='' ) parsed += `  →  `;
 							parsed += `<strong>marquee</strong> (${x/units},${y/units})`;
 							parsed += `  →  <strong>selection</strong> ${w/units} x ${h/units}`;
@@ -49080,28 +49549,28 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Block action if app is busy.
 					if ( client.busy() ) return; // app busy‐gate
 					// Only if client is running.
-					const mode		= client.skim( 'mode' );
+					const mode  = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
 					//--------------------------------
 					// Check If File Open
 					//--------------------------------
 					// Check for open view & tool.
-					const state		= client.getState(); // get program state
-					const view		= state.levelView;
-					const key		= state.levelViewKey;
+					const state = client.getState(); // get program state
+					const view  = state.levelView;
+					const key   = state.levelViewKey;
 					//--------------------------------
 					// Check If Update Possible
 					//--------------------------------x
 					// Attempt to enable button(s).
-					const toolMode	= tool.skim( 'mode' );
-					const enabled	= tool.skim( 'enabled' );
-					const toolbar	= curator.toolbar;
-					const visible	= curator.getVisibleOptions(); // get visible items
+					const toolMode = tool.skim( 'mode' );
+					const enabled  = tool.skim( 'enabled' );
+					const toolbar  = curator.toolbar;
+					const visible  = curator.getVisibleOptions(); // get visible items
 					// Get curator object item information.
-					const form		= object ? object.display.target : null;
-					const data		= object ? object.data : null;
+					const form  = object ? object.display.target : null;
+					const data  = object ? object.data : null;
 					// Check to toggle various button(s).
-					let toggle		= false; // reusable toggle [bool]
+					let toggle  = false; // reusable toggle [bool]
 					switch ( type ) {
 						case 'mosaic':
 							// Buttons only available if a file is open.
@@ -49127,7 +49596,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 										toolbar.toggle( 'create', true ); // create allowed
 								// Handle save button allowed if item selected.
 								if ( visible.length>0 ) {
-									toggle			= false; // cannot save (until checks)
+									toggle = false; // cannot save (until checks)
 									// Iterate all fields & toggle if changed.
 									let compare;
 									if ( type==='warp' )
@@ -49359,10 +49828,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 
 					// Keep the cropped mask aligned with its original level position.
 					marquee.bounds = {
-						x : x + minX,
-						y : y + minY,
-						w : maxX - minX + 1,
-						h : maxY - minY + 1
+						x: x + minX,
+						y: y + minY,
+						w: maxX - minX + 1,
+						h: maxY - minY + 1
 						};
 				});
 
@@ -49420,8 +49889,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				( marquee ) => {
 					// The current tileset creates the canvas used by the draw hook.
 					const tileset = client.getState().tilesetView?.file?.context;
-					if ( !tileset || !marquee.contents?.matrix )
-						return; // abort
+					if ( !tileset || !marquee.contents?.matrix ) return; // abort
 
 					// Rebuild from the preview matrix, which was resampled from
 					// the immutable source matrix by the tool.
@@ -49455,12 +49923,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Validate item type.
 					if ( type==='warp' || type==='sign' ) {
 						// Check for open view & tool.
-						const state	= client.getState(); // get program state
+						const state = client.getState(); // get program state
 						if ( !state.levelView )
 							return object.jot( 'visible', false );
 						// Check current level being viewed.
-						const view	= state.levelView;
-						const key	= state.levelViewKey;
+						const view  = state.levelView;
+						const key   = state.levelViewKey;
 						// Require object to refer to the current level.
 						if ( data.file!==view.file.skey )
 							object.jot( 'visible', false );
@@ -49474,24 +49942,24 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Block action if app is busy.
 					if ( client.busy() ) return; // app busy‐gate
 					// Determine type.
-					const type	= curator.typeSelected;
+					const type = curator.typeSelected;
 					let modal;
 					switch ( type ) {
 						case 'mosaic':
 							// Get tilemap object definer modal.
-							modal	= client.modals.newMosaic;
+							modal = client.modals.newMosaic;
 							// Open the modal.
 							modal.open( type );
 							break;
 						case 'warp':
 							// Get warp region definer modal.
-							modal	= client.modals.newWarp;
+							modal = client.modals.newWarp;
 							// Open the modal.
 							modal.open( type );
 							break;
 						case 'sign':
 							// Get sign region definer modal.
-							modal	= client.modals.newSign;
+							modal = client.modals.newSign;
 							// Open the modal.
 							modal.open( type );
 							break;
@@ -49533,8 +50001,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 							// Attempt to get a stamp of the region.
 							const stamp	= client.getMatrixStamp( object.data.region.matrix );
 							// Add the [object] matrix's stamp inside its display.
-							object.display.addCanvas( 'stamp' );		// add a canvas for drawing
-							object.display.render( 'stamp', stamp );	// draw the tile matrix snapshot
+							object.display.addCanvas( 'stamp' );     // add a canvas for drawing
+							object.display.render( 'stamp', stamp ); // draw the tile matrix snapshot
 							break;
 						case 'warp': {
 							// Insert an editable field(s) form.
@@ -50096,41 +50564,41 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 								h *= units; // height in tiles on grid
 								// Draw opaque warpzone rectangle.
 								editorCtx.save();
-								editorCtx.globalAlpha	= 1;
-								editorCtx.lineWidth		= stroke; // set line width
+								editorCtx.globalAlpha = 1;
+								editorCtx.lineWidth   = stroke; // set line width
 								// Animate the selected item.
 								if ( item===selected ) {
 									editorCtx.setLineDash( [ 6, 4 ] );
-									editorCtx.lineDashOffset	= (offset + 5) % 10;
-									editorCtx.shadowColor		= 'rgba(255,255,255,0.1)';
+									editorCtx.lineDashOffset = (offset + 5) % 10;
+									editorCtx.shadowColor    = 'rgba(255,255,255,0.1)';
 									// Change composite operation
 									editorCtx.globalCompositeOperation = 'color-dodge';
-									editorCtx.shadowBlur		= 6;	// glow intensity
-									editorCtx.shadowOffsetX		= 0;	// no horizontal offset
-									editorCtx.shadowOffsetY		= 0;	// no vertical offset
-									editorCtx.fillStyle			= 'rgba(0,0,0,0.01)';
+									editorCtx.shadowBlur     = 6;   // glow intensity
+									editorCtx.shadowOffsetX  = 0;   // no horizontal offset
+									editorCtx.shadowOffsetY  = 0;   // no vertical offset
+									editorCtx.fillStyle      = 'rgba(0,0,0,0.01)';
 									editorCtx.fillRect( x, y, w, h );
 									editorCtx.globalCompositeOperation = 'source-over';
 								}
 								// Handle color of zones by object type.
 								if ( type==='warp' ) {
 									// Draw opaque warpzone rectangle.
-									editorCtx.strokeStyle	= 'rgba(255,145,0,1)';
+									editorCtx.strokeStyle = 'rgba(255,145,0,1)';
 									editorCtx.strokeRect( x, y, w, h );
 									// Create stroke outline(s).
-									editorCtx.strokeStyle	= 'rgba(255,200,0,1)';
+									editorCtx.strokeStyle = 'rgba(255,200,0,1)';
 									editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
-									editorCtx.strokeStyle	= 'rgba(255,255,0,1)';
+									editorCtx.strokeStyle = 'rgba(255,255,0,1)';
 									editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
 								}
 								else if ( type==='sign' ) {
 									// Draw opaque warpzone rectangle.
-									editorCtx.strokeStyle		= 'rgba(145,0,0,1)';
+									editorCtx.strokeStyle = 'rgba(145,0,0,1)';
 									editorCtx.strokeRect( x, y, w, h );
 									// Create stroke outline(s).
-									editorCtx.strokeStyle		= 'rgba(200,0,0,1)';
+									editorCtx.strokeStyle = 'rgba(200,0,0,1)';
 									editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
-									editorCtx.strokeStyle		= 'rgba(255,0,0,1)';
+									editorCtx.strokeStyle = 'rgba(255,0,0,1)';
 									editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
 								}
 								// Restore the context.
@@ -50186,13 +50654,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						case 'signEdit':
 						case 'warpEdit':
 							// Get the curator item.
-							const item		= curator.objects[ snapshot.id ];
-							const form		= item.display.target;
-							const data		= snapshot[ dir==='undo' ? 'old' : 'neu' ];
+							const item = curator.objects[ snapshot.id ];
+							const form = item.display.target;
+							const data = snapshot[ dir==='undo' ? 'old' : 'neu' ];
 							if ( snapshot.type==='warp' ) {
-								item.data.level	= data.level;
-								item.data.dx	= data.dx;
-								item.data.dy	= data.dy;
+								item.data.level = data.level;
+								item.data.dx    = data.dx;
+								item.data.dy    = data.dy;
 								// Update visual display of the name.
 								curator.updateOptionLabel( item.id, data.level );
 								// Check for the form to update editable data.
@@ -50203,8 +50671,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 								}
 							}
 							else if ( snapshot.type==='sign' ) {
-								item.data.name		= data.name;
-								item.data.dialog	= data.dialog;
+								item.data.name   = data.name;
+								item.data.dialog = data.dialog;
 								// Update visual display of the name.
 								curator.updateOptionLabel( item.id, data.name );
 								// Check for the form to update editable data.
@@ -50225,8 +50693,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						case 'marqueeFloat':
 						case 'marqueeDrop':
 							tool.restoreSelectionState(
-								dir==='undo' ? snapshot.before : snapshot.after
-								);
+								dir==='undo' ? snapshot.before : snapshot.after );
 							break;
 						default: break;
 					}
@@ -50292,10 +50759,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			// Use secretary to download pre-defined tile objects a.k.a. mosaics
 			await client.secretary.loadFile( 'json/mosaics.json' )
 				.catch(
-					( err ) => {
+					err => {
 						console.warn( `Predefined objects failed to load: ${err.message}` );
 					});
-			const record	= client.secretary.getRecord( 'json/mosaics.json' );
+			const record = client.secretary.getRecord( 'json/mosaics.json' );
 			console.log( record );
 			curator.importObjects( record ); // import json [objects]
 		},
@@ -50309,8 +50776,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			//------------------------------
 			// Copy a composite masked region (not just rectangular).
 			// RETURNS: [object|null] contents data, or null if invalid.]
-			// * x,y		- [int] Values of mask top-left x,y coordinates on canvas.
-			// * mask		- 2d [array<boolean>] of add/subtract regions to draw.
+			// * x,y  - [int] Values of mask top-left x,y coordinates on canvas.
+			// * mask - 2d [array<boolean>] of add/subtract regions to draw.
 			proto.getLevelMarqueeRegion = function( x, y, mask ) {
 				// Block action if app is busy.
 				if ( this.busy() ) return; // app busy‐gate
@@ -50319,25 +50786,25 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Paste Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state       = this.getState();                // get current program state
-				const tool        = this.toolbox.tools.levelMarquee;
+				const state   = this.getState();                // get current program state
+				const tool    = this.toolbox.tools.levelMarquee;
 				// Convert the region to a stamp.
 				const levelView   = state.levelView;
 				const tilesetView = state.tilesetView;
-				if ( !levelView || !tilesetView ) return false;     // no active level or tileset
-				const level       = levelView.file.context;         // access current level
-				const layer       = level.getLayer( tool.layerId ); // get active level layer
-				if ( !layer ) return false;                         // can't find layer
-				const tileset     = tilesetView.file.context;
+				if ( !levelView || !tilesetView ) return false; // no active level or tileset
+				const level   = levelView.file.context;         // access current level
+				const layer   = level.getLayer( tool.layerId ); // get active level layer
+				if ( !layer ) return false;                     // can't find layer
+				const tileset = tilesetView.file.context;
 
 				//--------------------------------
 				// Copy Level Tiles-Matrix From Mask
 				//--------------------------------
 				// Build new matrix from mask.
-				const matrix      = [];
+				const matrix  = [];
 				const h = mask.length, w = mask[0].length;
 				for ( let my=0; my<h; my++ ) {
-					const row     = [];
+					const row = [];
 					for ( let mx=0; mx<w; mx++ ) {
 						if ( mask[my][mx] ) {
 							// Calculate level coordinates to access tile on level.
@@ -50377,13 +50844,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Access the Active Level
 				//--------------------------------
 				// Validate an active view is open.
-				const state		= this.getState();			// get current program state
+				const state     = this.getState();  // get current program state
 				// Convert the region to a stamp.
-				const levelView	= state.levelView;
-				if ( !levelView ) return false;				// no active level
-				const level		= levelView.file.context;	// access current level
-				const layer		= level.getLayer( tool.layerId ); // get active level layer
-				if ( !layer || layer.locked ) return false;	// can't find / edit layer
+				const levelView = state.levelView;
+				if ( !levelView ) return false;     // no active level
+				const level     = levelView.file.context;   // access current level
+				const layer     = level.getLayer( tool.layerId ); // get active level layer
+				if ( !layer || layer.locked ) return false; // can't find / edit layer
 
 				//--------------------------------
 				// Get Mask-Matrix From Level
@@ -50487,23 +50954,24 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Copy Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state			= this.getState();			// get current program state
+				const state  = this.getState(); // get current program state
 				// Convert the region to a stamp.
-				const levelView		= state.levelView;
-				const tilesetView	= state.tilesetView;
-				if ( !levelView || !tilesetView ) return false; // no active level or tileset view
-				const level			= levelView.file.context;
-				const layer			= level.getLayer( tool.layerId ); // get active level layer
-				if ( !layer ) return false;						// can't find layer
+				const levelView   = state.levelView;
+				const tilesetView = state.tilesetView;
+				if ( !levelView || !tilesetView )
+					return false; // no active level or tileset view
+				const level  = levelView.file.context;
+				const layer  = level.getLayer( tool.layerId ); // get active level layer
+				if ( !layer ) return false; // can't find layer
 
 				//--------------------------------
 				// Get Marquee Region(s)
 				//--------------------------------
 				// Get origin x,y & dimensions from marquee anchor.
 				const { x, y, w, h } = tool.anchor.getBounds(); // extract properties from region
-				const anchor		= tool.anchor.getBounds();
-				const rawRects		= tool.rects?.length ? tool.rects : [ tool.createRect(x,y,w,h,'add') ];
-				const rects			=
+				const anchor   = tool.anchor.getBounds();
+				const rawRects = tool.rects?.length ? tool.rects : [ tool.createRect(x,y,w,h,'add') ];
+				const rects    =
 					rawRects.map(
 						r => ({
 							x    : r.x - anchor.x,	// normalize relative to anchor
@@ -50516,14 +50984,14 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Get Mask-Matrix From Level
 				//--------------------------------
 				// Validate marquee tool and active view.
-				const region	= tool.contents ?? layer.cloneMaskRegion( x, y, tool.mask );
+				const region = tool.contents ?? layer.cloneMaskRegion( x, y, tool.mask );
 				if ( !region ) return false;
 
 				//--------------------------------
 				// Create Snapshot For Copy/Paste
 				//--------------------------------
 				// Create log of data for the governor log.
-				const log		= { action:	"levelMarquee", x, y, w, h, rects, region };
+				const log = { action: "levelMarquee", x, y, w, h, rects, region };
 				this.governor.log( 'clipboard', log ); // log as clipboard
 				// Enable paste button.
 				this.filemenu.toggle( 'paste', true );
@@ -50543,7 +51011,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Paste Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state		= this.getState(); // get current program state
+				const state  = this.getState(); // get current program state
 				if ( !state.levelView ) return false; // no active level
 				// Snapshot must be of type "marquee".
 				if ( snapshot?.action!=="levelMarquee" ) return;
@@ -50552,13 +51020,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Determine Drop Location
 				//--------------------------------
 				// Determine paste location.
-				const { w, h }	= snapshot;
-				const level		= state.levelView.file.context;
+				const { w, h } = snapshot;
+				const level  = state.levelView.file.context;
 				// Calculate viewport visible level canvas center.
-				const units		= tool.anchor.units;
-				const center	= this.getVisibleLevelCenter( units );
-				center.x -= Math.floor( w / 2 );
-				center.y -= Math.floor( h / 2 );
+				const units  = tool.anchor.units;
+				const center = this.getVisibleLevelCenter( units );
+				center.x -= Math.floor( w/2 );
+				center.y -= Math.floor( h/2 );
 
 				//--------------------------------
 				// Insert Marquee Selection
@@ -50645,7 +51113,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Generate Stamp Using Matrix
 				//--------------------------------
 				// Build stamp canvas.
-				const stamp		= tileset.createStamp( matrix );
+				const stamp = tileset.createStamp( matrix );
 
 				//--------------------------------
 				// Insert Region (as floating selection)
@@ -50658,7 +51126,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			}
 
 			// Delete contents of an active marquee selection.
-			// * tool	- [object] JestToolMarquee emitting the event.
+			// * tool - [object] JestToolMarquee emitting the event.
 			proto.deleteLevelMarquee = function( tool ) {
 				// Block action if app is busy.
 				if ( this.busy() ) return false; // app busy‐gate
@@ -50667,19 +51135,19 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Delete Possible
 				//--------------------------------
 				// Check for open view & tool.
-				const state		= this.getState(); // get program state
+				const state  = this.getState(); // get program state
 				if ( !state.levelView ) return false;
-				const view		= state.levelView;
-				const key		= state.levelViewKey;
-				const level		= view.file.context;
-				const layer		= level.getLayer( tool.layerId );
+				const view   = state.levelView;
+				const key    = state.levelViewKey;
+				const level  = view.file.context;
+				const layer  = level.getLayer( tool.layerId );
 				if ( !layer || layer.locked ) return false;
 
 				//--------------------------------
 				// Check to Snapshot Marquee
 				//--------------------------------
 				// Require an active marquee selection.
-				const mode		= tool.skim( 'mode' );
+				const mode   = tool.skim( 'mode' );
 				if ( mode!=='floating' && mode!=='selected' ) return false;
 				// Check selection bounds.
 				const { x, y, w, h } = tool.anchor.getBounds();
@@ -50698,10 +51166,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					}
 				}
 				// Deselect the marquee.
-				tool.reset( false );				// reset marquee tool
-				view.governor.dequeue( 'edit' );	// fallback if fail
+				tool.reset( false );             // reset marquee tool
+				view.governor.dequeue( 'edit' ); // fallback if fail
 				// Emit deleted event(s).
-				this.emit( 'deleted', null );		// send signal
+				this.emit( 'deleted', null );    // send signal
 				return true;
 			}
 
@@ -50714,20 +51182,20 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Paste Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state			= this.getState();			// get current program state
+				const state     = this.getState();          // get current program state
 				// Convert the region to a stamp.
-				const levelView		= state.levelView;
-				const tool			= this.toolbox.tools.levelMarquee; // level marquee tool
-				if ( !levelView ) return false;					// no active level
-				const level			= levelView.file.context;
-				const layer			= level.getLayer( tool.layerId ); // get active level layer
-				if ( !layer || layer.locked ) return false;		// can't find / edit layer
+				const levelView = state.levelView;
+				const tool      = this.toolbox.tools.levelMarquee; // level marquee tool
+				if ( !levelView ) return false;             // no active level
+				const level     = levelView.file.context;
+				const layer     = level.getLayer( tool.layerId ); // get active level layer
+				if ( !layer || layer.locked ) return false; // can't find / edit layer
 
 				//--------------------------------
 				// Check If Selection is Made
 				//--------------------------------
 				// Require tool mode to be either "selected" or "floating".
-				const toolMode		= tool.skim( 'mode' );
+				const toolMode  = tool.skim( 'mode' );
 				if ( toolMode!=='selected' && toolMode!=='floating' )
 					return; // nothing to add
 
@@ -50735,19 +51203,19 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Begin Data [object]
 				//--------------------------------
 				// Generate initial data [object].
-				let data		=  { created: Date.now() };
+				let data        =  { created: Date.now() };
 				// Get coordinates of region on level to clone.
-				const { x, y }	= tool.anchor.getBounds();
+				const { x, y }  = tool.anchor.getBounds();
 				// Only one region may be selected (a simple rectangle).
 				if ( tool.rects.length!==1 ) {
 					console.warn( '[JestTiler] defineLevelMarqueeRegion() incorrect selection.' );
 					return; // escape
 				}
 				// Get the marquee selected content(s) (from level).
-				const region	= layer.cloneMaskRegion( x, y, tool.mask );
-				data.action		= subtype;			// object is type marquee
-				data.w			= region.w;			// assign width
-				data.h			= region.h;			// assign height
+				const region    = layer.cloneMaskRegion( x, y, tool.mask );
+				data.action     = subtype;       // object is type marquee
+				data.w          = region.w;      // assign width
+				data.h          = region.h;      // assign height
 				// Emit event to define the region.
 				this.emit( 'defineRegion', null, type, data, region );
 			}
@@ -50765,9 +51233,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				// Check If Paste Possible
 				//--------------------------------
 				// Validate an active view is open.
-				const state			= this.getState(); // get current program state
+				const state      = this.getState(); // get current program state
 				// Convert the region to a stamp.
-				const levelView		= state.levelView;
+				const levelView  = state.levelView;
 				if ( !levelView ) return false; // no active level
 				// Mode gatekeep.
 				if ( !levelView || levelView.governor.skim('reverting') ) return;
@@ -50809,12 +51277,224 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					'edit',
 					{
 						action,
-						layerId : after?.layerId ?? before?.layerId ?? null,
+						layerId: after?.layerId ?? before?.layerId ?? null,
 						before,
 						after
 					});
 				levelView.governor.dequeue( 'edit' );
 			}
+
+			//--------------------------------
+			// Rotate Level Marquee
+			//--------------------------------
+			// Rotate the selected tiles and their effective mask.
+			// A selected region is floated before rotating so its
+			// original cells are cleared through the existing history path.
+			// RETURNS: [boolean] Whether a rotation was applied.
+			// * degrees - [int] 90, 180, 270, or -90.
+			proto.rotateLevelMarquee = function( degrees=90 ) {
+				//--------------------------------
+				// Validate Editing Context
+				//--------------------------------
+				// Require a supported quarter-turn.
+				if ( ![90,180,270,-90].includes(degrees) )
+					return false; // abort
+
+				// Resolve the active marquee, level, and owning layer.
+				const tool  = this.toolbox.tools.levelMarquee;
+				const state = this.getState();
+				const view  = state.levelView;
+				const level = state.level;
+				const layer = level?.getLayer( tool.layerId );
+				const mode  = tool.skim('mode');
+
+				// Only an editable selection can be rotated.
+				if ( this.busy() || !tool.enabled() || !view ||
+					 !layer || layer.locked ||
+					 !['selected','floating'].includes(mode) )
+					return false; // abort
+
+				// The rotated preview needs a tileset to rebuild its stamp.
+				const tileset = state.tileset ?? this.gameboard.tilesets['pics1'];
+				if ( !tileset ) return false; // abort
+
+				//--------------------------------
+				// Lift an Embedded Selection
+				//--------------------------------
+				// Rotating selected tiles first makes them a floating matrix.
+				// The existing float operation clears the source and logs it.
+				if ( mode==='selected' ) {
+					// Preserve the selected state for the float undo step.
+					const selectedState = tool.getSelectionState();
+					tool.lastState = selectedState;
+					tool.jot( 'mode', 'floating' ); // auto-float
+
+					// Restore the selection if lifting was rejected.
+					if ( this.toolLevelMarqueeFloat(tool)!==true ) {
+						tool.restoreSelectionState( selectedState );
+						return false; // abort
+					}
+				}
+
+				//--------------------------------
+				// Validate Floating Matrix
+				//--------------------------------
+				// Matrix and mask must describe the same rectangle.
+				const region = tool.contents;
+				const matrix = region?.matrix;
+				const mask   = tool.mask;
+				const old    = tool.bounds ?? tool.anchor.getBounds();
+
+				if ( !Array.isArray(matrix) || !matrix.length ||
+					 !Array.isArray(mask) || mask.length!==matrix.length )
+					return false; // abort
+
+				const oldH   = matrix.length;
+				const oldW   = matrix[0]?.length ?? 0;
+
+				if ( oldW<1 ||
+					 matrix.some(row=>!Array.isArray(row) || row.length!==oldW) ||
+					 mask.some(row=>!Array.isArray(row) || row.length!==oldW) )
+					return false; // abort
+
+				// Capture the floating state before the rotation undo step.
+				const before = tool.getSelectionState();
+
+				//--------------------------------
+				// Calculate New Bounds
+				//--------------------------------
+				// Quarter turns exchange width and height.
+				const newW = degrees===180 ? oldW : oldH;
+				const newH = degrees===180 ? oldH : oldW;
+
+				// Keep the selection near its previous center.
+				// Math.trunc makes opposite turns cancel on odd differences.
+				const newX = old.x + Math.trunc((oldW-newW)/2);
+				const newY = old.y + Math.trunc((oldH-newH)/2);
+
+				// Create independent destination arrays.
+				const rotatedMatrix =
+					Array.from( { length:newH }, ()=>Array(newW).fill(null) );
+				const rotatedMask   =
+					Array.from( { length:newH }, ()=>Array(newW).fill(false) );
+
+				//--------------------------------
+				// Rotate Cells and Tile Graphics
+				//--------------------------------
+				// Map one old local cell to its new local location.
+				const rotatePoint = ( x, y ) => {
+					// Clockwise quarter turn in screen coordinates.
+					if ( degrees===90 )
+						return { x:oldH-1-y, y:x };
+
+					// Half turn.
+					if ( degrees===180 )
+						return { x:oldW-1-x, y:oldH-1-y };
+
+					// Counterclockwise quarter turn.
+					return { x:y, y:oldW-1-x };
+				};
+
+				// Move every cell, including empty and excluded cells.
+				for ( let y=0; y<oldH; y++ ) {
+					for ( let x=0; x<oldW; x++ ) {
+						// Calculate the destination cell.
+						const next = rotatePoint( x, y );
+						const tile = matrix[y][x];
+
+						// Rotate the selection shape independently of tile data.
+						rotatedMask[next.y][next.x] = Boolean( mask[y][x] );
+
+						// Make a fresh tile record so the original state
+						// retained for undo is never mutated.
+						const o   = JestTile.rotateOrientation( tile.o ?? 0, degrees );
+						// Replicate tile with new orientation & store @ rotated pos.
+						rotatedMatrix[next.y][next.x] =
+							tile===null
+								? null
+								: JestLevelLayer.createTile( {...tile,o}, x, y );
+					}
+				}
+
+				//--------------------------------
+				// Rotate Selection Rectangles
+				//--------------------------------
+				// Preserve additive/subtractive rectangles so a later
+				// mask recalculation does not fill an irregular selection.
+				const rotatedRects =
+					Array.isArray(tool.rects)
+						? tool.rects.map(
+							rect => {
+								// Convert the rectangle to old local coordinates.
+								const rx = rect.x-old.x;
+								const ry = rect.y-old.y;
+
+								// Rotate its entire area, including width and height.
+								if ( degrees===90 )
+									return {
+										...rect,
+										x: newX+oldH-ry-rect.h,
+										y: newY+rx,
+										w: rect.h,
+										h: rect.w
+										};
+
+								if ( degrees===180 )
+									return {
+										...rect,
+										x: newX+oldW-rx-rect.w,
+										y: newY+oldH-ry-rect.h
+										};
+
+								return {
+									...rect,
+									x: newX+ry,
+									y: newY+oldW-rx-rect.w,
+									w: rect.h,
+									h: rect.w
+									};
+							})
+							: [];
+
+				//--------------------------------
+				// Commit Floating Selection
+				//--------------------------------
+				// Move and resize the same anchor used by dragging and drawing.
+				tool.anchor.move( newX, newY );
+				tool.anchor.resize( newW, newH );
+				tool.bounds = { x:newX, y:newY, w:newW, h:newH };
+				tool.rects  = rotatedRects;
+				tool.mask   = rotatedMask;
+
+				// Replace the floating contents with the rotated matrix.
+				tool.contents  = {
+					...region,
+					x      : newX,
+					y      : newY,
+					w      : newW,
+					h      : newH,
+					matrix : rotatedMatrix,
+					stamp  : tileset.createStamp(rotatedMatrix)
+					};
+
+				// Preserve the same source layer when the selection is dropped.
+				tool.contents.layerId = layer.id;
+				tool.layerId   = layer.id;
+				tool.lastState = before;
+
+				//--------------------------------
+				// Record Undo and Finish
+				//--------------------------------
+				// The existing marquee history handler restores both states.
+				this.recordMarqueeHistory(
+					'marqueeMove',
+					before,
+					tool.getSelectionState(),
+					`Rotate marquee ${degrees}°.`
+					);
+
+				return true;
+			};
 		}
 	};
 
@@ -63731,6 +64411,131 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/flipbook/fli
 	if ( window.JestAnimator && typeof window.JestAnimator.use==='function' )
 		window.JestAnimator.use( type, plugin );
 	else console.error( 'flipbook.plugin.js load error: JestAnimator.use() not found' );
+})( window );
+
+/* --- BEGIN js/apps/jest/clients/plugins/jest/parsers/level/versions/GLEVNW01.plugin.js --- */
+//-------------------------------------------------------
+// JEST ® All Rights Reserved
+// Antago (God of Gravity), author of Graal2001 & Destiny
+// Copyright ® 1999-2026
+//-------------------------------------------------------
+console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level/versions/GLEVNW01.plugin.js loaded' );
+
+//-----------------------------
+// GLEVNW01 Version Plugin
+//-----------------------------
+(function( window ) {
+	// Define the plugin [object]
+	var type	= 'version';
+	var subtype	= 'GLEVNW01';
+
+	// Plugin definition
+	var plugin	= {
+		// Initialize the plugin.
+		init: function( parser ) { },
+
+		// Extend the client class.
+		extend: function( Klass, proto ) {
+			//--------------------------------
+			// Encoder: Write legacy BOARD rows.
+			//--------------------------------
+            Klass.registerVersion(
+				new JestLevelVersion({
+					signature  : 'GLEVNW01',
+					boardMode  : 'standalone',
+					tileStride : 2,
+					defaultFor : 'board'
+					}));
+		}
+	};
+
+	// register with JestParserLevel class
+	if ( typeof window.JestParserLevel?.use==='function' )
+		window.JestParserLevel.use( type, plugin );
+	else console.error( 'GLEVNW01.plugin.js load error: JestParserLevel.use() not found' );
+})( window );
+
+/* --- BEGIN js/apps/jest/clients/plugins/jest/parsers/level/versions/JESTNW02.plugin.js --- */
+//-------------------------------------------------------
+// JEST ® All Rights Reserved
+// Antago (God of Gravity), author of Graal2001 & Destiny
+// Copyright ® 1999-2026
+//-------------------------------------------------------
+console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level/versions/JESTNW02.plugin.js loaded' );
+
+//-----------------------------
+// JESTNW02 Version Plugin
+//-----------------------------
+(function( window ) {
+	// Define the plugin [object]
+	var type	= 'version';
+	var subtype	= 'JESTNW02';
+
+	// Plugin definition
+	var plugin	= {
+		// Initialize the plugin.
+		init: function( parser ) { },
+
+		// Extend the client class.
+		extend: function( Klass, proto ) {
+			//--------------------------------
+			// Encoder: Write legacy BOARD rows.
+			//--------------------------------
+            Klass.registerVersion(
+				new JestLevelVersion({
+					signature  : 'JESTNW02',
+					boardMode  : 'layers',
+					tileStride : 2
+					}));
+		}
+	};
+
+	// register with JestParserLevel class
+	if ( typeof window.JestParserLevel?.use==='function' )
+		window.JestParserLevel.use( type, plugin );
+	else console.error( 'JESTNW02.plugin.js load error: JestParserLevel.use() not found' );
+})( window );
+
+/* --- BEGIN js/apps/jest/clients/plugins/jest/parsers/level/versions/JLEVD01.plugin.js --- */
+//-------------------------------------------------------
+// JEST ® All Rights Reserved
+// Antago (God of Gravity), author of Graal2001 & Destiny
+// Copyright ® 1999-2026
+//-------------------------------------------------------
+console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level/versions/JLEVD01.plugin.js loaded' );
+
+//-----------------------------
+// JLEVD01 Version Plugin
+//-----------------------------
+(function( window ) {
+	// Define the plugin [object]
+	var type	= 'version';
+	var subtype	= 'JLEVD01';
+
+	// Plugin definition
+	var plugin	= {
+		// Initialize the plugin.
+		init: function( parser ) { },
+
+		// Extend the client class.
+		extend: function( Klass, proto ) {
+			//--------------------------------
+			// Encoder: Write legacy BOARD rows.
+			//--------------------------------
+            Klass.registerVersion(
+				new JestLevelVersion({
+					signature  : 'JLEVD01',
+					boardMode  : 'layers',
+					tileStride : 3,
+					defaultFor : 'layers'
+					}));
+		}
+	};
+
+	// register with JestParserLevel class
+	if ( typeof window.JestParserLevel?.use==='function' )
+		window.JestParserLevel.use( type, plugin );
+	else console.error( 'JLEVD01.plugin.js load error: JestParserLevel.use() not found' );
 })( window );
 
 /* --- BEGIN js/embed/embed.js --- */

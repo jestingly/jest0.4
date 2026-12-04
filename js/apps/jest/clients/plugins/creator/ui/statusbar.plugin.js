@@ -8,9 +8,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 // Status bar plugin.
 (function( window ) {
 	// Define the plugin [object]
-	var type	= 'ui';
-	var subtype	= 'statusbar';
-	var plugin	= {
+	var type    = 'ui';
+	var subtype = 'statusbar';
+	var plugin  = {
 		//--------------------------------
 		// Plugin Setup Function
 		//--------------------------------
@@ -19,8 +19,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 			// Create Status Bar [object]
 			//---------------------------------
 			// Create the statusbar.
-			const statusbar		= new JestStatusbar( client );
-			client.statusbar	= statusbar; // set toolbar
+			const statusbar  = new JestStatusbar( client );
+			client.statusbar = statusbar; // set toolbar
 			statusbar.build(); // build statusbar
 
 			// Add statusbar to client interface.
@@ -33,7 +33,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 			client.register(
 				'postbuild', 'statusbarUpdate',
 				() => {
-					let message = 'Welcome to <b>Tileshop</b>';
+					let message = 'Welcome to <b>Tiler</b>';
 					message += ' by <strong>JEST®</strong>';
 					message += ' • Copyright© 2026';
 					message += ' • All Rights Reserved.';
@@ -45,26 +45,26 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 			//-------------------------
 			// Add menu title.
 			statusbar.panel.createPanel({
-				name       : 'copyright',
-				tag        : 'div',
-				classes    : [ 'jest-copyright' ],
-				text       : 'Copyright <b>©</b> 2026 <strong>JEST® v0.44</strong>. All rights reserved.'
+				name    : 'copyright',
+				tag     : 'div',
+				classes : [ 'jest-copyright' ],
+				text    : 'Copyright <b>©</b> 2026 <strong>JEST® v0.45</strong>. All rights reserved.'
 				});
 
 			//---------------------------------
 			// Create Loading Bar [object]
 			//---------------------------------
 			// Add a loading bar to the status bar.
-			const loadbar		= new JestLoadbar( client );
-			client.loadbar		= loadbar; // keep ref
-			loadbar.build( 'jest-loadbar', ['jest-ani-stripes'] ); // build loadbar
-			statusbar.panel.addPanel( 'loadbar', loadbar.panel ); // add to statusbar DOM
+			const loadbar  = new JestLoadbar( client );
+			client.loadbar = loadbar; // keep ref
+			loadbar.build( 'jest-loadbar', ['jest-ani-stripes'] );  // build loadbar
+			statusbar.panel.addPanel( 'loadbar', loadbar.panel );   // add to statusbar DOM
 
 			//---------------------------------
 			// Create Level "mousemove" Info Tracking
 			//---------------------------------
 			// Get level editor canvas.
-			const canvas = this.gameboard.display.getCanvas( 'workspace' );
+			const canvas   = this.gameboard.display.getCanvas( 'workspace' );
 			// Register mouse location event(s).
 			canvas.register(
 				['mousemove','mousedown','mouseup'], 'trackTileXY',
@@ -88,7 +88,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 					// Acesss active tab level.
 					const level = view.file.context;
 					const layer = level.getActiveLayer(); // get layer
-					if ( !layer ) return false;               // can't find layer
+					if ( !layer ) return false; // can't find layer
 
 					//--------------------------------
 					// Access Tile Data @ Coordinate
@@ -124,8 +124,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 		//--------------------------------
 		extend: function( Klass, proto ) {
 			// Status bar(s)
-			statusbar		= null;		// [JestStatusbar] for displaying program status(es).
-			loadbar			= null;		// [JestLoadbar] used to display loading status(es).
+			statusbar = null;  // [JestStatusbar] for displaying program status(es).
+			loadbar   = null;  // [JestLoadbar] used to display loading status(es).
 		}
 	};
 	// register with JestCreator

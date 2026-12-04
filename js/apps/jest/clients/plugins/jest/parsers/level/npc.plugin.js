@@ -19,7 +19,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 		// Initialize the plugin.
 		init: function( parser ) {
 			// Get the client from parser.
-			const client	= parser.client;
+			const client = parser.client;
 			if ( !client.is('tiler') ) return; // for tiler app
 
 			//--------------------------------
@@ -30,10 +30,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 				'presave', 'levelEntitiesCuratorNPCItems',
 				( file ) => {
 					// Get the Entities curator.
-					const curator	=
+					const curator =
 						client.toolbox.tools.entities.curators.primary;
 					// Get NPC objects belonging to active level.
-					const npcObjs	= curator.getVisibleObjects( 'hook' );
+					const npcObjs = curator.getVisibleObjects( 'hook' );
 					// Queue NPCs for serialization.
 					file.enqueue( 'npc', npcObjs );
 				});

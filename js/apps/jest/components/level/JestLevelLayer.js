@@ -208,12 +208,19 @@ class JestLevelLayer extends JestMatrix {
 		const status  = this.skim( 'status' );
 		if ( status!=='empty' && status!=='rendered' ) return false;
 		this.jot( 'status', 'rendering' ); // set status
-		// Collect all known tile-types on board.
-		this.tilemap  = tiles; // store tiles 2D [array]
-		this.buildTileTypes( tiles ); // store tile def types
+		// Convert parsed or restored records into positioned JestTile instances.
+		this.tilemap =
+			tiles.map(
+				(row,y) =>
+					row.map(
+						(tile,x) => this.createTile(tile,x,y)
+						));
+
+		// Build tile definitions and render chunks from the normalized tilemap.
+		this.buildTileTypes( this.tilemap );
 		// Organize tile types into chunks for blitting.
-		const chunks  = this.encodeRawLevelToChunks( tiles );
-		this.chunks   = chunks; // save chunks
+		const chunks  = this.encodeRawLevelToChunks( this.tilemap );
+		this.chunks   = chunks;
 		//console.log( tilemap );
 		// Get canvas contexts & clear it.
 		if ( this.canvas?.el ) {
@@ -242,33 +249,40 @@ class JestLevelLayer extends JestMatrix {
 	//-------------------------
 	// Level Handling
 	//-------------------------
-	// Encode a 2D array of tiles into a compact string format.
-	// RETURNS: [string] Encoded tile string representation.
-	// * grid - [array] 2D array of tiles, where each tile has `ts`, `tx`, and `ty` properties.
+	// Encode a 2D tile matrix into a compact string.
+	// RETURNS: [string] Encoded tile matrix.
+	// * grid - [array] 2D array of tile objects.
 	encodeMatrixID( grid ) {
+		// Encode each tile's tileset, source position, and orientation.
 		return grid.map(
 			row => row.map(
 				tile =>
 					tile.ts.toString(16).padStart(2,'0') +
 					tile.tx.toString(16).padStart(2,'0') +
-					tile.ty.toString(16).padStart(2,'0')
+					tile.ty.toString(16).padStart(2,'0') +
+					(tile.o ?? 0).toString(16).padStart(2,'0')
 				).join('')
 			).join('_');
 	}
 
-	// Decode a string-encoded tile representation back into a 2D tile array.
-	// RETURNS: [array] 2D array of tile objects `{ ts, tx, ty }`.
-	// * encoded - [string] Encoded tile string representation.
+	// Decode a compact tile matrix into tile records.
+	// RETURNS: [array] 2D array of tile objects.
+	// * encoded - [string] Encoded tile matrix.
 	decodeMatrixID( encoded ) {
+		// Decode each eight-character tile record.
 		return encoded.split('_').map(
 			row =>
-				row.match(/.{6}/g).map(
-					hex => ({
-						ts: parseInt( hex.substring(0,2), 16 ),	// Tileset id
-						tx: parseInt( hex.substring(2,4), 16 ),	// Sprite X coordinate on tileset
-						ty: parseInt( hex.substring(4,6), 16 )	// Sprite Y coordinate on tileset
-					}))
-			);
+				row.match(/.{8}/g).map(
+					hex =>
+						new JestTile(
+							this.client,
+							{
+							ts: parseInt( hex.substring(0,2), 16 ),	// Tileset id
+							tx: parseInt( hex.substring(2,4), 16 ),	// Sprite X coordinate on tileset
+							ty: parseInt( hex.substring(4,6), 16 ),	// Sprite Y coordinate on tileset
+							o : parseInt( hex.substring(6,8), 16 )  // Tile orientation during render
+							})
+						));
 	}
 
 	// Encode an object `{ x, y }` into a 4-character hex string.
@@ -362,13 +376,18 @@ class JestLevelLayer extends JestMatrix {
 		return chunks;
 	}
 
-	// Compare two tiles.
-	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * tileA  - [object] first tile to compare.
-	// * tileB  - [object] second tile to compare.
+	// Compare two tiles, including their orientation.
+	// RETURNS: [boolean] Whether both tiles render identically.
+	// * tileA, tileB - [object] Tiles to compare.
 	sameTile( tileA, tileB ) {
+		// Empty cells are not chunked as tiles.
 		if ( !tileA || !tileB ) return false;
-		return tileA.ts===tileB.ts && tileA.tx===tileB.tx && tileA.ty===tileB.ty;
+
+		// Older tile records use the default orientation.
+		return tileA.ts===tileB.ts &&
+			   tileA.tx===tileB.tx &&
+			   tileA.ty===tileB.ty &&
+			   (tileA.o ?? 0)===(tileB.o ?? 0);
 	}
 
 	//-------------------------
@@ -410,15 +429,13 @@ class JestLevelLayer extends JestMatrix {
 	//-------------------------
 	// Level Clipping
 	//-------------------------
-	// Return a shallow copy of the tile data at (x,y).
-	// RETURNS: cloned [object], or [null] if out of bounds.
-	// * x	– x coordinate of tile in the level grid.
-	// * y	- y coordinate of tile in the level grid.
+	// Clone the tile at a level position.
+	// RETURNS: [JestTile|null] An independent tile instance.
+	// * x, y - [int] Level tile coordinates.
 	cloneTile( x, y ) {
-		// Try to get the tile.
+		// Read and clone the requested tile.
 		const tile = this.getTile( x, y );
-		// Clone tile if need-be.
-		return tile ? { ts: tile.ts, tx: tile.tx, ty: tile.ty } : null;
+		return tile ? this.createTile( tile, x, y ) : null;
 	}
 
 	// Check whether a 1D interval [origin, origin+length) lies fully inside [0, max)
@@ -553,24 +570,45 @@ class JestLevelLayer extends JestMatrix {
 		return this.tilemap[y][x]; // return tile [object]
 	}
 
-	// Given (x,y,w,h), use getRegionMatrix to grab the tile objects,
-	// then return a brand-new 2D array of plain {ts,tx,ty} (or null) clones.
+	// Create a JestTile for a tilemap cell.
+	// RETURNS: [JestTile|null] A positioned tile, or null for an empty cell.
+	// * data - [object|null] Tile data to convert.
+	// * x, y - [int] Position of the tile in the level.
+	static createTile( data, x=0, y=0 ) {
+		// Preserve empty cells.
+		if ( !data ) return null;
+
+		// Build a class instance with the cell position and tile properties.
+		return new JestTile(
+			this.client,
+				{
+				x  : x,
+				y  : y,
+				ts : data.ts ?? 0,
+				tx : data.tx,
+				ty : data.ty,
+				o  : data.o ?? 0,
+				z  : this.level?.layers.indexOf(this) ?? 0,
+				t  : data.t ?? 0
+				});
+	}
+
+	// Dynamic method delegate to static method.
+	createTile( data, x=0, y=0 ) { return this.constructor.createTile(data,x,y); }
+
+	// Given a region, return independent JestTile instances or null cells.
+	// RETURNS: [array] Cloned tile matrix.
+	// * x, y, w, h - [int] Region bounds in level tiles.
 	cloneRegion( x, y, w, h ) {
-		// Get the raw region (these are references into this.tilemap).
+		// Get the requested region from the tilemap.
 		const raw = this.getRegionMatrix( x, y, w, h );
 		if ( !raw || !raw.length ) return [];
-		// Build a cloned 2D [array].
-		const copy =
-			raw.map(
-				row =>
-					row.map(
-						tile => {
-							if ( !tile ) return null;
-							// shallow‐copy the ts/tx/ty fields into a fresh object
-							return { ts: tile.ts, tx: tile.tx, ty: tile.ty };
-						})
-					);
-		return copy; // this 2D [array] is entirely separate from tilemap
+
+		// Clone each occupied cell with its new level position.
+		return raw.map(
+			(row,my) => row.map(
+				(tile,mx) => tile ? this.createTile(tile,x+mx,y+my) : null
+			));
 	}
 
 	// Paste a 2D tile‐matrix into tilemap at (originX, originY).
@@ -596,8 +634,8 @@ class JestLevelLayer extends JestMatrix {
 				// Get tile & skip if [null].
 				const tile = matrix[row][col];
 				if ( !tile ) continue; // empty tile data
-				// Overwrite tilemap with cloned tile data at (x,y)
-				this.tilemap[y][x] = { ...tile };
+				// Store an independent tile at its destination coordinates.
+				this.tilemap[y][x] = this.createTile( tile, x, y );
 			}
 		}
 		return true; // success
@@ -632,24 +670,17 @@ class JestLevelLayer extends JestMatrix {
 				const dx = x * units;
 				// Determine if tile is out of bounds.
 				if ( !this.inBounds1D(x) ) continue; // out of bounds
-				// Overwrite tilemap at (x, y) with a shallow clone of `tile`.
-				this.tilemap[y][x] = {
-					ts:	tile.ts,
-					tx:	tile.tx,
-					ty:	tile.ty
-					};
+
 				//--------------------------------
-				// Clear Previous Cell Before Drawing
+				// Create New Tile & Draw It @ (x,y)
 				//--------------------------------
-				// Transparent pixels in the replacement tile must not
-				// preserve pixels from the previous image.
+				// Store the tile at this cell with its current orientation.
+				const placedTile = this.createTile( tile, x, y );
+				this.tilemap[y][x] = placedTile;
+				// Clear the cell before drawing transparent tile pixels.
 				ctx.clearRect( dx, dy, units, units );
-				// Continue to draw tile on the map.
-				ctx.drawImage(
-					tileset.image.file.el,	// use tileset image for tile graphic
-					sx, sy, units, units,   // source rectangle
-					dx, dy, units, units    // destination rectangle
-					);
+				// Draw the source tile using its rotation and reflection.
+				tileset.drawTile( ctx, placedTile, dx, dy );
 			}
 		}
 		return true; // success
@@ -675,15 +706,11 @@ class JestLevelLayer extends JestMatrix {
 				// Source (sx, sy) in tileset
 				const sx   = tile.tx * units;
 				const sy   = tile.ty * units;
-				// Destination (dx, dy) on level canvas in pixels
+				// Calculate the destination pixel position.
 				const dx   = (originX + col) * units;
 				const dy   = (originY + row) * units;
-				// Draw image at area
-				ctx.drawImage(
-					tileset.image.file.el,
-					sx, sy, units, units,  // source rect
-					dx, dy, units, units   // dest rect
-					);
+				// Draw the tile using its stored orientation.
+				tileset.drawTile( ctx, tile, dx, dy );
 			}
 		}
 		return true; // success
@@ -754,7 +781,7 @@ class JestLevelLayer extends JestMatrix {
 		// Apply Individual Tile Changes
 		//--------------------------------
 		// Every cell is independently updated and redrawn.
-		for ( const { x, y, ts, tx, ty } of tiles ) {
+		for ( const { x, y, ts, tx, ty, o=0 } of tiles ) {
 			// Ignore positions outside the layer.
 			if ( !this.inBounds1D(x) || !this.inBounds1D(y) )
 				continue; // skip
@@ -774,8 +801,7 @@ class JestLevelLayer extends JestMatrix {
 			//--------------------------------
 			// Handle Empty Tiles
 			//--------------------------------
-			// Null, undefined, or legacy x/y-only entries all
-			// represent an empty tile in sparse history.
+			// A record without source coordinates clears the cell.
 			if ( ts==null || tx==null || ty==null ) {
 				this.tilemap[y][x] = null; // clear tile
 				continue; // skip drawing
@@ -784,15 +810,12 @@ class JestLevelLayer extends JestMatrix {
 			//--------------------------------
 			// Store and Render Occupied Tile
 			//--------------------------------
-			// Preserve the tile's actual source coordinates.
-			this.tilemap[y][x] = { ts, tx, ty };
+			// Build and store the positioned tile instance.
+			const tile = this.createTile( { ts, tx, ty, o }, x, y );
+			this.tilemap[y][x] = tile;
 
-			// Draw the replacement tile onto the cleared cell.
-			ctx.drawImage(
-				tileset.image.file.el,
-				tx * units, ty * units, units, units,
-				dx, dy, units, units
-				);
+			// Draw the replacement tile with its saved orientation.
+			tileset.drawTile( ctx, tile, dx, dy );
 		}
 
 		return true; // success
@@ -807,10 +830,11 @@ class JestLevelLayer extends JestMatrix {
 	// * tx, ty   – [ints] column & row (in tiles) within that tileset.
 	getTileData( tileset, tx, ty ) {
 		// Return a new object with keys matching { ts, tx, ty }
-		return {
-			ts: tileset,  // tileset identifier used in this.client.gameboard.tilesets
-			tx: tx,       // column index of the tile within that tileset
-			ty: ty        // row index of the tile within that tileset
-			};
+		return this.createTile({
+			ts : tileset,  // tileset identifier used in this.client.gameboard.tilesets
+			tx : tx,       // column index of the tile within that tileset
+			ty : ty,       // row index of the tile within that tileset
+			o  : 0         // default orientation to no flip or rotation
+			});
 	}
 }

@@ -1101,7 +1101,17 @@ class JestCurator extends JestElement {
 	// RETURNS: [void]
 	exportObjects() {
 		// Extract all object data [array].
-		const data	= Object.values(this.objects).map( o=>o.data );
+		console.log( this.objects );
+		const data	=
+			Object.values(this.objects).map(
+				object => {
+					// Remove the cyclic runtime-only option object from the export.
+					const {
+						_option,
+						...exportedData
+						} = object.data;
+					return exportedData;
+				});
 		// Convert to downloadable blob.
 		console.log( data );
 		const blob	=

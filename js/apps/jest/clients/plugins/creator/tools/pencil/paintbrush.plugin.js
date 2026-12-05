@@ -348,6 +348,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/paintbrush/p
 			const marqueeTool = client.toolbox.getTool( 'levelMarquee' );
 			// Insert button.
 			const brushify    = client.actionbar.createButton( { name: 'brushify', text: 'Create Brush' } );
+			brushify.clicker.addAttribute( 'data-tooltip', 'Define Marquee as Paintbrush' );
 			// Register brushify button click event.
 			brushify.register(
 				'click', 'insert-object',

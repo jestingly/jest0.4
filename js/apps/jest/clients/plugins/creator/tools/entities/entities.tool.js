@@ -493,41 +493,41 @@ class JestToolEntities extends JestTool {
 		const mouse	= this.target.mousePos( e );
 		const units	= this.anchor.units;
 		// Convert pixel position to level coordinates.
-		let x	= (mouse.x-this.grabOffsetX) / units;
-		let y	= (mouse.y-this.grabOffsetY) / units;
+		let x = (mouse.x-this.grabOffsetX) / units;
+		let y = (mouse.y-this.grabOffsetY) / units;
 
 		//--------------------------------
 		// Apply Axis Lock
 		//--------------------------------
 		// Get keyboard modifiers.
-		const mod	= this.getModifiers( e );
+		const mod  = this.getModifiers( e );
 		// Shift locks movement to the dominant axis.
 		if ( mod.shift ) {
-			const dx	= Math.abs( x-this.dragStartX );
-			const dy	= Math.abs( y-this.dragStartY );
+			const dx = Math.abs( x-this.dragStartX );
+			const dy = Math.abs( y-this.dragStartY );
 			if ( dx>dy )
-				y	= this.dragStartY;
-			else x	= this.dragStartX;
+				y  = this.dragStartY;
+			else x = this.dragStartX;
 		}
 
 		//--------------------------------
 		// Validate Coordinates
 		//--------------------------------
 		if ( !Number.isFinite(x) || !Number.isFinite(y) )
-			return;
+			return; // abort
 		// Match coordinate precision used by numeric fields.
-		x	= Math.round( x*4 ) / 4;
-		y	= Math.round( y*4 ) / 4;
+		x = Math.round(x*4) / 4;
+		y = Math.round(y*4) / 4;
 		// Skip unchanged positions.
 		if ( x===Number(object.data.x) && y===Number(object.data.y) )
-			return;
+			return; // unmoved
 
 		//--------------------------------
 		// Update Entity Position
 		//--------------------------------
 		object.updateData( 'x', x );
 		object.updateData( 'y', y );
-		this.moved	= true;
+		this.moved = true;
 
 		//--------------------------------
 		// Emit Movement Event

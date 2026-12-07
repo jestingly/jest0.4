@@ -493,15 +493,55 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			tool.register(
 				'dragging', 'updateCoordinates',
 				( info ) => {
+					//--------------------------------
+					// Validate Argument(s)
+					//--------------------------------
 					// Get the selected entity.
 					const object = info.object;
 					if ( !object ) return;
+
+					//--------------------------------
+					// Access Editor Canvas
+					//--------------------------------
+					// Determine if editor canvas is set.
+					const editor = this.gameboard.display.getCanvas( 'workspace' );
+					if ( !editor || !editor.el ) {
+						console.warn( 'Workspace canvas is not set or invalid' );
+						return; // abort
+					}
+
+					//--------------------------------
+					// Validate Coordinates
+					//--------------------------------
+					// Extract coordinates.
+					let { x, y } = info;
+					// Validate & clamp coordinate(s).
+					switch ( object.data.type ) {
+						// Moving a hook "NPC" entity.
+						case 'hook': break; // allow
+						// Moving a note entity.
+						case 'note':
+							// Get editor bounds.
+							const bounds = editor.getRinkBounds(); // editor bounds
+							x = Math.max( Math.min(x,bounds.cols-1), 1 );
+							y = Math.max( Math.min(y,bounds.rows-1), 1 );
+							// Move object to clamped bounds.
+							object.updateData( 'x', x );
+							object.updateData( 'y', y );
+							break;
+						// Unknown entity type.
+						default: return; // unknown
+					}
+
+					//--------------------------------
+					// Access Visible Curator Object Form
+					//--------------------------------
 					// Access the entity editing form.
 					const form = object.display?.target;
 					if ( !form ) return;
 					// Update numeric fields without emitting input events.
-					form.fields.x.setValue( info.x, false );
-					form.fields.y.setValue( info.y, false );
+					form.fields.x.setValue( x, false );
+					form.fields.y.setValue( y, false );
 				});
 
 			//--------------------------------

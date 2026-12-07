@@ -1839,6 +1839,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const selected   = curator.getSelectedObject();
 					const units      = tool.anchor.units;
 					const zoom       = state.levelView.anchor.getZoom();
+					const bounds     = editor.getRinkBounds(); // editor bounds
 
 					const markerW    = noteMarker.w * zoom;
 					const markerH    = noteMarker.h * zoom;
@@ -1847,9 +1848,14 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						Boolean( noteImage?.canvas && noteImage.skim('image')==='drawn' );
 
 					//--------------------------------
-					// Render Notes
+					// Render Preview Function
 					//--------------------------------
-					for ( const item of items ) {
+					// Generate a method to streamline the drawing.
+					const drawPreview = function( item ) {
+						// Require a valid item.
+						if ( !item?.data ) return; // not found
+
+						// Access item data.
 						const data  = item.data;
 						// Resolve the note's stored color definition.
 						const colorName = normalizeNoteColor( data.color );
@@ -1859,7 +1865,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 						// Ignore malformed note coordinates.
 						if ( !Number.isFinite(x) || !Number.isFinite(y) )
-							continue; // skip
+							return; // skip
 
 						editorCtx.save();
 						editorCtx.globalAlpha = 1;
@@ -1881,14 +1887,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 								noteImage.canvas,
 								false,  // do not clear
 								false,  // do not resize
-								x,
-								y,
-								0,
-								0,
-								noteMarker.w,
-								noteMarker.h,
-								markerW,
-								markerH
+								x, y,
+								0, 0,
+								noteMarker.w, noteMarker.h,
+								markerW, markerH
 								);
 						}
 
@@ -1925,33 +1927,32 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						if ( item===selected || item===tool.hovered ) {
 							const preview =
 								String( data.body ?? '' )
-									.replace( /\s+/g, ' ' )
-									.trim();
+									.replace( /\s+/g, ' ' ).trim();
 
 							const line1 = preview.slice(0,42) || 'Untitled note';
 							const line2 = preview.length>42 ? preview.slice(42,84) : '';
 
-							const boxX  = x + markerW + 8;
-							const boxY  = y;
-							const boxW  = 260;
-							const boxH  = line2 ? 46 : 30;
+							let boxX    = x + markerW + 8;
+							let boxY    = y;
+							let boxW    = 260;
+							let boxH    = line2 ? 46 : 30;
+
+							// Clamp message preview coordinates.
+							if ( boxX+boxW>bounds.w )
+								boxX = x - 8 - boxW;
 
 							editorCtx.setLineDash( [] );
 							editorCtx.fillStyle   = 'rgba(30,30,30,0.92)';
 							editorCtx.strokeStyle = color.fill;
 
 							editorCtx.fillRect(
-								boxX,
-								boxY,
-								boxW,
-								boxH
+								boxX, boxY,
+								boxW, boxH
 								);
 
 							editorCtx.strokeRect(
-								boxX+0.5,
-								boxY+0.5,
-								boxW-1,
-								boxH-1
+								boxX+0.5, boxY+0.5,
+								boxW-1, boxH-1
 								);
 
 							editorCtx.fillStyle = '#fff';
@@ -1964,6 +1965,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 						editorCtx.restore();
 					}
+
+					//--------------------------------
+					// Render Every Note
+					//--------------------------------
+					// Render all the note item(s).
+					for ( const item of items ) {
+						// Skip the selected item since it renders last (on top).
+						if ( selected===item ) continue;
+						drawPreview( item ); // draw item preview
+					}
+					// Finally, draw the selected item atop all other notes.
+					drawPreview( selected ); // highest z-order
 				});
 
 			//-----------------------------

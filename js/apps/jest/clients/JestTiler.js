@@ -1072,31 +1072,9 @@ JestAppsRegistry.AppJestTiler =
 					//---------------------------------
 					// Render the Editor Canvas
 					//---------------------------------
-					// Require a file to be open.
-					if ( levelView!==null ) {
-						// Draw the active tab and its linked neighbors.
+					// Draw the active tab and its linked neighbors.
+					if ( levelView!==null )
 						this.drawLevelWorkspace( levelView, editor, sketch );
-					}
-					/*// Require a file to be open.
-					if ( levelView!==null ) {
-						//editorCtx.fillStyle = 'transparent';
-						// --------------------------------
-						// Draw Level Board on Editor
-						// --------------------------------
-						// Draw active view on editor.
-						levelView.refreshCanvas(); // refresh composite render
-						const levelImage = levelView.getViewRender(); // get canvas
-						// Copy the level canvas and scale it to fill the editor canvas.
-						editor.draw(
-							levelImage,   // Source ElementCanvas
-							true,         // Clear the canvas first
-							true,         // Resize the canvas
-							0, 0,         // Destination x, y
-							0, 0,         // Source x, y
-							levelImage.width, levelImage.height // source WxH
-							//editor.width, editor.height // destination WxH
-							);
-					}*/
 
 					//---------------------------------
 					// Render the Palette Canvas

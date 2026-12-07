@@ -364,6 +364,19 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Select the clicked entity in the curator.
 			tool.register(
+				'doubleclick', 'openEntity',
+				( object ) => {
+					// Require a valid object.
+					if ( !object ) return;
+					// Open the current entity's edit form in a modal.
+					client.openEntity( tool );
+				});
+
+			//--------------------------------
+			// Entity Canvas Selection
+			//--------------------------------
+			// Select the clicked entity in the curator.
+			tool.register(
 				'selected', 'curatorSelect',
 				( object ) => {
 					// Require a valid object.
@@ -758,34 +771,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			curator.toolbar.createButton( { name: 'expand', text: 'Edit' } );
 			// Open a modal when user clicks button to expand script editing.
 			curator.toolbar.buttons.expand.register(
-				'click', 'expandEntityEdit',
-				() => {
-					// Get current selected object in the curator.
-					const object = curator.getSelectedObject();
-					if ( !object ) return;
-					// Block readonly items.
-					if ( object.data.readonly===true ) return;
-					// Get the item form.
-					const form   = object.display?.target;
-					if ( !form ) return;
-					//--------------------------------
-					// Filter Curator Objects By File
-					//--------------------------------
-					// Allow recognized types.
-					switch ( object.data.type ) {
-						case 'hook':
-							// Always load the current *unsaved* form value.
-							scriptModal.inputs.script.setValue( form.getValue('script') ?? '' );
-							scriptModal.open( object );
-							break;
-						case 'note':
-							// Always load the current *unsaved* form value.
-							noteModal.inputs.body.setValue( form.getValue('body') ?? '' );
-							noteModal.open( object );
-							break;
-						default: return; // unknown
-					}
-				});
+				'click', 'expandEntityEdit', () => client.openEntity(tool) );
 
 			//-------------------------
 			// Add Entity Apply Button
@@ -2072,7 +2058,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Image file change action taking place.
 			// RETURNS: [void].
-			// * tool	- [object] JestToolScrapbook emitting the event.
+			// * tool  - [JestTool] emitting the event.
 			proto.imageSelectAction = async function( tool, name ) {
 				// Block action if app is busy.
 				if ( this.busy() ) return;	// app busy‐gate
@@ -2087,8 +2073,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Add a hook entity object.
 			// RETURNS: [JestCuratorObject|null].
-			// * tool	- [object] JestToolEntities emitting the event.
-			// * data	- [JestCuratorObject] hook data to load as new object.
+			// * tool  - [object] JestToolEntities emitting the event.
+			// * data  - [JestCuratorObject] hook data to load as new object.
 			proto.addHook = function( tool, data ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool)) ) return null; // abort
@@ -2161,8 +2147,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Remove a hook.
 			// RETURNS: [JestCuratorObject|null].
-			// * tool	- [object] JestToolScrapbook emitting the event.
-			// * id		- [JestCuratorObject] hook id being removed.
+			// * tool - [object] JestTool emitting the event.
+			// * id   - [JestCuratorObject] hook id being removed.
 			proto.removeHook = function( tool, id ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool)) ) return null; // abort
@@ -2417,7 +2403,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			}
 
 			// Refresh the curator display select, dropdowns, etc.
-			// * tool     - [JestToolScrapbook] emitting the event.
+			// * tool     - [JestTool] emitting the event.
 			// * bookmark - [bool] Whether to retain/"bookmark" active selection.
 			proto.refreshCurator = function( tool, bookmark=true ) {
 				// Gatekeep with file status check.
@@ -2441,7 +2427,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			}
 
 			// Update hook dropdown options.
-			// * tool - [JestToolScrapbook] emitting the event.
+			// * tool - [JestTool] emitting the event.
 			proto.reloadEntities = function( tool ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
@@ -2473,6 +2459,47 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				this.refreshCurator( tool ); // refresh curator*/
 			}
 
+			//--------------------------------
+			// Editing Entity Method(s)
+			//--------------------------------
+			// Open an entity's default "edit" dialog.
+			// * tool - [JestTool] emitting the event.
+			proto.openEntity = function( tool ) {
+				// Gatekeep with file status check.
+				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
+
+				//--------------------------------
+				// Access Current Selected Entity
+				//--------------------------------
+				// Get current selected object in the curator.
+				const object = s.curator.getSelectedObject();
+				if ( !object ) return; // not found
+				// Block readonly items.
+				if ( object.data.readonly===true ) return;
+				// Get the item form.
+				const form   = object.display?.target;
+				if ( !form ) return; // no form
+
+				//--------------------------------
+				// Filter Curator Objects By File
+				//--------------------------------
+				// Allow recognized types.
+				switch ( object.data.type ) {
+					case 'hook':
+						// Always load the current *unsaved* form value.
+						const scriptModal = this.modals.editHookScript;
+						scriptModal.inputs.script.setValue( form.getValue('script') ?? '' );
+						scriptModal.open( object );
+						break;
+					case 'note':
+						// Always load the current *unsaved* form value.
+						const noteModal = this.modals.editNote;
+						noteModal.inputs.body.setValue( form.getValue('body') ?? '' );
+						noteModal.open( object );
+						break;
+					default: return; // unknown
+				}
+			}
 
 			//--------------------------------
 			// Get Selected Entity

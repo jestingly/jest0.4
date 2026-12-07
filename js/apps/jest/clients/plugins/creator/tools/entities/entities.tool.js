@@ -155,6 +155,11 @@ class JestToolEntities extends JestTool {
 				'mousedown', 'entitySelectStart',
 				e=>this.checkClick(e), 'dom'
 				);
+			// Set mousedown mouse event.
+			this.target.register(
+				'dblclick', 'entityDoubleClick',
+				e=>this.checkDoubleClick(e), 'dom'
+				);
 			// Set mousemove event (for hover detection).
 			this.target.register(
 				'mousemove', 'entityHover',
@@ -211,6 +216,39 @@ class JestToolEntities extends JestTool {
 		// Begin Dragging
 		//--------------------------------
 		this.startDragEntity( e );
+	}
+
+	//-------------------------
+	// Selection Method(s)
+	//-------------------------
+	// Check whether the user double-clicked an entity.
+	// RETURNS: [void].
+	// * e - [MouseEvent] mouse event
+	checkDoubleClick( e ) {
+		//--------------------------------
+		// Validate Interaction
+		//--------------------------------
+		if ( !this.skim('enabled') ) return;
+		if ( this.skim('mode')==='dragging' ) return;
+		if ( e.button!==0 ) return;
+		//--------------------------------
+		// Calculate Mouse Position
+		//--------------------------------
+		// Check mouse click position coordinates.
+		const mouse  = this.target.mousePos( e );
+		// Ignore preview clicks before selecting or deselecting a Hook.
+		if ( !this.target.containsRinkPoint(mouse) ) return;
+		//--------------------------------
+		// Find Clicked Entity
+		//--------------------------------
+		// Check if a recognized accessible entity has been double-clicked.
+		const object = this.getEntityAt( mouse.x, mouse.y );
+		if ( !object ) return;
+		//--------------------------------
+		// Emit Double-Click Event
+		//--------------------------------
+		// Emit the event signifying the object has been double-clicked.
+		this.emit( 'doubleclick', null, object );
 	}
 
 	//-------------------------
@@ -555,6 +593,7 @@ class JestToolEntities extends JestTool {
 	removeTargetListeners() {
 		if ( !this.target ) return;
 		this.target.unregister( 'mousedown', 'entitySelectStart' );
+		this.target.unregister( 'dblclick', 'entityDoubleClick' );
 		this.target.unregister( 'mousemove', 'entityDragging' );
 		this.target.unregister( 'mousemove', 'entityHover' );
 	}

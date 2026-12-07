@@ -284,6 +284,11 @@
 		color            : #eee;
 	}
 
+	.jest-window-viewport .tabbar button.x-button.active .button-close:hover {
+		background       : rgba( 255, 255, 255, 1 );
+		color            : #f00;
+	}
+
 	/*.jest-window-viewport .tabbar button.active.x-button .button-close:hover {
 		background : rgba( 33, 33, 33, 0.4 );
 	}*/

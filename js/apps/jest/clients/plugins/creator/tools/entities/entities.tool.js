@@ -293,22 +293,24 @@ class JestToolEntities extends JestTool {
 			//--------------------------------
 			// Resolve Entity Dimensions
 			//--------------------------------
-			const image = data?.image;
+			const image  = data?.image;
 
 			// Check whether the entity image is ready.
-			const valid = Boolean( image?.canvas && image.skim('image')==='drawn' );
+			const valid  = Boolean( image?.canvas && image.skim('image')==='drawn' );
 
 			// Skip hidden objects.
 			if ( object.skim('visible')===false ) continue;
 
 			// Convert entity coordinates into pixels.
-			const units = this.anchor.units;
-			const bx    = Number(data.x) * units;
-			const by    = Number(data.y) * units;
+			const units  = this.anchor.units;
+			const bx     = Number(data.x) * units;
+			const by     = Number(data.y) * units;
 
-			// Use actual dimensions or default NPC dimensions.
-			const bw    = valid ? image.canvas.width  : 45;
-			const bh    = valid ? image.canvas.height : 48;
+			// Notes use the dedicated 32x32 editor marker.
+			const defaultWidth  = data?.type==='note' ? 32 : 45;
+			const defaultHeight = data?.type==='note' ? 32 : 48;
+			const bw     = valid ? image.canvas.width  : defaultWidth;
+			const bh     = valid ? image.canvas.height : defaultHeight;
 
 			// Require valid bounds.
 			if ( ![bx,by,bw,bh].every(Number.isFinite) )

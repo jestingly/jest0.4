@@ -10,10 +10,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 //-------------------------
 (function( window ) {
 	// Generate an entity hook edit form inside the curator.
-	// * client		- [object] parent reference
-	// * tool		- [JestToolEntities] instance
-	// * object		- [JestCuratorObject] for hook group data
-	const createHookForm	= function( client, tool ) {
+	// * client  - [object] parent reference
+	// * tool    - [JestToolEntities] instance
+	// * object  - [JestCuratorObject] for hook group data
+	const createHookForm = function( client, tool ) {
 		// Block action if app is busy.
 		//if ( client.busy() ) return; // app busy‐gate
 		//--------------------------------
@@ -86,6 +86,78 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 		//--------------------------------
 		// Return the generated panel form.
 		return form; // return form [object]
+	};
+
+	//-------------------------
+	// Create Note Form
+	//-------------------------
+	// Generate the curator form used to edit a creator note.
+	// Notes contain a body and level position, but no image or script.
+	// RETURNS: [JestForm] generated note-editing form.
+	// * client	- [object] parent application.
+	// * tool	- [JestToolEntities] active Entities tool.
+	const createNoteForm = function( client, tool ) {
+		//--------------------------------
+		// Construct Form
+		//--------------------------------
+		// Create the same form container used by hook entities.
+		const form = new JestForm( client );
+		form.build();
+
+		//--------------------------------
+		// Create Coordinate Fields
+		//--------------------------------
+		// Notes can be positioned with quarter-tile precision.
+		const numFields = { x: 'X Position', y: 'Y Position' };
+
+		for ( const key in numFields ) {
+			// Create one numeric coordinate input.
+			const input =
+				new JestInputNumber(
+					client,
+					key,
+					null,
+					0,               // default coordinate
+					numFields[key],  // placeholder
+					null,            // no visible label
+					null,            // no minimum
+					null,            // no maximum
+					0.25             // quarter-tile steps
+					);
+
+			input.build( `input-${key}` );
+			input.panel.addAttribute( 'data-tooltip', numFields[key] );
+			form.addField( key, input );
+		}
+
+		//--------------------------------
+		// Create Body Field
+		//--------------------------------
+		// The body stores the actual creator annotation.
+		const body =
+			new JestInputTextarea( client, 'body', null, null, 'Enter note details...', 6 );
+		body.build( 'input-body' );
+		body.panel.addAttribute( 'data-tooltip', 'Note Body' );
+		form.addField( 'body', body );
+		return form;
+	};
+
+	// Convert a note body into a compact curator label.
+	// RETURNS: [string] first meaningful line or a fallback label.
+	// * body - [string] complete note text.
+	const getNoteLabel = function( body ) {
+		// Retrieve the first nonempty line.
+		const firstLine =
+			String( body ?? '' )
+				.split( /\r?\n/ )
+				.map( line=>line.trim() )
+				.find( line=>line.length>0 ) ?? '';
+
+		// Prevent very long dropdown labels.
+		if ( firstLine.length>42 )
+			return firstLine.slice(0,39)+'...';
+
+		return firstLine || 'Untitled note';
 	};
 
 	//--------------------------------
@@ -197,6 +269,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Register a sticker type in the curator.
 			curator.registerType( 'hook' );
+			curator.registerType( 'note' );
 
 			//--------------------------------
 			// Entity Hit-Test Provider
@@ -208,10 +281,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Require an active level.
 					const s = client.getFileStatus( tool, true );
 					if ( !s ) return;
+					//--------------------------------
+					// Get Current Selected Type
+					//--------------------------------
+					// Access current curator select type.
+					const type    = curator.getSelectedType();
+					//--------------------------------
+					// Get Current Visible Object(s)
+					//--------------------------------
 					// Retrieve visible hook objects.
-					const hooks = curator.getVisibleObjects( 'hook' );
+					const objects = curator.getVisibleObjects( type );
 					// Include only hooks belonging to the active level.
-					for ( const object of hooks ) {
+					for ( const object of objects ) {
 						if ( object.data.file!==s.fileKey ) continue;
 						items.push( object );
 					}
@@ -416,9 +497,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					//--------------------------------
 					// Filter Curator Objects By File
 					//--------------------------------
-					if ( type==='hook' ) {
-						if ( data.file!==s.fileKey )
-							object.jot( 'visible', false );
+					switch ( type ) {
+						case 'note':
+						case 'hook':
+							if ( data.file!==s.fileKey )
+								object.jot( 'visible', false );
+							break;
+						default: break;
 					}
 				});
 
@@ -429,7 +514,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			client.sidebar.addDisableExclusion( subtype ); // prevent forced collapse
 			client.sidebar.addSection( subtype, 'Entities', null );
 			client.sidebar.refit( subtype ); // resize to fit contents
-			const entitiesMenu	= client.sidebar.getSection( subtype );
+			const entitiesMenu = client.sidebar.getSection( subtype );
 
 			//-------------------------
 			// Add Entities Curator
@@ -463,10 +548,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					let modal;
 					switch ( type ) {
 						case 'hook':
-							// Get hook object definer modal.
-							modal	= client.modals.newHook;
-							// Open the modal.
-							modal.open( type );
+							// Open the existing hook creation modal.
+							client.modals.newHook.open( type );
+							break;
+						case 'note':
+							// Open the creator-note modal.
+							client.modals.newNote.open( type );
 							break;
 						default: break;
 					}
@@ -538,22 +625,105 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				scriptArea.style.tabSize	= '4';
 			}
 
+			//--------------------------------
+			// Expanded Note Editor
+			//--------------------------------
+			// Open the selected note's script in a larger modal editor.
+			client.addModal(
+				'editNote',
+				{
+					title : 'Note',
+					text  : 'Edit the note below. Click "Apply" to automatically update the note.',
+					inputs :
+						[
+						{
+							name		: 'body',
+							type		: 'textarea',
+							label		: 'Note',
+							placeholder	: 'Enter note details...'
+						}
+						],
+					buttons : {
+						cancel :
+							{
+								label	: 'Cancel',
+								onClick	: () => client.modals.editNote.close()
+							},
+						confirm		: {
+							label	: 'Apply',
+							onClick	:
+								() => {
+									// Access the modal.
+									const modal		= client.modals.editNote;
+									const object	= modal.payload; // get hook data
+									// Do not edit a readonly or no-longer-existing hook.
+									if ( !object || object.data.readonly===true ) return;
+
+									// Access the hook's curator form.
+									const form	= object.display?.target;
+									if ( !form ) return;
+
+									// Copy the expanded editor's body back into the curator form.
+									form.setValue( 'body', modal.inputs.body.getValue() );
+
+									// Apply the changes automatically to the hook.
+									curator.emit( 'btnApply' );
+									modal.close(); // close the modal
+								}
+						}
+					}
+				});
+
+			// Set a large, but viewport-constrained, editing area.
+			const noteModal  = client.modals.editNote;
+			noteModal.box.el.style.width     = 'min(1000px, 92vw)';
+			noteModal.box.el.style.maxWidth  = '92vw';
+			noteModal.box.el.style.maxHeight = '92vh';
+			// Modify the NPC "code box" editing area.
+			const noteArea = noteModal.inputs.body.panel.el.querySelector( 'textarea' );
+			if ( noteArea ) {
+				noteArea.style.width       = '100%';
+				noteArea.style.boxSizing   = 'border-box';
+				noteArea.style.height      = 'min(65vh, 680px)';
+				noteArea.style.resize      = 'vertical';
+				noteArea.style.fontFamily  = 'monospace';
+				noteArea.style.tabSize     = '4';
+			}
+
+			//-------------------------
+			// Add Entity Edit Button
+			//-------------------------
 			// Add the "Expand Script" button to the curator.
-			curator.toolbar.createButton( { name: 'expand', text: 'Script' } );
+			curator.toolbar.createButton( { name: 'expand', text: 'Edit' } );
 			// Open a modal when user clicks button to expand script editing.
 			curator.toolbar.buttons.expand.register(
-				'click', 'expandHookScript',
+				'click', 'expandEntityEdit',
 				() => {
 					// Get current selected object in the curator.
-					const object	= curator.getSelectedObject();
-					if ( !object || object.data.type!=='hook' ) return;
+					const object = curator.getSelectedObject();
+					if ( !object ) return;
+					// Block readonly items.
 					if ( object.data.readonly===true ) return;
 					// Get the item form.
-					const form		= object.display?.target;
+					const form   = object.display?.target;
 					if ( !form ) return;
-					// Always load the current *unsaved* form value.
-					scriptModal.inputs.script.setValue( form.getValue('script') ?? '' );
-					scriptModal.open( object );
+					//--------------------------------
+					// Filter Curator Objects By File
+					//--------------------------------
+					// Allow recognized types.
+					switch ( object.data.type ) {
+						case 'hook':
+							// Always load the current *unsaved* form value.
+							scriptModal.inputs.script.setValue( form.getValue('script') ?? '' );
+							scriptModal.open( object );
+							break;
+						case 'note':
+							// Always load the current *unsaved* form value.
+							noteModal.inputs.body.setValue( form.getValue('body') ?? '' );
+							noteModal.open( object );
+							break;
+						default: return; // unknown
+					}
 				});
 
 			//-------------------------
@@ -581,12 +751,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Access Selected Object
 					//--------------------------------
 					// Get propert(ies).
-					const object	= s.curator.getSelectedObject();
+					const object   = s.curator.getSelectedObject();
 					if ( !object) return; // no object
-					const display	= object.display;
-					const data		= object.data;
-					const type		= data.type;
-					const readonly	= data?.readonly ? true : false;
+					const display  = object.display;
+					const data     = object.data;
+					const type     = data.type;
+					const readonly = data?.readonly ? true : false;
 
 					//--------------------------------
 					// Disable Readonly Editing
@@ -601,17 +771,17 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					switch ( type ) {
 						case 'hook': {
 							// Access input stack.
-							const form	= display.target;
+							const form   = display.target;
 							//--------------------------------
 							// Capture Edited Values
 							//--------------------------------
 							// Read the current form fields.
-							const path		= form.getValue('path').toString();
-							const script	= form.getValue('script').toString();
+							const path   = form.getValue('path').toString();
+							const script = form.getValue('script').toString();
 
 							// Read the coordinates.
-							const x			= Number( form.getValue('x') );
-							const y			= Number( form.getValue('y') );
+							const x      = Number( form.getValue('x') );
+							const y      = Number( form.getValue('y') );
 
 							// Validate coordinates.
 							if ( !Number.isFinite(x) || !Number.isFinite(y) )
@@ -638,6 +808,54 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 							// Update the curator dropdown label.
 							s.curator.updateOptionLabel( data.id, path || '' );
+
+							//--------------------------------
+							// Finish & Emit Alert + Event
+							//--------------------------------
+							// Mark the level as modified.
+							s.file.jot( 'changed', true );
+
+							// Play sound-effect to signal.
+							client.soundboard.playSound( 'jest_success', 'mp3', 1.1 );
+
+							// Refresh curator.
+							curator.emit( 'changed', null, object );
+							break; }
+						case 'note': {
+							// Access the selected note's editing form.
+							const form = display.target;
+
+							//--------------------------------
+							// Capture Edited Values
+							//--------------------------------
+							// Read the note body and marker coordinates.
+							const body = String( form.getValue('body') ?? '' );
+							const x    = Number( form.getValue('x') );
+							const y    = Number( form.getValue('y') );
+
+							// Reject invalid marker coordinates.
+							if ( !Number.isFinite(x) || !Number.isFinite(y) )
+								return false; // abort
+
+							//--------------------------------
+							// Update Hook Data
+							//--------------------------------
+							// Apply the edited note values.
+							object.updateData( 'body', body );
+							object.updateData( 'x', x );
+							object.updateData( 'y', y );
+
+							// Use the first line as the curator label.
+							const label =
+								body.split(/\r?\n/)
+									.map( line=>line.trim() )
+									.find( line=>line.length ) || 'Untitled note';
+							// Update the curator dropdown label.
+							s.curator.updateOptionLabel( data.id, label || '' );
+
+							//--------------------------------
+							// Finish & Emit Alert + Event
+							//--------------------------------
 							// Mark the level as modified.
 							s.file.jot( 'changed', true );
 
@@ -769,8 +987,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const x = Number( rawX );
 					const y = Number( rawY );
 					if ( !rawX || !rawY || !Number.isFinite(x) || !Number.isFinite(y) ) {
-						alert( 'Enter valid numeric X and Y coordinates.' );
-						return false;
+						alert( 'Enter vaid numeric X and Y coordinates.' );
+						return false; // abort
 					}
 
 					// An asynchronous load can finish after the user changes tabs.
@@ -791,7 +1009,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Create Curator Object
 					//---------------------------------
 					// Create a new hook.
-					const object	= client.addHook( tool, data );
+					const object  = client.addHook( tool, data );
 					if ( !object ) return false;
 
 					//---------------------------------
@@ -810,7 +1028,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						// Refresh the image for display.
 						await client.refreshHookImage( tool, object );
 						// Refresh the curator hooks dropdown list.
-						client.reloadHooks( tool );
+						client.reloadEntities( tool );
 					}
 
 					//---------------------------------
@@ -824,9 +1042,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						object : { ...object.data, image: null }
 						};
 					// Label the action for history panel.
-					s.levelView.governor.enqueue(
-						'edit', { history: `Add hook.` }
-						);
+					s.levelView.governor.enqueue( 'edit', { history: `Add hook.` } );
 					// Log inside governor.
 					const snapshot = s.levelView.governor.log( 'edit', log );
 					s.file.jot( 'changed', true );
@@ -840,6 +1056,117 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					client.soundboard.playSound( 'jest_success', 'mp3', 1.1 );
 					// Force-close modal just in case.
 					modal.close();
+				});
+
+			//---------------------------------
+			// Create New Note Modal
+			//---------------------------------
+			// Notes use a body and position but deliberately have no image path.
+			client.addModal(
+				'newNote',
+				{
+					title : 'Create Note',
+					text  : 'Add a creator note to this position on the level:',
+					inputs :
+						[
+						{
+							name        : 'x',
+							placeholder : 'X',
+							label       : 'X Coord',
+							default     : 0
+						},
+						{
+							name        : 'y',
+							placeholder : 'Y',
+							label       : 'Y Coord',
+							default     : 0
+						},
+						{
+							name        : 'body',
+							type        : 'textarea',
+							label       : 'Note',
+							placeholder : 'Enter note details...'
+						}
+						],
+					buttons : {
+						cancel : {
+							label   : 'Cancel',
+							onClick : () => client.modals.newNote.close()
+							},
+						confirm : {
+							label   : 'Add Note',
+							onClick : () => client.modals.newNote.emit( 'confirm', null )
+							}
+						}
+				});
+
+			// Reset the modal and position the new note at the visible center.
+			client.modals.newNote.register(
+				'preopen', 'reset',
+				() => {
+					const modal = client.modals.newNote;
+					// Clear values left from the previously created note.
+					modal.resetInputs();
+
+					// New notes are more useful at the viewport center than at 0,0.
+					const center = client.getVisibleLevelCenter( tool.anchor.units );
+					modal.inputs.x.setValue( Math.round(center.x*4)/4 );
+					modal.inputs.y.setValue( Math.round(center.y*4)/4 );
+				});
+
+			// Create the note from the modal values.
+			client.modals.newNote.register(
+				'confirm', 'createNote',
+				() => {
+					//--------------------------------
+					// Validate Active Level
+					//--------------------------------
+					const s = client.getFileStatus( tool );
+					if ( !s ) return false;
+
+					const modal = client.modals.newNote;
+
+					// Preserve whitespace inside the note body.
+					const body  = String( modal.inputs.body.getValue() ?? '' );
+					const x     = Number( modal.inputs.x.getValue() );
+					const y     = Number( modal.inputs.y.getValue() );
+
+					// Reject invalid marker coordinates.
+					if ( !Number.isFinite(x) || !Number.isFinite(y) ) {
+						alert( 'Enter valid numeric X and Y coordinates.' );
+						return false;
+					}
+
+					//--------------------------------
+					// Create Note
+					//--------------------------------
+					const object =
+						client.addNote(
+							tool,
+							{
+								body, x, y,
+								readonly : false
+							});
+
+					if ( !object ) return false;
+
+					// Display the note's first line in the curator.
+					curator.updateOptionLabel( object.data.id, getNoteLabel(body) );
+
+					// Refresh and select the new note.
+					client.refreshCurator( tool, false );
+					curator.setType( 'note' );
+					curator.select( object.data.id );
+					tool.select( null, object );
+
+					// Mark the level as modified.
+					s.file.jot( 'changed', true );
+
+					// Notify other note listeners.
+					curator.emit( 'manual:note:added', null, object );
+					client.soundboard.playSound( 'jest_success', 'mp3', 1.1 );
+					modal.close();
+					return true;
 				});
 
 			//---------------------------------
@@ -859,7 +1186,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					//---------------------------------
 					// Reload Dropdown(s)
 					//---------------------------------
-					client.reloadHooks( tool );
+					client.reloadEntities( tool );
 					//---------------------------------
 					// Save / Restore Tab Selection(s)
 					//---------------------------------
@@ -968,7 +1295,32 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 									});
 							}
 							// Update hook dropdowns.
-							client.reloadHooks( tool );
+							client.reloadEntities( tool );
+							break; }
+						case 'note': {
+							// Build the note form without an image preview.
+							const form = createNoteForm( client, tool );
+							object.display.setTarget( form );
+
+							// Move the canvas marker immediately when X or Y changes.
+							for ( const axis of ['x','y'] ) {
+								form.fields[axis].register(
+									'input', 'liveMove',
+									value => {
+										const s = client.getFileStatus( tool, true );
+										// Ignore notes belonging to another level tab.
+										if ( !s || object.data.file!==s.fileKey )
+											return; // abort
+
+										// Ignore invalid coordinate input.
+										if ( !Number.isFinite(value) ) return;
+
+										object.updateData( axis, value );
+										s.file.jot( 'changed', true );
+									});
+							}
+							// Refresh the curator list.
+							client.reloadEntities( tool );
 							break; }
 						default: break;
 					}
@@ -981,8 +1333,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			curator.register(
 				'display', subtype,
 				( object ) => {
-					// Require a valid hook object.
-					if ( !object || object.data.type!=='hook' ) return;
+					// Only recognized types belong to this Entities display handler.
+					if ( !object || !['hook','note'].includes(object.data.type) )
+						return; // unrecognized, abort
 
 					//--------------------------------
 					// Populate Hook Form
@@ -991,11 +1344,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const form	= object.display.target;
 					const data	= object.data;
 
-					// Populate the form fields.
-					form.setValue( 'path', data.path ?? '' );
-					form.setValue( 'script', data.script ?? '' );
+					// Populate coordinates shared by both entity types.
 					form.setValue( 'x', data.x ?? 0 );
 					form.setValue( 'y', data.y ?? 0 );
+
+					// Populate the type-specific content fields.
+					if ( data.type==='hook' ) {
+						form.setValue( 'path', data.path ?? '' );
+						form.setValue( 'script', data.script ?? '' );
+					}
+					else if ( data.type==='note' ) {
+						form.setValue( 'body', data.body ?? '' );
+					}
 
 					//--------------------------------
 					// Handle Readonly State
@@ -1003,10 +1363,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Enable or disable editing.
 					const readonly	= data.readonly===true;
 
-					form.fields.path.setReadonly( readonly );
-					form.fields.script.setReadonly( readonly );
+					// Apply readonly state to the shared coordinate fields.
 					form.fields.x.setReadonly( readonly );
 					form.fields.y.setReadonly( readonly );
+
+					// Apply readonly state to the correct content fields.
+					if ( data.type==='hook' ) {
+						form.fields.path.setReadonly( readonly );
+						form.fields.script.setReadonly( readonly );
+					}
+					else if ( data.type==='note' ) {
+						form.fields.body.setReadonly( readonly );
+					}
 				});
 
 			//-------------------------
@@ -1022,31 +1390,31 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Block action if app is busy.
 					if ( client.busy() ) return; // app busy‐gate
 					// Only if client is running.
-					const mode		= client.skim( 'mode' );
+					const mode     = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
 
 					//--------------------------------
 					// Check If File Open
 					//--------------------------------
 					// Check for open view & tool.
-					const state		= client.getState(); // get program state
-					const view		= state.levelView;
-					const key		= state.levelViewKey;
+					const state    = client.getState(); // get program state
+					const view     = state.levelView;
+					const key      = state.levelViewKey;
 
 					//--------------------------------
 					// Check If Update Possible
 					//--------------------------------x
 					// Attempt to enable button(s).
-					const toolMode	= tool.skim( 'mode' );
-					const enabled	= tool.skim( 'enabled' );
-					const toolbar	= curator.toolbar;
-					const visible	= curator.getVisibleOptions();	// get visible items
-					const selected	= curator.getSelectedObject();	// get selected item
+					const toolMode = tool.skim( 'mode' );
+					const enabled  = tool.skim( 'enabled' );
+					const toolbar  = curator.toolbar;
+					const visible  = curator.getVisibleOptions();  // get visible items
+					const selected = curator.getSelectedObject();  // get selected item
 					// Get curator object item information.
-					const form		= object ? object.display.target : null;
-					const data		= object ? object.data : null;
+					const form     = object ? object.display.target : null;
+					const data     = object ? object.data : null;
 					// Check to toggle various button(s).
-					let toggle		= false; // reusable toggle [bool]
+					let toggle     = false; // reusable toggle [bool]
 					switch ( type ) {
 						// Handle hook items list dropdown selected.
 						case 'hook':
@@ -1069,14 +1437,59 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							if ( selected ) {
 								// Compare editable fields against saved hook data.
 								const compare	= {
-									path	: 'path',
-									script	: 'script',
-									x		: 'x',
-									y		: 'y'
+									path   : 'path',
+									script : 'script',
+									x      : 'x',
+									y      : 'y'
 									};
 
 								// Enable Apply only when an editable hook has changes.
-								const changed	=
+								const changed =
+									form && data && data.readonly!==true
+									&& form.checkFieldInput( data, compare );
+								// Enable the apply button.
+								toolbar.toggle( 'apply', Boolean(changed) );
+							}
+
+							//--------------------------------
+							// Handle File Menu Button(s)
+							//--------------------------------
+							// Allow copy, cut and delete.
+							if ( selected && tool.enabled() ) {
+								client.filemenu.toggle( 'copy', true );		// copy is allowed
+								client.filemenu.toggle( 'cut', true );		// cut is allowed
+								client.filemenu.toggle( 'delete', true );	// delete is allowed
+							}
+							break;
+
+						// Handle note items list dropdown selected.
+						case 'note':
+							//--------------------------------
+							// Enable Note Editor Box
+							//--------------------------------
+							// If an item is selected, allow note box.
+							if ( selected )
+								toolbar.toggle( 'expand', true );
+
+							//--------------------------------
+							// Enable Create
+							//--------------------------------
+							// Always allow creating a new note.
+							toolbar.toggle( 'create', true );
+
+							//--------------------------------
+							// Enable Apply Only If Modified
+							//--------------------------------
+							if ( selected ) {
+								// Compare editable fields against saved note data.
+								const compare	= {
+									body : 'body',
+									x    : 'x',
+									y    : 'y'
+									};
+
+								// Enable Apply only when an editable note has changes.
+								const changed =
 									form && data && data.readonly!==true
 									&& form.checkFieldInput( data, compare );
 								// Enable the apply button.
@@ -1305,6 +1718,220 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					}
 				});
 
+			//--------------------------------
+			// Note Marker Image
+			//--------------------------------
+			// Change this path to whichever creator-note sprite you want.
+			// This is one shared marker; individual notes do not own images.
+			const noteMarker = {
+				path : 'ui/note.png',
+				w    : 32,
+				h    : 32
+				};
+
+			// Resolve the remote note-marker asset.
+			const noteFileInfo =
+				client.getFileInfo( noteMarker.path, null, null, null, 'remote' );
+
+			// Begin loading the shared marker once.
+			let noteImage = noteFileInfo ? client.imager.getFile(noteFileInfo.address) : null;
+
+			if ( noteFileInfo ) {
+				client.imager
+					.loadFile( noteFileInfo.address, 'remote' )
+					.then(
+						image => {
+							if ( image ) noteImage = image;
+						})
+					.catch(
+						error => {
+							console.warn( 'Could not load note marker:', error );
+						});
+			}
+
+			//--------------------------------
+			// Draw Creator Notes
+			//--------------------------------
+			// Notes appear while the Note curator type is selected.
+			// This prevents annotations from permanently cluttering the level.
+			client.register(
+				'draw', 'levelEntitiesCuratorNotes',
+				( e, state, enabled, mode, editor, palette ) => {
+					//--------------------------------
+					// Validate Drawing State
+					//--------------------------------
+					if ( client.busy() ) return;
+					if ( mode!=='running' ) return;
+					if ( curator.typeSelected!=='note' ) return;
+
+					const editorCtx  = editor.el.getContext( '2d' );
+					const items      = curator.getVisibleObjects( 'note' );
+					const selected   = curator.getSelectedObject();
+					const units      = tool.anchor.units;
+					const zoom       = state.levelView.anchor.getZoom();
+
+					const markerW    = noteMarker.w * zoom;
+					const markerH    = noteMarker.h * zoom;
+
+					const imageReady =
+						Boolean(
+							noteImage?.canvas && noteImage.skim('image')==='drawn'
+							);
+
+					//--------------------------------
+					// Render Notes
+					//--------------------------------
+					for ( const item of items ) {
+						const data = item.data;
+						const x    = Number(data.x) * units;
+						const y    = Number(data.y) * units;
+
+						// Ignore malformed note coordinates.
+						if ( !Number.isFinite(x) || !Number.isFinite(y) )
+							continue;
+
+						editorCtx.save();
+						editorCtx.globalAlpha = 1;
+						editorCtx.globalCompositeOperation = 'source-over';
+
+						//--------------------------------
+						// Draw Shared Note Image
+						//--------------------------------
+						if ( imageReady ) {
+							editor.draw(
+								noteImage.canvas,
+								false,  // do not clear
+								false,  // do not resize
+								x,
+								y,
+								0,
+								0,
+								noteMarker.w,
+								noteMarker.h,
+								markerW,
+								markerH
+								);
+						}
+						else {
+							// Keep notes visible when the optional asset is missing.
+							editorCtx.fillStyle   = '#ffd95a';
+							editorCtx.strokeStyle = '#8a6a00';
+							editorCtx.lineWidth   = 1;
+
+							editorCtx.fillRect(
+								x,
+								y,
+								markerW,
+								markerH
+								);
+
+							editorCtx.strokeRect(
+								x+0.5,
+								y+0.5,
+								markerW-1,
+								markerH-1
+								);
+						}
+
+						//--------------------------------
+						// Draw Selection
+						//--------------------------------
+						if ( tool.skim('enabled') && item===selected ) {
+							const offset = (e.tickCount*0.5) % 10;
+
+							editorCtx.lineWidth      = 2;
+							editorCtx.strokeStyle    = 'rgba(255,120,0,0.95)';
+							editorCtx.setLineDash( [6,4] );
+							editorCtx.lineDashOffset = offset;
+
+							editorCtx.strokeRect(
+								x-2,
+								y-2,
+								markerW+4,
+								markerH+4
+								);
+						}
+
+						//--------------------------------
+						// Draw Hover Outline
+						//--------------------------------
+						if ( tool.skim('enabled') && item===tool.hovered ) {
+							const offset = (e.tickCount*0.5) % 8;
+
+							editorCtx.lineWidth      = 1;
+							editorCtx.strokeStyle    = '#000';
+							editorCtx.setLineDash( [4,4] );
+							editorCtx.lineDashOffset = -offset;
+
+							editorCtx.strokeRect(
+								x-3,
+								y-3,
+								markerW+6,
+								markerH+6
+								);
+						}
+
+						//--------------------------------
+						// Draw Note Body Preview
+						//--------------------------------
+						// Reveal a compact preview on hover or selection.
+						if ( item===selected || item===tool.hovered ) {
+							const preview =
+								String( data.body ?? '' )
+									.replace( /\s+/g, ' ' )
+									.trim();
+
+							const line1 = preview.slice(0,42) || 'Untitled note';
+							const line2 =
+								preview.length>42
+									? preview.slice(42,84)
+									: '';
+
+							const boxX = x + markerW + 8;
+							const boxY = y;
+							const boxW = 260;
+							const boxH = line2 ? 46 : 30;
+
+							editorCtx.setLineDash( [] );
+							editorCtx.fillStyle   = 'rgba(30,30,30,0.92)';
+							editorCtx.strokeStyle = 'rgba(255,217,90,0.95)';
+
+							editorCtx.fillRect(
+								boxX,
+								boxY,
+								boxW,
+								boxH
+								);
+
+							editorCtx.strokeRect(
+								boxX+0.5,
+								boxY+0.5,
+								boxW-1,
+								boxH-1
+								);
+
+							editorCtx.fillStyle = '#fff';
+							editorCtx.font      = '12px sans-serif';
+
+							editorCtx.fillText(
+								line1,
+								boxX+8,
+								boxY+18
+								);
+
+							if ( line2 ) {
+								editorCtx.fillText(
+									line2,
+									boxX+8,
+									boxY+35
+									);
+							}
+						}
+
+						editorCtx.restore();
+					}
+				});
+
 			//-----------------------------
 			// Level File Loading Event(s)
 			//-----------------------------
@@ -1315,7 +1942,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			// Add NPCs from loaded levels to the Entities curator.
 			client.register(
 				'loadFileData', 'loadEntities',
-				async ( file, { npc=[] } ) => {
+				async ( file, { npc=[], note=[] } ) => {
+					//--------------------------------
+					// Load Creator NPCs
+					//--------------------------------
+					// Load hook "NPC" items.
 					for ( const item of npc ) {
 						// Add NPC to curator.
 						const object =
@@ -1336,6 +1967,30 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						// Load image if available.
 						if ( item.path && object )
 							await client.setHookImage( tool, object, item.path );
+					}
+
+					//--------------------------------
+					// Load Creator Notes
+					//--------------------------------
+					// Load hook "note" items.
+					for ( const item of note ) {
+						// Restore the note under the current level tab.
+						const object =
+							curator.addObject(
+								'note',
+								{
+									file     : file.skey,
+									body     : item.body ?? '',
+									x        : item.x ?? 0,
+									y        : item.y ?? 0,
+									readonly : false
+								});
+
+						// Show its first meaningful line in the curator.
+						curator.updateOptionLabel(
+							object.data.id,
+							getNoteLabel(object.data.body)
+							);
 					}
 				});
 
@@ -1363,19 +2018,6 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 		// New Method(s) In Animator Application
 		//--------------------------------
 		extend: function( Klass, proto ) {
-			// Define a sticker as an [object] inside the curator.
-			// RETURNS: Sticker curator [object] or [null].
-			// * tool	- [object] JestToolEntities emitting the event.
-			// * data	- [object] Data to use for sticker.
-			/*proto.defineEntitiesSticker = function( tool, data ) {
-				//--------------------------------
-				// Check Program Availability
-				//--------------------------------
-				// Gatekeep with file status check.
-				let s; if ( !(s=this.getFileStatus(tool)) ) return null; // abort
-				return true; // success
-			}*/
-
 			//--------------------------------
 			// File Handling Method(s)
 			//--------------------------------
@@ -1432,6 +2074,41 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				}*/
 			}
 
+			// Add a creator note to the active level.
+			// RETURNS: [JestCuratorObject|null] created note object.
+			proto.addNote = function( tool, data={} ) {
+				//--------------------------------
+				// Validate Active File
+				//--------------------------------
+				// Require an active level and curator.
+				let s; if ( !(s=this.getFileStatus(tool)) ) return null; // abort
+
+				//--------------------------------
+				// Normalize Persistent Data
+				//--------------------------------
+				// Clone the supplied data so defaults do not mutate the caller.
+				const note    = { ...data };
+				// Normalize the persistent note properties.
+				data.file     = s.fileKey;
+				data.body     = String( data.body ?? '' );
+				data.x        = Number( data.x ?? 0 );
+				data.y        = Number( data.y ?? 0 );
+				data.readonly = data.readonly===true;
+
+				// Do not add a note with invalid coordinates.
+				if ( !Number.isFinite(data.x) || !Number.isFinite(data.y) )
+					return null; // abort
+
+				//--------------------------------
+				// Create Curator Object
+				//--------------------------------
+				// Add the note under its own curator type.
+				const object = s.curator.addObject( 'note', data );
+				// Notify other systems that a note was created.
+				this.emit( 'note:added', null, object );
+				return object;
+			}
+
 			// Remove a hook.
 			// RETURNS: [JestCuratorObject|null].
 			// * tool	- [object] JestToolScrapbook emitting the event.
@@ -1445,7 +2122,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				//--------------------------------
 				// Remove item from curator.
 				console.log( `Attempting to remove hook: ${id}` );
-				const object	= s.curator.removeObjectByType( 'hook', id );
+				const object = s.curator.removeObjectByType( 'hook', id );
 				if ( !object ) {
 					console.warn( `client.removeHook(): object missing or not removed!` );
 					return null; // failed
@@ -1487,9 +2164,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Set the image associated with an entity hook.
 			// RETURNS: [boolean] `true` on success else `false`.
-			// * tool		- [JestToolEntities] emitting the event.
-			// * object		- [JestCuratorObject] entity hook.
-			// * path		- [string] Image file path.
+			// * tool   - [JestToolEntities] emitting the event.
+			// * object - [JestCuratorObject] entity hook.
+			// * path   - [string] Image file path.
 			proto.setHookImage = async function( tool, object, path ) {
 				//--------------------------------
 				// Check Program Availability
@@ -1508,7 +2185,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Resolve Image Path
 				//--------------------------------
 				// Normalize the supplied image path.
-				path	= String( path ?? '' ).trim();
+				path = String( path ?? '' ).trim();
 
 				// Allow clearing the entity image.
 				if ( path.length===0 ) {
@@ -1536,8 +2213,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Validate Image File Information
 				//--------------------------------
 				// Parse the path using the existing JEST file resolver.
-				const network	= 'remote';
-				const fileInfo	= this.getFileInfo( path, null, null, null, network );
+				const network  = 'remote';
+				const fileInfo = this.getFileInfo( path, null, null, null, network );
 				// Require a supported image file extension.
 				if ( !fileInfo || !this.imager.filetypes.includes(fileInfo.extension) ) {
 					console.warn( `Unsupported entity image: ${path}` );
@@ -1548,7 +2225,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Load Entity Image
 				//--------------------------------
 				// Check whether image is already registered.
-				let image	= await this.imager.loadFile( fileInfo.address, 'remote' );
+				let image = await this.imager.loadFile( fileInfo.address, 'remote' );
 				if ( object.data.path!==path ) return false;
 				// Require a successfully loaded image.
 				if ( !image ) {
@@ -1572,8 +2249,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Render an entity hook image inside the curator.
 			// RETURNS: [boolean] `true` on success else `false`.
-			// * tool	- [JestToolEntities] emitting the event.
-			// * object	- [JestCuratorObject] entity hook.
+			// * tool   - [JestToolEntities] emitting the event.
+			// * object - [JestCuratorObject] entity hook.
 			proto.renderHookImage = function( tool, object ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool)) ) return false; // abort
@@ -1592,17 +2269,17 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Access Preview Canvas
 				//--------------------------------
 				// Get the hook's preview canvas.
-				const canvas	= object.display.getCanvas( 'preview' );
+				const canvas = object.display.getCanvas( 'preview' );
 				if ( !canvas ) return false; // abort
 
 				//--------------------------------
 				// Render Hook Image
 				//--------------------------------
 				// Draw the complete image without sprite cropping.
-				const sx	= 0;
-				const sy	= 0;
-				const sw	= Number( image.canvas.width );
-				const sh	= Number( image.canvas.height );
+				const sx = 0;
+				const sy = 0;
+				const sw = Number( image.canvas.width );
+				const sh = Number( image.canvas.height );
 				canvas.draw( image.canvas, true, true, 0, 0, sx, sy, sw, sh );
 
 				//--------------------------------
@@ -1617,7 +2294,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Cleanup Image Callback
 				//--------------------------------
 				// Remove completed callback.
-				const ukey	= `displayHook:${object.skey}`;
+				const ukey = `displayHook:${object.skey}`;
 				if ( image.isRegistered('drawn',ukey) )
 					image.unregister( 'drawn', ukey );
 				return true; // success
@@ -1625,8 +2302,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Refresh an entity hook's image preview.
 			// RETURNS: [boolean] `true` on success else `false`.
-			// * tool		- [JestToolEntities] emitting the event.
-			// * object		- [JestCuratorObject] hook being rendered.
+			// * tool   - [JestToolEntities] emitting the event.
+			// * object - [JestCuratorObject] hook being rendered.
 			proto.refreshHookImage = async function( tool, object ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool)) ) return false; // abort
@@ -1645,9 +2322,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Access Hook Image
 				//--------------------------------
 				// Retrieve the image assigned to this hook.
-				const image		= object.data.image;
+				const image  = object.data.image;
 				// Get the curator preview canvas.
-				const canvas	= object.display.getCanvas( 'preview' );
+				const canvas = object.display.getCanvas( 'preview' );
 				if ( !canvas ) return false; // abort
 				// Clear the preview when no image is assigned.
 				if ( !image ) {
@@ -1659,7 +2336,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Register Image Loading Callback
 				//--------------------------------
 				// Generate a unique callback identifier.
-				const ukey	= `displayHook:${object.skey}`;
+				const ukey = `displayHook:${object.skey}`;
 				// Register a callback for when the image is ready.
 				if ( !image.isRegistered('drawn',ukey) ) {
 					image.register(
@@ -1676,7 +2353,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Render Image If Already Loaded
 				//--------------------------------
 				// Check whether image drawing is complete.
-				const status	= image.skim( 'image' );
+				const status = image.skim( 'image' );
 				// Render immediately if already available.
 				if ( status==='drawn' ) {
 					// Remove the unnecessary loading callback.
@@ -1690,8 +2367,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			}
 
 			// Refresh the curator display select, dropdowns, etc.
-			// * tool		- [JestToolScrapbook] emitting the event.
-			// * bookmark	- [bool] Whether to retain/"bookmark" active selection.
+			// * tool     - [JestToolScrapbook] emitting the event.
+			// * bookmark - [bool] Whether to retain/"bookmark" active selection.
 			proto.refreshCurator = function( tool, bookmark=true ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
@@ -1700,8 +2377,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Refresh Curator Display(s)
 				//--------------------------------
 				// Preserve current selected id.
-				const type	= s.curator.typeBox.getValue();
-				const id	= s.curator.selectBox.getValue();
+				const type = s.curator.typeBox.getValue();
+				const id   = s.curator.selectBox.getValue();
 				// Force curator list(s) refresh.
 				s.curator.flushVisibleCache();	// flush cache
 				s.curator.refreshOptions();		// refresh
@@ -1714,8 +2391,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			}
 
 			// Update hook dropdown options.
-			// * tool	- [JestToolScrapbook] emitting the event.
-			proto.reloadHooks = function( tool ) {
+			// * tool - [JestToolScrapbook] emitting the event.
+			proto.reloadEntities = function( tool ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
 

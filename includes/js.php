@@ -63,6 +63,7 @@
 <script src="js/apps/jest/clients/plugins/jest/parsers/level/npc.plugin.js"></script>
 <script src="js/apps/jest/clients/plugins/jest/parsers/level/link.plugin.js"></script>
 <script src="js/apps/jest/clients/plugins/jest/parsers/level/sign.plugin.js"></script>
+<script src="js/apps/jest/clients/plugins/jest/parsers/level/note.plugin.js"></script>
 <script src="js/apps/jest/components/util/JestParser.js"></script>
 <script src="js/apps/jest/components/file/JestFileReader.js"></script>
 <script src="js/apps/jest/components/file/JestTransmitter.js"></script>

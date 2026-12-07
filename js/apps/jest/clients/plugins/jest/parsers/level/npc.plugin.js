@@ -11,11 +11,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 // JSON parser plugin.
 (function( window ) {
 	// Define the plugin [object]
-	var type	= 'keyword';
-	var subtype	= 'NPC';
+	var type    = 'keyword';
+	var subtype = 'NPC';
 
 	// Plugin definition
-	var plugin	= {
+	var plugin  = {
 		// Initialize the plugin.
 		init: function( parser ) {
 			// Get the client from parser.
@@ -30,8 +30,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 				'presave', 'levelEntitiesCuratorNPCItems',
 				( file ) => {
 					// Get the Entities curator.
-					const curator =
-						client.toolbox.tools.entities.curators.primary;
+					const curator = client.toolbox.tools.entities.curators.primary;
 					// Get NPC objects belonging to active level.
 					const npcObjs = curator.getVisibleObjects( 'hook' );
 					// Queue NPCs for serialization.
@@ -68,10 +67,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					const key = subtype.toLowerCase(); // "npc"
 					if ( !result[key] ) result[key] = [];
 					result[key].push({
-						path	: path,
-						x		: x,
-						y		: y,
-						script	: codeLines.join('\n')
+						path   : path,
+						x      : x,
+						y      : y,
+						script : codeLines.join('\n')
 						});
 
 					return i;
@@ -106,7 +105,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 						// Serialize NPC Script
 						//--------------------------------
 						// Get script contents.
-						const code	= npc.script ?? '';
+						const code = npc.script ?? '';
 						// Write each script line.
 						if ( code )
 							lines.push( ...code.split(/\r?\n/) );

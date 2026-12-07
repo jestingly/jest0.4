@@ -1,4 +1,4 @@
-# jest0.45
+# jest0.46
 
 ```text
 //-------------------------------------------------------
@@ -20,6 +20,15 @@ Edit the following files to configure your application:
 • css/vars_local.css
 • js/apps/jest/components/JestConfiguration_loc.js
 • js/apps/jest/components/JestConfiguration_rem.js
+
+//-------------------------------------------------------
+       DEVELOPER NOTES • CHANGES from v0.45 to v0.46
+//-------------------------------------------------------
+
+• You can now add "notes" to files for things like editor notes, logs, lore, explanations,
+a to-do list, embedded background information, backstory, etc.
+  - inside the entities tool a new dropdown item titled "Note" exists
+  - add, drag, drop & edit sticky note logs into level files
 
 //-------------------------------------------------------
        DEVELOPER NOTES • CHANGES from v0.44 to v0.45

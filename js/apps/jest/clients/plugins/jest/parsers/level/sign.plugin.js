@@ -70,8 +70,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					if ( i<lines.length && lines[i].trim()===`${subtype}END` ) i++; // skip SIGNEND
 
 					// Generate sign data & push into "signs" stack.
-					const sign	=
-						{
+					const sign	= {
 						x, y, w, h, name,
 						dialog: dialogLines.join('\n')
 						};
@@ -98,7 +97,6 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					for ( const item of signs ) {
 						// Retrieve the sign data.
 						const sign = item.data ?? item;
-
 						// Normalize coordinate and dimension values.
 						const x    = Number( sign.x );
 						const y    = Number( sign.y );

@@ -9773,11 +9773,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 // JSON parser plugin.
 (function( window ) {
 	// Define the plugin [object]
-	var type	= 'keyword';
-	var subtype	= 'NPC';
+	var type    = 'keyword';
+	var subtype = 'NPC';
 
 	// Plugin definition
-	var plugin	= {
+	var plugin  = {
 		// Initialize the plugin.
 		init: function( parser ) {
 			// Get the client from parser.
@@ -9792,8 +9792,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 				'presave', 'levelEntitiesCuratorNPCItems',
 				( file ) => {
 					// Get the Entities curator.
-					const curator =
-						client.toolbox.tools.entities.curators.primary;
+					const curator = client.toolbox.tools.entities.curators.primary;
 					// Get NPC objects belonging to active level.
 					const npcObjs = curator.getVisibleObjects( 'hook' );
 					// Queue NPCs for serialization.
@@ -9830,10 +9829,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					const key = subtype.toLowerCase(); // "npc"
 					if ( !result[key] ) result[key] = [];
 					result[key].push({
-						path	: path,
-						x		: x,
-						y		: y,
-						script	: codeLines.join('\n')
+						path   : path,
+						x      : x,
+						y      : y,
+						script : codeLines.join('\n')
 						});
 
 					return i;
@@ -9868,7 +9867,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 						// Serialize NPC Script
 						//--------------------------------
 						// Get script contents.
-						const code	= npc.script ?? '';
+						const code = npc.script ?? '';
 						// Write each script line.
 						if ( code )
 							lines.push( ...code.split(/\r?\n/) );
@@ -10082,8 +10081,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					if ( i<lines.length && lines[i].trim()===`${subtype}END` ) i++; // skip SIGNEND
 
 					// Generate sign data & push into "signs" stack.
-					const sign	=
-						{
+					const sign	= {
 						x, y, w, h, name,
 						dialog: dialogLines.join('\n')
 						};
@@ -10110,7 +10108,6 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					for ( const item of signs ) {
 						// Retrieve the sign data.
 						const sign = item.data ?? item;
-
 						// Normalize coordinate and dimension values.
 						const x    = Number( sign.x );
 						const y    = Number( sign.y );
@@ -10142,6 +10139,128 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 	if ( typeof window.JestParserLevel?.use==='function' )
 		window.JestParserLevel.use( type, plugin );
 	else console.error( 'sign.plugin.js load error: JestParserLevel.use() not found' );
+})( window );
+
+/* --- BEGIN js/apps/jest/clients/plugins/jest/parsers/level/note.plugin.js --- */
+//-------------------------------------------------------
+// JEST ® All Rights Reserved
+// Antago (God of Gravity), author of Graal2001 & Destiny
+// Copyright ® 1999-2026
+//-------------------------------------------------------
+console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level/note.plugin.js loaded' );
+
+//-----------------------------
+// Note Block Plugin
+//-----------------------------
+// JSON parser plugin.
+(function( window ) {
+	// Define the plugin [object]
+	var type    = 'keyword';
+	var subtype = 'NOTE';
+
+	// Plugin definition
+	var plugin  = {
+		// Initialize the plugin.
+		init: function( parser ) {
+			// Get the client from parser.
+			const client = parser.client;
+			if ( !client.is('tiler') ) return; // for tiler app
+
+			//--------------------------------
+			// Register Note Save Event
+			//--------------------------------
+			// Queue all entity notes for level serialization.
+			client.cabinet.register(
+				'presave', 'levelEntitiesCuratorNoteItems',
+				( file ) => {
+					// Get the Entities curator.
+					const curator  = client.toolbox.tools.entities.curators.primary;
+					// Get note objects belonging to active level.
+					const noteObjs = curator.getVisibleObjects( 'note' );
+					// Queue notes for serialization.
+					file.enqueue( 'note', noteObjs );
+				});
+		},
+
+		// Extend the client class.
+		extend: function( Klass, proto ) {
+			//-------------------------
+			// Note Parsing (Decoding)
+			//-------------------------
+			Klass.registerKeywordParser(
+				subtype,
+				function( ctx, lines, i, result ) {
+					const tokens = lines[i].trim().split( /\s+/ );
+					if ( tokens.length<3 ) {
+						console.warn( `${subtype} parse error: Invalid note header: ${lines[i]}` );
+						return i + 1;
+					}
+
+					// Parse coordinates explicitly as numbers.
+					const x = Number( tokens[1] );
+					const y = Number( tokens[2] );
+					i++;
+
+					const codeLines = [];
+					while ( i<lines.length && lines[i].trim()!==`${subtype}END` )
+						codeLines.push( lines[i++] );
+					if ( i<lines.length && lines[i].trim()===`${subtype}END` ) i++;
+
+					const key = subtype.toLowerCase(); // "note"
+					if ( !result[key] ) result[key] = [];
+					result[key].push({
+						x    : x,
+						y    : y,
+						body : codeLines.join('\n')
+						});
+
+					return i;
+				});
+
+			//-------------------------
+			// Encode Note Block
+			//-------------------------
+			Klass.registerKeywordEncoder(
+				subtype,
+				function( ctx, notes=[] ) {
+					const lines	= [];
+
+					//--------------------------------
+					// Serialize Note Objects
+					//--------------------------------
+					// Iterate each note and encode it.
+					for ( const item of notes ) {
+						// Access curator object data.
+						const note = item.data ?? item;
+						// Normalize the note coordinates into numeric values.
+						const x    = Number( note.x );
+						const y    = Number( note.y );
+
+						// Serialize the note header using fixed token positions.
+						lines.push( `NOTE ${x} ${y}` );
+
+						//--------------------------------
+						// Serialize Note Script
+						//--------------------------------
+						// Get body contents.
+						const code = note.body ?? '';
+						// Write each body line.
+						if ( code )
+							lines.push( ...code.split(/\r?\n/) );
+						// Close note block.
+						lines.push( 'NOTEEND' );
+					}
+
+					return lines;
+				}
+			);
+		}
+	};
+
+	// Register plugin with JestParserLevel
+	if ( typeof window.JestParserLevel?.use==='function' )
+		window.JestParserLevel.use( type, plugin );
+	else console.error( 'note.plugin.js load error: JestParserLevel.use() not found' );
 })( window );
 
 /* --- BEGIN js/apps/jest/components/util/JestParser.js --- */
@@ -11603,7 +11722,7 @@ class JestMenu extends JestElement {
 			return null; // fail
 		}
 		// Create a new button for the action
-		const button	= new JestButton( this.client );
+		const button = new JestButton( this.client );
 		button.build( action.name, null, action.text );
 		this.addButton( action, button ); // add button to panel
 		return button; // success
@@ -13091,15 +13210,15 @@ console.log( 'jestAlert: js/apps/jest/components/ui/JestToolbar.js loaded' );
 // Mode selection toolbar using Panel base
 class JestToolbar extends JestMenu {
 	// Object properties
-	//modes			= null;				// [array] of possible modes.
+	//modes  = null;      // [array] of possible modes.
 
 	//---------------------------------
 	// Constructor
 	//---------------------------------
 	// Construct the [object].
 	// RETURNS: [void].
-	// * client		- client [object] that this piece belongs to.
-	// * modes		- [array] of possible default modes.
+	// * client  - client [object] that this piece belongs to.
+	// * modes   - [array] of possible default modes.
 	constructor( client/*, modes*/ ) {
 		super( client ); // call parent constructor
 		// Set default modes.
@@ -13111,8 +13230,8 @@ class JestToolbar extends JestMenu {
 	//---------------------------------
 	// Build the element [object].
 	// RETURNS: [void].
-	// * name		- unique [string] value of component name in the system.
-	// * classes	- [array] of classes to add to panel element.
+	// * name     - unique [string] value of component name in the system.
+	// * classes  - [array] of classes to add to panel element.
 	build( name='toolbar', classes=[] ) {
 		// Construct the parent panel.
 		if ( classes===null ) classes = [];
@@ -13124,7 +13243,7 @@ class JestToolbar extends JestMenu {
 	//---------------------------------
 	// Generate menu tool button.
 	// RETURNS: [object] JestButton or [null] on fail.
-	// * action		- [object] Value of action to create a button for.
+	// * action  - [object] Value of action to create a button for.
 	createButton( action ) {
 		//-----------------------------
 		// Sanity Check
@@ -13139,10 +13258,10 @@ class JestToolbar extends JestMenu {
 		// Create, Build & Add Button
 		//-----------------------------
 		// Create a new button for the action
-		const button	= new JestButtonToolbar( this.client );
+		const button = new JestButtonToolbar( this.client );
 		button.build( action.name, null, action.text ); // build element
 		this.addButton( action, button ); // add button to panel
-		
+
 		// Return success.
 		return button; // success
 	}
@@ -13152,9 +13271,9 @@ class JestToolbar extends JestMenu {
 	//---------------------------------
 	// Callback when a button was clicked.
 	// RETURNS: [void].
-	// * e			- [object] MouseEvent event listener data.
-	// * action		- [string] Value of action of button.
-	// * button		- [object] JestButton serving as a clickable button.
+	// * e       - [object] MouseEvent event listener data.
+	// * action  - [string] Value of action of button.
+	// * button  - [object] JestButton serving as a clickable button.
 	btnClick( e, action, button ) {
 		// Call parent method.
 		super.btnClick( e, action, button );
@@ -19410,7 +19529,17 @@ class JestCurator extends JestElement {
 	// RETURNS: [void]
 	exportObjects() {
 		// Extract all object data [array].
-		const data	= Object.values(this.objects).map( o=>o.data );
+		console.log( this.objects );
+		const data	=
+			Object.values(this.objects).map(
+				object => {
+					// Remove the cyclic runtime-only option object from the export.
+					const {
+						_option,
+						...exportedData
+						} = object.data;
+					return exportedData;
+				});
 		// Convert to downloadable blob.
 		console.log( data );
 		const blob	=
@@ -24116,16 +24245,16 @@ console.log( 'jestAlert: js/apps/jest/components/editing/type/subtype/JestFileLe
 // A system file class for loading and viewing loaded level file data.
 class JestFileLevel extends JestFileImage {
 	// Object properties
-	//modes			= null;				// [array] of possible modes.
+	//modes   = null;        // [array] of possible modes.
 
 	//---------------------------------
 	// Constructor
 	//---------------------------------
 	// Construct the [object].
 	// RETURNS: [void].
-	// * client		- client [object] that this piece belongs to.
-	// * origin		- [string] Value of file data origin ("local", "remote", etc.).
-	// * stem		- [string] Value of stem (e.g. 'level1').
+	// * client  - client [object] that this piece belongs to.
+	// * origin  - [string] Value of file data origin ("local", "remote", etc.).
+	// * stem    - [string] Value of stem (e.g. 'level1').
 	constructor( client, origin, stem ) {
 		super( client, origin, stem, 'nw' ); // call parent constructor
 	}
@@ -24139,8 +24268,8 @@ class JestFileLevel extends JestFileImage {
 		// Call parent constructor.
 		super.destroy(); // parent destroy()
 		// Delete [object] references.
-		this.data		= null;
-		this.context	= null;
+		this.data    = null;
+		this.context = null;
 	}
 
 	//--------------------------------
@@ -24148,7 +24277,7 @@ class JestFileLevel extends JestFileImage {
 	//--------------------------------
 	// Build the element [object].
 	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * context	- pre-loaded & rendered JestLevel [object].
+	// * context - pre-loaded & rendered JestLevel [object].
 	setContext( context ) {
 		// Validate argument(s).
 		if ( !(context instanceof JestLevel) ) {
@@ -24157,7 +24286,7 @@ class JestFileLevel extends JestFileImage {
 		}
 		// Set context reference.
 		console.log( `Setting JestLevel [object] as "context".` );
-		this.context	= context ?? null;
+		this.context = context ?? null;
 		return true; // success
 	}
 
@@ -24166,7 +24295,7 @@ class JestFileLevel extends JestFileImage {
 	//--------------------------------
 	// Open a level file.
 	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * fileInfo	- [object] { path, handle, file, data } or [null] for new.
+	// * fileInfo - [object] { path, handle, file, data } or [null] for new.
 	async openFile( fileInfo ) {
 		//--------------------------------
 		// Create New Level [object]
@@ -24204,8 +24333,8 @@ class JestFileLevel extends JestFileImage {
 	// 	- if user canceled → return false (skip fallback!)
 	// 	- if error → fallback (if allowed)
 	// RETURNS: [Promise<boolean>] true on success.
-	// * method		- [string] Value: "new", "overwrite", "cloud", "download"
-	// * fallback	- [bool] Allow fallback forced download (default: true)
+	// * method    - [string] Value: "new", "overwrite", "cloud", "download"
+	// * fallback  - [bool] Allow fallback forced download (default: true)
 	async saveToDisk( method="overwrite", fallback=true ) {
 		//--------------------------------
 		// Collect Layer Data
@@ -24227,11 +24356,11 @@ class JestFileLevel extends JestFileImage {
 		// Generate list of all dynamic keyword data.
 		const keywordData = {};
 		for ( const keyword of JestParserLevel.keywords ) {
-			const key	= keyword.toLowerCase();
+			const key  = keyword.toLowerCase();
 			// BOARD and LAYER are handled by the layer collection.
 			if ( key==='board' || key==='layer' ) continue;
 			// Check for keyword stack in the queue.
-			const data	= this.dequeue( key );
+			const data = this.dequeue( key );
 			if ( data!==null ) {
 				keywordData[key] = data; // add to stack for encoding
 				console.log( `✔ Saving region: ${key} (${data.length} objects)` );
@@ -24242,9 +24371,9 @@ class JestFileLevel extends JestFileImage {
 		// Encode Level
 		//--------------------------------
 		// Build data to save using parsd queued data.
-		this.data		=
+		this.data =
 			this.client.parsers.level.encode({
-				layers  : layers,
+				layers: layers,
 				...keywordData
 				});
 		// Get tilemap from level & convert to string.
@@ -27168,7 +27297,7 @@ class JestTile extends JestGamepiece {
 			throw new RangeError( `Unsupported tile rotation: ${degrees}` );
 
 		// One quarter turn occupies eight of the 32 angle steps.
-		const steps = degrees / (360 / JestTile.angles);
+		const steps     = degrees / (360 / JestTile.angles);
 
 		// Keep the reflection bit and wrap only the rotation portion.
 		const reflected = this.o >= JestTile.angles;
@@ -27197,6 +27326,52 @@ class JestTile extends JestGamepiece {
 		const next   = ((angle+steps) % JestTile.angles + JestTile.angles) % JestTile.angles;
 
 		return (reflected ? JestTile.angles : 0) + next;
+	}
+
+	//---------------------------------
+	// Invert Tile Orientation
+	//---------------------------------
+	// Mirror a stored orientation across the requested screen axis.
+	// Rotation is applied before reflection by the tile renderer.
+	// RETURNS: [int] Orientation index from 0 through 63.
+	// * orientation - [int] Existing orientation.
+	// * axis        - [string] 'horizontal' or 'vertical'.
+	static invertOrientation( orientation=0, axis='horizontal' ) {
+		// Validate the existing orientation and mirror direction.
+		const value = Number( orientation );
+		if ( !Number.isInteger(value) || value<0 || value>=JestTile.angles*2 )
+			throw new RangeError( `Invalid tile orientation: ${orientation}` );
+
+		if ( !['horizontal','vertical'].includes(axis) )
+			throw new RangeError( `Invalid tile inversion axis: ${axis}` );
+
+		// Split the rotation from the reflection bit.
+		const angle     = value % JestTile.angles;
+		const reflected = value >= JestTile.angles;
+
+		// A screen-space horizontal mirror negates the angle.
+		// A vertical mirror negates it and adds a half turn.
+		const halfTurn = JestTile.angles/2;
+		const invertedAngle =
+			axis==='horizontal'
+				? -angle
+				: halfTurn-angle;
+
+		// Wrap the angle and toggle reflection.
+		const next =
+			((invertedAngle % JestTile.angles) + JestTile.angles)
+				% JestTile.angles;
+
+		return (reflected ? 0 : JestTile.angles) + next;
+	}
+
+	// Mirror this particular JestTile instance.
+	// RETURNS: [JestTile] This tile.
+	invert( axis='horizontal' ) {
+		// Update orientation through its existing validation method.
+		return this.setOrientation(
+			JestTile.invertOrientation( this.o, axis )
+		);
 	}
 }
 
@@ -27637,8 +27812,7 @@ class JestTileset extends JestSavable {
 	// * y - y coordinate of tile in the level grid.
 	cloneTile( x, y ) {
 		// Clone tile if need-be.
-		return new JestTile( this.client,
-			{ ts: this.id, tx: x, ty: y, o: tile.o ?? 0 } );
+		return new JestTile( this.client, { ts: this.id, tx: x, ty: y } );
 	}
 
 	//--------------------------------
@@ -43225,9 +43399,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 // Status bar plugin.
 (function( window ) {
 	// Define the plugin [object]
-	var type	= 'ui';
-	var subtype	= 'statusbar';
-	var plugin	= {
+	var type    = 'ui';
+	var subtype = 'statusbar';
+	var plugin  = {
 		//--------------------------------
 		// Plugin Setup Function
 		//--------------------------------
@@ -43236,8 +43410,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 			// Create Status Bar [object]
 			//---------------------------------
 			// Create the statusbar.
-			const statusbar		= new JestStatusbar( client );
-			client.statusbar	= statusbar; // set toolbar
+			const statusbar  = new JestStatusbar( client );
+			client.statusbar = statusbar; // set toolbar
 			statusbar.build(); // build statusbar
 
 			// Add statusbar to client interface.
@@ -43250,7 +43424,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 			client.register(
 				'postbuild', 'statusbarUpdate',
 				() => {
-					let message = 'Welcome to <b>Tileshop</b>';
+					let message = 'Welcome to <b>Tiler</b>';
 					message += ' by <strong>JEST®</strong>';
 					message += ' • Copyright© 2026';
 					message += ' • All Rights Reserved.';
@@ -43262,26 +43436,26 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 			//-------------------------
 			// Add menu title.
 			statusbar.panel.createPanel({
-				name       : 'copyright',
-				tag        : 'div',
-				classes    : [ 'jest-copyright' ],
-				text       : 'Copyright <b>©</b> 2026 <strong>JEST® v0.44</strong>. All rights reserved.'
+				name    : 'copyright',
+				tag     : 'div',
+				classes : [ 'jest-copyright' ],
+				text    : 'Copyright <b>©</b> 2026 <strong>JEST® v0.46</strong>. All rights reserved.'
 				});
 
 			//---------------------------------
 			// Create Loading Bar [object]
 			//---------------------------------
 			// Add a loading bar to the status bar.
-			const loadbar		= new JestLoadbar( client );
-			client.loadbar		= loadbar; // keep ref
-			loadbar.build( 'jest-loadbar', ['jest-ani-stripes'] ); // build loadbar
-			statusbar.panel.addPanel( 'loadbar', loadbar.panel ); // add to statusbar DOM
+			const loadbar  = new JestLoadbar( client );
+			client.loadbar = loadbar; // keep ref
+			loadbar.build( 'jest-loadbar', ['jest-ani-stripes'] );  // build loadbar
+			statusbar.panel.addPanel( 'loadbar', loadbar.panel );   // add to statusbar DOM
 
 			//---------------------------------
 			// Create Level "mousemove" Info Tracking
 			//---------------------------------
 			// Get level editor canvas.
-			const canvas = this.gameboard.display.getCanvas( 'workspace' );
+			const canvas   = this.gameboard.display.getCanvas( 'workspace' );
 			// Register mouse location event(s).
 			canvas.register(
 				['mousemove','mousedown','mouseup'], 'trackTileXY',
@@ -43305,7 +43479,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 					// Acesss active tab level.
 					const level = view.file.context;
 					const layer = level.getActiveLayer(); // get layer
-					if ( !layer ) return false;               // can't find layer
+					if ( !layer ) return false; // can't find layer
 
 					//--------------------------------
 					// Access Tile Data @ Coordinate
@@ -43341,8 +43515,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 		//--------------------------------
 		extend: function( Klass, proto ) {
 			// Status bar(s)
-			statusbar		= null;		// [JestStatusbar] for displaying program status(es).
-			loadbar			= null;		// [JestLoadbar] used to display loading status(es).
+			statusbar = null;  // [JestStatusbar] for displaying program status(es).
+			loadbar   = null;  // [JestLoadbar] used to display loading status(es).
 		}
 	};
 	// register with JestCreator
@@ -49006,11 +49180,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 
 			// Register the select event to refit the menu to match contents.
 			curator.register(
-				'displayed', 'curator', ()=>client.sidebar.refit('marquee') );
+				'displayed', 'curator', ()=>client.sidebar.refit(subtype) );
 			//client.sidebar.panel.addPanel( 'objSelect', curator.panel );
 
 			// Add the curator panel to the sidebar.
-			client.sidebar.addSection( 'marquee', 'Marquee', curator );
+			client.sidebar.addSection( subtype, 'Marquee', curator );
 
 			//---------------------------------
 			// Settings Change Listener(s)
@@ -49147,7 +49321,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					if ( name===subtype ) {
 						client.toolbox.setTool( tool ); // enable new tool
 						// Enable side panel options.
-						client.sidebar.enableSection( 'marquee' );
+						client.sidebar.enableSection( subtype );
 						// Activate the menu button
 						client.toolbar.buttons[name].activate();	// toggle button on
 					}
@@ -49198,6 +49372,90 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 							tool.reset( false ); // safe deselect
 					}
 				});
+
+			//-------------------------
+			// Quick-Transform Button(s)
+			//-------------------------
+			/*// Create a dedicated toolbar for managing general marquee action(s).
+			const toolbar         = new JestToolbar( client );
+			// Build the toolbar using its standard JEST classes.
+			toolbar.build( 'marquee-toolbar', 'selector-button-look' );*/
+
+			//-----------------------------
+			// Marquee Transform Icons
+			//-----------------------------
+			// Keep the original SVG paths in one place. The clockwise rotation uses the
+			// counterclockwise path with a horizontal mirror across the 1200-unit viewBox.
+			const rotateIconPath = 'm423.71 242.86 24.094 42.328c12.75 22.359 10.5 50.25-5.6719 70.266-16.078 19.969-42.844 28.078-67.359 20.344l-132-41.531c-30.656-9.6562-48.938-40.922-42.422-72.328l29.016-139.08c5.2969-25.453 25.734-44.953 51.422-49.031 25.688-3.9844 51.141 8.25 64.031 30.797l16.828 29.531c71.531-36.703 152.58-57.422 238.4-57.469 288.79 0.046875 523.26 234.56 523.26 523.31 0 232.78-152.34 430.31-362.72 498.14l-59.484 19.172-38.344-118.92 59.438-19.219c160.13-51.656 276.14-201.94 276.1-379.13 0-219.84-178.4-398.34-398.26-398.34-63.328 0-123.24 14.859-176.34 41.156zm131.63 753-13.828 124.22c-74.531-8.3906-144.61-32.391-206.58-68.906l63.469-107.72c47.109 27.703 100.31 46.078 156.94 52.406zm-243.84-121.4-90.516 86.156c-49.969-52.5-89.25-115.41-114.09-185.29l117.75-41.859c18.938 53.156 48.797 101.06 86.859 141zm-108.98-249.61-124.74 7.7344c-0.375-6-0.65625-12.094-0.84375-18.188-1.9219-69.328 9.7969-135.84 32.625-197.06l117.14 43.734c-17.391 46.547-26.25 97.172-24.797 149.9 0.09375 4.6406 0.28125 9.2812 0.60937 13.875z';
+
+			// Flip Horizontal: the icon is reflected across its vertical dotted axis.
+			const flipHIconPath = 'm712.5 315.79s-2.1094-39 38.719-46.688 53.016 29.484 53.016 29.484l237 609.37s10.312 24.844-7.0312 46.734c-17.438 21.938-43.922 17.484-43.922 17.484l-237.05-33.844s-16.969-1.875-29.156-15.891c-12.141-14.016-11.578-31.125-11.578-31.125zm-225 0.1875v575.48s0.5625 17.109-11.625 31.125c-12.188 14.062-29.156 15.938-29.156 15.938l-237 33.844s-26.484 4.4531-43.922-17.484c-17.391-21.938-7.0781-46.781-7.0781-46.781l237-609.37s12.188-37.078 53.016-29.438 38.766 46.688 38.766 46.688zm149.95 693.37v115.64h-74.953v-115.64zm-74.953-933.94 74.953-0.42187v115.64h-74.953zm74.953 846.47h-74.953v-156.24h74.953zm0-243.74h-74.953v-156.28h74.953zm0-243.79h-74.953v-156.24h74.953z';
+
+			// Flip Vertical: the icon is reflected across its horizontal dotted axis.
+			const flipVIconPath = 'm884.21 712.5s39-2.1094 46.688 38.719-29.484 53.016-29.484 53.016l-609.37 237s-24.844 10.312-46.734-7.0312c-21.938-17.438-17.484-43.922-17.484-43.922l33.844-237.05s1.875-16.969 15.891-29.156c14.062-12.141 31.125-11.578 31.125-11.578zm-0.1875-225h-575.48s-17.109 0.5625-31.125-11.625c-14.062-12.188-15.938-29.156-15.938-29.156l-33.844-237s-4.4531-26.484 17.484-43.922c21.938-17.391 46.781-7.0781 46.781-7.0781l609.37 237s37.078 12.188 29.438 53.016-46.688 38.766-46.688 38.766zm-693.37 149.95h-115.64v-74.953h115.64zm933.94-74.953 0.42187 74.953h-115.64v-74.953zm-846.47 74.953v-74.953h156.24v74.953zm243.74 0v-74.953h156.28v74.953zm243.79 0v-74.953h156.24v74.953z';
+
+			//-----------------------------
+			// Create Marquee Transform Button
+			//-----------------------------
+			// Build the same SVG button structure for every transform. The optional path
+			// transform mirrors the rotate icon without maintaining a second path string.
+			const createMarqueeTransformButton = ( name, tooltip, path, pathTransform=null ) => {
+				const button = client.actionbar.createButton( { name: name, text: null } );
+				button.clicker.addAttribute( 'data-tooltip', tooltip );
+				button.clicker.addElements([
+					{
+						name       : 'icon',
+						tag        : 'svg',
+						attributes :
+							{
+								xmlns         : 'http://www.w3.org/2000/svg',
+								viewBox       : '0 0 1200 1200',
+								width         : '24',
+								height        : '24',
+								'aria-hidden' : 'true'
+							},
+						classes  : [ 'ico-marquee-transform', 'ico-' + name ],
+						elements :
+							[
+								{
+									name       : 'path',
+									tag        : 'path',
+									attributes :
+										{
+											d           : path,
+											fill        : 'currentColor',
+											'fill-rule' : 'evenodd',
+											...( pathTransform ? { transform: pathTransform } : {} )
+										}
+								}
+							]
+					}
+				]);
+
+				return button;
+			};
+
+			//-----------------------------
+			// Marquee Transform Buttons
+			//-----------------------------
+			const rotateCWButton  = createMarqueeTransformButton( 'rotateCW',  'Rotate Clockwise',        rotateIconPath, 'translate(1200 0) scale(-1 1)' );
+			const rotateCCWButton = createMarqueeTransformButton( 'rotateCCW', 'Rotate Counterclockwise', rotateIconPath );
+			const flipHButton     = createMarqueeTransformButton( 'flipH',     'Flip Horizontal',         flipHIconPath );
+			const flipVButton     = createMarqueeTransformButton( 'flipV',     'Flip Vertical',           flipVIconPath );
+
+			//-----------------------------
+			// Marquee Transform Clicks
+			//-----------------------------
+			// Each button calls the existing marquee transform method.
+			rotateCWButton.register( 'click', 'transform-selection', () => client.rotateLevelMarquee( 90 ) );
+			rotateCCWButton.register( 'click', 'transform-selection', () => client.rotateLevelMarquee( -90 ) );
+			flipHButton.register( 'click', 'transform-selection', () => client.invertLevelMarquee( 'horizontal' ) );
+			flipVButton.register( 'click', 'transform-selection', () => client.invertLevelMarquee( 'vertical' ) );
+
+			/*// Add the curator panel to the sidebar.
+			const menu = client.sidebar.getSection( subtype );
+			menu.addItem( 'nav', toolbar );
+			client.sidebar.refit( subtype ); // resize to fit contents*/
 
 			//--------------------------------
 			// Marquee Rotation Keyboard Shortcuts
@@ -49478,6 +49736,22 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						client.filemenu.toggle( 'copy', true );   // copy is allowed
 						client.filemenu.toggle( 'cut', true );    // cut is allowed
 						client.filemenu.toggle( 'delete', true ); // delete is allowed
+					}
+
+					//--------------------------------
+					// Check If Update Possible
+					//--------------------------------
+					// Attempt to enable button(s).
+					const actionbar = client.actionbar;
+					if ( tool.skim('enabled')===true ) {
+						if ( toolMode==='selected' || toolMode==='floating' ) {
+							if ( tool.rects.length===1 ) { // perfect rectangle
+								actionbar.toggle( 'rotateCW', true );  // rotate allowed
+								actionbar.toggle( 'rotateCCW', true ); // rotate allowed
+								actionbar.toggle( 'flipV', true );     // flip vertical
+								actionbar.toggle( 'flipH', true );     // flip horizontal
+							}
+						}
 					}
 				});
 
@@ -51405,7 +51679,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						// Rotate the selection shape independently of tile data.
 						rotatedMask[next.y][next.x] = Boolean( mask[y][x] );
 
-						// Make a fresh tile record so the original state
+						// Make a fresh JestTile record so the original state
 						// retained for undo is never mutated.
 						const o   = JestTile.rotateOrientation( tile.o ?? 0, degrees );
 						// Replicate tile with new orientation & store @ rotated pos.
@@ -51491,6 +51765,174 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					before,
 					tool.getSelectionState(),
 					`Rotate marquee ${degrees}°.`
+					);
+
+				return true;
+			};
+
+			//--------------------------------
+			// Invert Level Marquee
+			//--------------------------------
+			// Mirror a selected or floating region across its own axis.
+			// Both the tile matrix and irregular selection mask are mirrored.
+			// RETURNS: [boolean] Whether the inversion succeeded.
+			// * axis - [string] 'horizontal' or 'vertical'.
+			proto.invertLevelMarquee = function( axis='horizontal' ) {
+				//--------------------------------
+				// Validate Editing Context
+				//--------------------------------
+				// Require one of the two mirror directions.
+				if ( !['horizontal','vertical'].includes(axis) )
+					return false;
+
+				// Resolve the active marquee and its source layer.
+				const tool  = this.toolbox.tools.levelMarquee;
+				const state = this.getState();
+				const view  = state.levelView;
+				const level = view?.file?.context;
+				const layer = level?.getLayer( tool.layerId );
+				const mode  = tool.skim( 'mode' );
+
+				// Only an editable selection can be mirrored.
+				if ( this.busy() || !tool.enabled() || !view ||
+					 !layer || layer.locked ||
+					 !['selected','floating'].includes(mode) )
+					return false;
+
+				// Resolve the tileset that renders the floating preview.
+				const tileset =
+					state.tilesetView?.file?.context ?? this.gameboard.tilesets['pics1'];
+				if ( !tileset ) return false;
+
+				//--------------------------------
+				// Lift an Embedded Selection
+				//--------------------------------
+				// A selected region still belongs to the level.
+				// Float it first so its source cells are cleared and logged.
+				if ( mode==='selected' ) {
+					// Retain its state for the existing float undo action.
+					const selectedState = tool.getSelectionState();
+					tool.lastState = selectedState;
+					tool.jot( 'mode', 'floating' );
+
+					// Restore the original selection if lifting fails.
+					if ( this.toolLevelMarqueeFloat(tool)!==true ) {
+						tool.restoreSelectionState( selectedState );
+						return false;
+					}
+				}
+
+				//--------------------------------
+				// Read Floating Contents
+				//--------------------------------
+				// Require a rectangular matrix and matching selection mask.
+				const region = tool.contents;
+				const matrix = region?.matrix;
+				const mask   = tool.mask;
+				const bounds = tool.bounds ?? tool.anchor.getBounds();
+
+				if ( !Array.isArray(matrix) || !matrix.length ||
+					 !Array.isArray(mask) || mask.length!==matrix.length )
+					return false;
+
+				const h = matrix.length;
+				const w = matrix[0]?.length ?? 0;
+
+				if ( w<1 ||
+					 matrix.some(row=>!Array.isArray(row) || row.length!==w) ||
+					 mask.some(row=>!Array.isArray(row) || row.length!==w) )
+					return false;
+
+				// Capture the state for one inversion undo action.
+				const before = tool.getSelectionState();
+
+				//--------------------------------
+				// Mirror Matrix and Mask
+				//--------------------------------
+				// Allocate independent arrays so history retains old cells.
+				const invertedMatrix =
+					Array.from({ length:h },()=>Array(w).fill(null));
+				const invertedMask =
+					Array.from({ length:h },()=>Array(w).fill(false));
+
+				// Move each cell to the opposite side of the chosen axis.
+				for ( let y=0; y<h; y++ ) {
+					for ( let x=0; x<w; x++ ) {
+						// Horizontal changes columns; vertical changes rows.
+						const nx   = axis==='horizontal' ? w-1-x : x;
+						const ny   = axis==='vertical'   ? h-1-y : y;
+						const tile = matrix[y][x];
+
+						// Mirror the selection shape, including its holes.
+						invertedMask[ny][nx]   = Boolean(mask[y][x]);
+
+						// Make a fresh JestTile record so the original state
+						// retained for undo is never mutated.
+						const o   = JestTile.invertOrientation( tile.o ?? 0, axis );
+						// Clone and mirror each tile's own graphic.
+						invertedMatrix[ny][nx] =
+							tile===null
+								? null
+								: JestLevelLayer.createTile( {...tile,o}, x, y );
+					}
+				}
+
+				//--------------------------------
+				// Mirror Selection Rectangles
+				//--------------------------------
+				// Keep the rectangle list consistent with the new mask.
+				// This matters if the marquee later recalculates its mask.
+				const invertedRects =
+					Array.isArray(tool.rects)
+						? tool.rects.map(
+							rect => {
+								// Read the rectangle relative to marquee bounds.
+								const rx = rect.x-bounds.x;
+								const ry = rect.y-bounds.y;
+
+								// Preserve its type, width, and height.
+								return {
+									...rect,
+									x:
+										axis==='horizontal'
+											? bounds.x+w-rx-rect.w
+											: rect.x,
+									y:
+										axis==='vertical'
+											? bounds.y+h-ry-rect.h
+											: rect.y
+									};
+							})
+						: [];
+
+				//--------------------------------
+				// Commit Floating Contents
+				//--------------------------------
+				// The outer bounds and anchor do not move.
+				tool.mask  = invertedMask;
+				tool.rects = invertedRects;
+
+				// Rebuild the preview from the inverted tile records.
+				tool.contents  = {
+					...region,
+					matrix:invertedMatrix,
+					stamp:tileset.createStamp(invertedMatrix),
+					layerId:layer.id
+					};
+
+				// Preserve the source layer and previous state.
+				tool.layerId   = layer.id;
+				tool.lastState = before;
+
+				//--------------------------------
+				// Record Undo
+				//--------------------------------
+				// The existing marquee move history restores both snapshots.
+				this.recordMarqueeHistory(
+					'marqueeMove',
+					before,
+					tool.getSelectionState(),
+					`Invert marquee ${axis}.`
 					);
 
 				return true;
@@ -53305,7 +53747,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/paintbrush/p
 			//--------------------------------
 			// Register the dropdown select-item event to refit the menu to match contents.
 			//tool.curators.primary.register(
-				//'displayed', 'curator', ()=>client.sidebar.refit('marquee') );
+				//'displayed', 'curator', ()=>client.sidebar.refit('levelMarquee') );
 			client.sidebar.addSection( 'brushes', 'Brushes', tool.curators.primary );
 			client.sidebar.refit( 'brushes' ); // resize menu to match new content
 
@@ -53488,6 +53930,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/paintbrush/p
 			const marqueeTool = client.toolbox.getTool( 'levelMarquee' );
 			// Insert button.
 			const brushify    = client.actionbar.createButton( { name: 'brushify', text: 'Create Brush' } );
+			brushify.clicker.addAttribute( 'data-tooltip', 'Define Marquee as Paintbrush' );
 			// Register brushify button click event.
 			brushify.register(
 				'click', 'insert-object',
@@ -55774,7 +56217,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/floodfill/fl
 			//--------------------------------
 			// Register the dropdown select-item event to refit the menu to match contents.
 			tool.curators.primary.register(
-				'displayed', 'curator', ()=>client.sidebar.refit('marquee') );
+				'displayed', 'curator', ()=>client.sidebar.refit('levelMarquee') );
 			client.sidebar.addSection( 'patterns', 'Patterns', tool.curators.primary );
 			client.sidebar.refit( 'patterns' ); // resize menu to match new content
 
@@ -55832,6 +56275,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/floodfill/fl
 			const marqueeTool	= client.toolbox.getTool( 'levelMarquee' );
 			// Insert button.
 			const floodify		= client.actionbar.createButton( { name: 'floodify', text: 'Create Pattern' } );
+			floodify.clicker.addAttribute( 'data-tooltip', 'Define Marquee as Pattern' );
 			// Register floodify button click event.
 			floodify.register(
 				'click', 'insert-object',
@@ -56671,22 +57115,24 @@ class JestToolEntities extends JestTool {
 			//--------------------------------
 			// Resolve Entity Dimensions
 			//--------------------------------
-			const image = data?.image;
+			const image  = data?.image;
 
 			// Check whether the entity image is ready.
-			const valid = Boolean( image?.canvas && image.skim('image')==='drawn' );
+			const valid  = Boolean( image?.canvas && image.skim('image')==='drawn' );
 
 			// Skip hidden objects.
 			if ( object.skim('visible')===false ) continue;
 
 			// Convert entity coordinates into pixels.
-			const units = this.anchor.units;
-			const bx    = Number(data.x) * units;
-			const by    = Number(data.y) * units;
+			const units  = this.anchor.units;
+			const bx     = Number(data.x) * units;
+			const by     = Number(data.y) * units;
 
-			// Use actual dimensions or default NPC dimensions.
-			const bw    = valid ? image.canvas.width  : 45;
-			const bh    = valid ? image.canvas.height : 48;
+			// Notes use the dedicated 32x32 editor marker.
+			const defaultWidth  = data?.type==='note' ? 32 : 45;
+			const defaultHeight = data?.type==='note' ? 32 : 48;
+			const bw     = valid ? image.canvas.width  : defaultWidth;
+			const bh     = valid ? image.canvas.height : defaultHeight;
 
 			// Require valid bounds.
 			if ( ![bx,by,bw,bh].every(Number.isFinite) )
@@ -56954,10 +57400,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 //-------------------------
 (function( window ) {
 	// Generate an entity hook edit form inside the curator.
-	// * client		- [object] parent reference
-	// * tool		- [JestToolEntities] instance
-	// * object		- [JestCuratorObject] for hook group data
-	const createHookForm	= function( client, tool ) {
+	// * client  - [object] parent reference
+	// * tool    - [JestToolEntities] instance
+	// * object  - [JestCuratorObject] for hook group data
+	const createHookForm = function( client, tool ) {
 		// Block action if app is busy.
 		//if ( client.busy() ) return; // app busy‐gate
 		//--------------------------------
@@ -57030,6 +57476,78 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 		//--------------------------------
 		// Return the generated panel form.
 		return form; // return form [object]
+	};
+
+	//-------------------------
+	// Create Note Form
+	//-------------------------
+	// Generate the curator form used to edit a creator note.
+	// Notes contain a body and level position, but no image or script.
+	// RETURNS: [JestForm] generated note-editing form.
+	// * client	- [object] parent application.
+	// * tool	- [JestToolEntities] active Entities tool.
+	const createNoteForm = function( client, tool ) {
+		//--------------------------------
+		// Construct Form
+		//--------------------------------
+		// Create the same form container used by hook entities.
+		const form = new JestForm( client );
+		form.build();
+
+		//--------------------------------
+		// Create Coordinate Fields
+		//--------------------------------
+		// Notes can be positioned with quarter-tile precision.
+		const numFields = { x: 'X Position', y: 'Y Position' };
+
+		for ( const key in numFields ) {
+			// Create one numeric coordinate input.
+			const input =
+				new JestInputNumber(
+					client,
+					key,
+					null,
+					0,               // default coordinate
+					numFields[key],  // placeholder
+					null,            // no visible label
+					null,            // no minimum
+					null,            // no maximum
+					0.25             // quarter-tile steps
+					);
+
+			input.build( `input-${key}` );
+			input.panel.addAttribute( 'data-tooltip', numFields[key] );
+			form.addField( key, input );
+		}
+
+		//--------------------------------
+		// Create Body Field
+		//--------------------------------
+		// The body stores the actual creator annotation.
+		const body =
+			new JestInputTextarea( client, 'body', null, null, 'Enter note details...', 6 );
+		body.build( 'input-body' );
+		body.panel.addAttribute( 'data-tooltip', 'Note Body' );
+		form.addField( 'body', body );
+		return form;
+	};
+
+	// Convert a note body into a compact curator label.
+	// RETURNS: [string] first meaningful line or a fallback label.
+	// * body - [string] complete note text.
+	const getNoteLabel = function( body ) {
+		// Retrieve the first nonempty line.
+		const firstLine =
+			String( body ?? '' )
+				.split( /\r?\n/ )
+				.map( line=>line.trim() )
+				.find( line=>line.length>0 ) ?? '';
+
+		// Prevent very long dropdown labels.
+		if ( firstLine.length>42 )
+			return firstLine.slice(0,39)+'...';
+
+		return firstLine || 'Untitled note';
 	};
 
 	//--------------------------------
@@ -57141,6 +57659,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Register a sticker type in the curator.
 			curator.registerType( 'hook' );
+			curator.registerType( 'note' );
 
 			//--------------------------------
 			// Entity Hit-Test Provider
@@ -57152,10 +57671,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Require an active level.
 					const s = client.getFileStatus( tool, true );
 					if ( !s ) return;
+					//--------------------------------
+					// Get Current Selected Type
+					//--------------------------------
+					// Access current curator select type.
+					const type    = curator.getSelectedType();
+					//--------------------------------
+					// Get Current Visible Object(s)
+					//--------------------------------
 					// Retrieve visible hook objects.
-					const hooks = curator.getVisibleObjects( 'hook' );
+					const objects = curator.getVisibleObjects( type );
 					// Include only hooks belonging to the active level.
-					for ( const object of hooks ) {
+					for ( const object of objects ) {
 						if ( object.data.file!==s.fileKey ) continue;
 						items.push( object );
 					}
@@ -57360,9 +57887,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					//--------------------------------
 					// Filter Curator Objects By File
 					//--------------------------------
-					if ( type==='hook' ) {
-						if ( data.file!==s.fileKey )
-							object.jot( 'visible', false );
+					switch ( type ) {
+						case 'note':
+						case 'hook':
+							if ( data.file!==s.fileKey )
+								object.jot( 'visible', false );
+							break;
+						default: break;
 					}
 				});
 
@@ -57373,7 +57904,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			client.sidebar.addDisableExclusion( subtype ); // prevent forced collapse
 			client.sidebar.addSection( subtype, 'Entities', null );
 			client.sidebar.refit( subtype ); // resize to fit contents
-			const entitiesMenu	= client.sidebar.getSection( subtype );
+			const entitiesMenu = client.sidebar.getSection( subtype );
 
 			//-------------------------
 			// Add Entities Curator
@@ -57407,10 +57938,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					let modal;
 					switch ( type ) {
 						case 'hook':
-							// Get hook object definer modal.
-							modal	= client.modals.newHook;
-							// Open the modal.
-							modal.open( type );
+							// Open the existing hook creation modal.
+							client.modals.newHook.open( type );
+							break;
+						case 'note':
+							// Open the creator-note modal.
+							client.modals.newNote.open( type );
 							break;
 						default: break;
 					}
@@ -57482,22 +58015,105 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				scriptArea.style.tabSize	= '4';
 			}
 
+			//--------------------------------
+			// Expanded Note Editor
+			//--------------------------------
+			// Open the selected note's script in a larger modal editor.
+			client.addModal(
+				'editNote',
+				{
+					title : 'Note',
+					text  : 'Edit the note below. Click "Apply" to automatically update the note.',
+					inputs :
+						[
+						{
+							name		: 'body',
+							type		: 'textarea',
+							label		: 'Note',
+							placeholder	: 'Enter note details...'
+						}
+						],
+					buttons : {
+						cancel :
+							{
+								label	: 'Cancel',
+								onClick	: () => client.modals.editNote.close()
+							},
+						confirm		: {
+							label	: 'Apply',
+							onClick	:
+								() => {
+									// Access the modal.
+									const modal		= client.modals.editNote;
+									const object	= modal.payload; // get hook data
+									// Do not edit a readonly or no-longer-existing hook.
+									if ( !object || object.data.readonly===true ) return;
+
+									// Access the hook's curator form.
+									const form	= object.display?.target;
+									if ( !form ) return;
+
+									// Copy the expanded editor's body back into the curator form.
+									form.setValue( 'body', modal.inputs.body.getValue() );
+
+									// Apply the changes automatically to the hook.
+									curator.emit( 'btnApply' );
+									modal.close(); // close the modal
+								}
+						}
+					}
+				});
+
+			// Set a large, but viewport-constrained, editing area.
+			const noteModal  = client.modals.editNote;
+			noteModal.box.el.style.width     = 'min(1000px, 92vw)';
+			noteModal.box.el.style.maxWidth  = '92vw';
+			noteModal.box.el.style.maxHeight = '92vh';
+			// Modify the NPC "code box" editing area.
+			const noteArea = noteModal.inputs.body.panel.el.querySelector( 'textarea' );
+			if ( noteArea ) {
+				noteArea.style.width       = '100%';
+				noteArea.style.boxSizing   = 'border-box';
+				noteArea.style.height      = 'min(65vh, 680px)';
+				noteArea.style.resize      = 'vertical';
+				noteArea.style.fontFamily  = 'monospace';
+				noteArea.style.tabSize     = '4';
+			}
+
+			//-------------------------
+			// Add Entity Edit Button
+			//-------------------------
 			// Add the "Expand Script" button to the curator.
-			curator.toolbar.createButton( { name: 'expand', text: 'Script' } );
+			curator.toolbar.createButton( { name: 'expand', text: 'Edit' } );
 			// Open a modal when user clicks button to expand script editing.
 			curator.toolbar.buttons.expand.register(
-				'click', 'expandHookScript',
+				'click', 'expandEntityEdit',
 				() => {
 					// Get current selected object in the curator.
-					const object	= curator.getSelectedObject();
-					if ( !object || object.data.type!=='hook' ) return;
+					const object = curator.getSelectedObject();
+					if ( !object ) return;
+					// Block readonly items.
 					if ( object.data.readonly===true ) return;
 					// Get the item form.
-					const form		= object.display?.target;
+					const form   = object.display?.target;
 					if ( !form ) return;
-					// Always load the current *unsaved* form value.
-					scriptModal.inputs.script.setValue( form.getValue('script') ?? '' );
-					scriptModal.open( object );
+					//--------------------------------
+					// Filter Curator Objects By File
+					//--------------------------------
+					// Allow recognized types.
+					switch ( object.data.type ) {
+						case 'hook':
+							// Always load the current *unsaved* form value.
+							scriptModal.inputs.script.setValue( form.getValue('script') ?? '' );
+							scriptModal.open( object );
+							break;
+						case 'note':
+							// Always load the current *unsaved* form value.
+							noteModal.inputs.body.setValue( form.getValue('body') ?? '' );
+							noteModal.open( object );
+							break;
+						default: return; // unknown
+					}
 				});
 
 			//-------------------------
@@ -57525,12 +58141,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Access Selected Object
 					//--------------------------------
 					// Get propert(ies).
-					const object	= s.curator.getSelectedObject();
+					const object   = s.curator.getSelectedObject();
 					if ( !object) return; // no object
-					const display	= object.display;
-					const data		= object.data;
-					const type		= data.type;
-					const readonly	= data?.readonly ? true : false;
+					const display  = object.display;
+					const data     = object.data;
+					const type     = data.type;
+					const readonly = data?.readonly ? true : false;
 
 					//--------------------------------
 					// Disable Readonly Editing
@@ -57545,17 +58161,17 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					switch ( type ) {
 						case 'hook': {
 							// Access input stack.
-							const form	= display.target;
+							const form   = display.target;
 							//--------------------------------
 							// Capture Edited Values
 							//--------------------------------
 							// Read the current form fields.
-							const path		= form.getValue('path').toString();
-							const script	= form.getValue('script').toString();
+							const path   = form.getValue('path').toString();
+							const script = form.getValue('script').toString();
 
 							// Read the coordinates.
-							const x			= Number( form.getValue('x') );
-							const y			= Number( form.getValue('y') );
+							const x      = Number( form.getValue('x') );
+							const y      = Number( form.getValue('y') );
 
 							// Validate coordinates.
 							if ( !Number.isFinite(x) || !Number.isFinite(y) )
@@ -57582,6 +58198,54 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 							// Update the curator dropdown label.
 							s.curator.updateOptionLabel( data.id, path || '' );
+
+							//--------------------------------
+							// Finish & Emit Alert + Event
+							//--------------------------------
+							// Mark the level as modified.
+							s.file.jot( 'changed', true );
+
+							// Play sound-effect to signal.
+							client.soundboard.playSound( 'jest_success', 'mp3', 1.1 );
+
+							// Refresh curator.
+							curator.emit( 'changed', null, object );
+							break; }
+						case 'note': {
+							// Access the selected note's editing form.
+							const form = display.target;
+
+							//--------------------------------
+							// Capture Edited Values
+							//--------------------------------
+							// Read the note body and marker coordinates.
+							const body = String( form.getValue('body') ?? '' );
+							const x    = Number( form.getValue('x') );
+							const y    = Number( form.getValue('y') );
+
+							// Reject invalid marker coordinates.
+							if ( !Number.isFinite(x) || !Number.isFinite(y) )
+								return false; // abort
+
+							//--------------------------------
+							// Update Hook Data
+							//--------------------------------
+							// Apply the edited note values.
+							object.updateData( 'body', body );
+							object.updateData( 'x', x );
+							object.updateData( 'y', y );
+
+							// Use the first line as the curator label.
+							const label =
+								body.split(/\r?\n/)
+									.map( line=>line.trim() )
+									.find( line=>line.length ) || 'Untitled note';
+							// Update the curator dropdown label.
+							s.curator.updateOptionLabel( data.id, label || '' );
+
+							//--------------------------------
+							// Finish & Emit Alert + Event
+							//--------------------------------
 							// Mark the level as modified.
 							s.file.jot( 'changed', true );
 
@@ -57713,8 +58377,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const x = Number( rawX );
 					const y = Number( rawY );
 					if ( !rawX || !rawY || !Number.isFinite(x) || !Number.isFinite(y) ) {
-						alert( 'Enter valid numeric X and Y coordinates.' );
-						return false;
+						alert( 'Enter vaid numeric X and Y coordinates.' );
+						return false; // abort
 					}
 
 					// An asynchronous load can finish after the user changes tabs.
@@ -57735,7 +58399,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Create Curator Object
 					//---------------------------------
 					// Create a new hook.
-					const object	= client.addHook( tool, data );
+					const object  = client.addHook( tool, data );
 					if ( !object ) return false;
 
 					//---------------------------------
@@ -57754,7 +58418,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						// Refresh the image for display.
 						await client.refreshHookImage( tool, object );
 						// Refresh the curator hooks dropdown list.
-						client.reloadHooks( tool );
+						client.reloadEntities( tool );
 					}
 
 					//---------------------------------
@@ -57768,9 +58432,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						object : { ...object.data, image: null }
 						};
 					// Label the action for history panel.
-					s.levelView.governor.enqueue(
-						'edit', { history: `Add hook.` }
-						);
+					s.levelView.governor.enqueue( 'edit', { history: `Add hook.` } );
 					// Log inside governor.
 					const snapshot = s.levelView.governor.log( 'edit', log );
 					s.file.jot( 'changed', true );
@@ -57784,6 +58446,117 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					client.soundboard.playSound( 'jest_success', 'mp3', 1.1 );
 					// Force-close modal just in case.
 					modal.close();
+				});
+
+			//---------------------------------
+			// Create New Note Modal
+			//---------------------------------
+			// Notes use a body and position but deliberately have no image path.
+			client.addModal(
+				'newNote',
+				{
+					title : 'Create Note',
+					text  : 'Add a creator note to this position on the level:',
+					inputs :
+						[
+						{
+							name        : 'x',
+							placeholder : 'X',
+							label       : 'X Coord',
+							default     : 0
+						},
+						{
+							name        : 'y',
+							placeholder : 'Y',
+							label       : 'Y Coord',
+							default     : 0
+						},
+						{
+							name        : 'body',
+							type        : 'textarea',
+							label       : 'Note',
+							placeholder : 'Enter note details...'
+						}
+						],
+					buttons : {
+						cancel : {
+							label   : 'Cancel',
+							onClick : () => client.modals.newNote.close()
+							},
+						confirm : {
+							label   : 'Add Note',
+							onClick : () => client.modals.newNote.emit( 'confirm', null )
+							}
+						}
+				});
+
+			// Reset the modal and position the new note at the visible center.
+			client.modals.newNote.register(
+				'preopen', 'reset',
+				() => {
+					const modal = client.modals.newNote;
+					// Clear values left from the previously created note.
+					modal.resetInputs();
+
+					// New notes are more useful at the viewport center than at 0,0.
+					const center = client.getVisibleLevelCenter( tool.anchor.units );
+					modal.inputs.x.setValue( Math.round(center.x*4)/4 );
+					modal.inputs.y.setValue( Math.round(center.y*4)/4 );
+				});
+
+			// Create the note from the modal values.
+			client.modals.newNote.register(
+				'confirm', 'createNote',
+				() => {
+					//--------------------------------
+					// Validate Active Level
+					//--------------------------------
+					const s = client.getFileStatus( tool );
+					if ( !s ) return false;
+
+					const modal = client.modals.newNote;
+
+					// Preserve whitespace inside the note body.
+					const body  = String( modal.inputs.body.getValue() ?? '' );
+					const x     = Number( modal.inputs.x.getValue() );
+					const y     = Number( modal.inputs.y.getValue() );
+
+					// Reject invalid marker coordinates.
+					if ( !Number.isFinite(x) || !Number.isFinite(y) ) {
+						alert( 'Enter valid numeric X and Y coordinates.' );
+						return false;
+					}
+
+					//--------------------------------
+					// Create Note
+					//--------------------------------
+					const object =
+						client.addNote(
+							tool,
+							{
+								body, x, y,
+								readonly : false
+							});
+
+					if ( !object ) return false;
+
+					// Display the note's first line in the curator.
+					curator.updateOptionLabel( object.data.id, getNoteLabel(body) );
+
+					// Refresh and select the new note.
+					client.refreshCurator( tool, false );
+					curator.setType( 'note' );
+					curator.select( object.data.id );
+					tool.select( null, object );
+
+					// Mark the level as modified.
+					s.file.jot( 'changed', true );
+
+					// Notify other note listeners.
+					curator.emit( 'manual:note:added', null, object );
+					client.soundboard.playSound( 'jest_success', 'mp3', 1.1 );
+					modal.close();
+					return true;
 				});
 
 			//---------------------------------
@@ -57803,7 +58576,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					//---------------------------------
 					// Reload Dropdown(s)
 					//---------------------------------
-					client.reloadHooks( tool );
+					client.reloadEntities( tool );
 					//---------------------------------
 					// Save / Restore Tab Selection(s)
 					//---------------------------------
@@ -57912,7 +58685,32 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 									});
 							}
 							// Update hook dropdowns.
-							client.reloadHooks( tool );
+							client.reloadEntities( tool );
+							break; }
+						case 'note': {
+							// Build the note form without an image preview.
+							const form = createNoteForm( client, tool );
+							object.display.setTarget( form );
+
+							// Move the canvas marker immediately when X or Y changes.
+							for ( const axis of ['x','y'] ) {
+								form.fields[axis].register(
+									'input', 'liveMove',
+									value => {
+										const s = client.getFileStatus( tool, true );
+										// Ignore notes belonging to another level tab.
+										if ( !s || object.data.file!==s.fileKey )
+											return; // abort
+
+										// Ignore invalid coordinate input.
+										if ( !Number.isFinite(value) ) return;
+
+										object.updateData( axis, value );
+										s.file.jot( 'changed', true );
+									});
+							}
+							// Refresh the curator list.
+							client.reloadEntities( tool );
 							break; }
 						default: break;
 					}
@@ -57925,8 +58723,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			curator.register(
 				'display', subtype,
 				( object ) => {
-					// Require a valid hook object.
-					if ( !object || object.data.type!=='hook' ) return;
+					// Only recognized types belong to this Entities display handler.
+					if ( !object || !['hook','note'].includes(object.data.type) )
+						return; // unrecognized, abort
 
 					//--------------------------------
 					// Populate Hook Form
@@ -57935,11 +58734,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const form	= object.display.target;
 					const data	= object.data;
 
-					// Populate the form fields.
-					form.setValue( 'path', data.path ?? '' );
-					form.setValue( 'script', data.script ?? '' );
+					// Populate coordinates shared by both entity types.
 					form.setValue( 'x', data.x ?? 0 );
 					form.setValue( 'y', data.y ?? 0 );
+
+					// Populate the type-specific content fields.
+					if ( data.type==='hook' ) {
+						form.setValue( 'path', data.path ?? '' );
+						form.setValue( 'script', data.script ?? '' );
+					}
+					else if ( data.type==='note' ) {
+						form.setValue( 'body', data.body ?? '' );
+					}
 
 					//--------------------------------
 					// Handle Readonly State
@@ -57947,10 +58753,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Enable or disable editing.
 					const readonly	= data.readonly===true;
 
-					form.fields.path.setReadonly( readonly );
-					form.fields.script.setReadonly( readonly );
+					// Apply readonly state to the shared coordinate fields.
 					form.fields.x.setReadonly( readonly );
 					form.fields.y.setReadonly( readonly );
+
+					// Apply readonly state to the correct content fields.
+					if ( data.type==='hook' ) {
+						form.fields.path.setReadonly( readonly );
+						form.fields.script.setReadonly( readonly );
+					}
+					else if ( data.type==='note' ) {
+						form.fields.body.setReadonly( readonly );
+					}
 				});
 
 			//-------------------------
@@ -57966,31 +58780,31 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Block action if app is busy.
 					if ( client.busy() ) return; // app busy‐gate
 					// Only if client is running.
-					const mode		= client.skim( 'mode' );
+					const mode     = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
 
 					//--------------------------------
 					// Check If File Open
 					//--------------------------------
 					// Check for open view & tool.
-					const state		= client.getState(); // get program state
-					const view		= state.levelView;
-					const key		= state.levelViewKey;
+					const state    = client.getState(); // get program state
+					const view     = state.levelView;
+					const key      = state.levelViewKey;
 
 					//--------------------------------
 					// Check If Update Possible
 					//--------------------------------x
 					// Attempt to enable button(s).
-					const toolMode	= tool.skim( 'mode' );
-					const enabled	= tool.skim( 'enabled' );
-					const toolbar	= curator.toolbar;
-					const visible	= curator.getVisibleOptions();	// get visible items
-					const selected	= curator.getSelectedObject();	// get selected item
+					const toolMode = tool.skim( 'mode' );
+					const enabled  = tool.skim( 'enabled' );
+					const toolbar  = curator.toolbar;
+					const visible  = curator.getVisibleOptions();  // get visible items
+					const selected = curator.getSelectedObject();  // get selected item
 					// Get curator object item information.
-					const form		= object ? object.display.target : null;
-					const data		= object ? object.data : null;
+					const form     = object ? object.display.target : null;
+					const data     = object ? object.data : null;
 					// Check to toggle various button(s).
-					let toggle		= false; // reusable toggle [bool]
+					let toggle     = false; // reusable toggle [bool]
 					switch ( type ) {
 						// Handle hook items list dropdown selected.
 						case 'hook':
@@ -58013,14 +58827,59 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							if ( selected ) {
 								// Compare editable fields against saved hook data.
 								const compare	= {
-									path	: 'path',
-									script	: 'script',
-									x		: 'x',
-									y		: 'y'
+									path   : 'path',
+									script : 'script',
+									x      : 'x',
+									y      : 'y'
 									};
 
 								// Enable Apply only when an editable hook has changes.
-								const changed	=
+								const changed =
+									form && data && data.readonly!==true
+									&& form.checkFieldInput( data, compare );
+								// Enable the apply button.
+								toolbar.toggle( 'apply', Boolean(changed) );
+							}
+
+							//--------------------------------
+							// Handle File Menu Button(s)
+							//--------------------------------
+							// Allow copy, cut and delete.
+							if ( selected && tool.enabled() ) {
+								client.filemenu.toggle( 'copy', true );		// copy is allowed
+								client.filemenu.toggle( 'cut', true );		// cut is allowed
+								client.filemenu.toggle( 'delete', true );	// delete is allowed
+							}
+							break;
+
+						// Handle note items list dropdown selected.
+						case 'note':
+							//--------------------------------
+							// Enable Note Editor Box
+							//--------------------------------
+							// If an item is selected, allow note box.
+							if ( selected )
+								toolbar.toggle( 'expand', true );
+
+							//--------------------------------
+							// Enable Create
+							//--------------------------------
+							// Always allow creating a new note.
+							toolbar.toggle( 'create', true );
+
+							//--------------------------------
+							// Enable Apply Only If Modified
+							//--------------------------------
+							if ( selected ) {
+								// Compare editable fields against saved note data.
+								const compare	= {
+									body : 'body',
+									x    : 'x',
+									y    : 'y'
+									};
+
+								// Enable Apply only when an editable note has changes.
+								const changed =
 									form && data && data.readonly!==true
 									&& form.checkFieldInput( data, compare );
 								// Enable the apply button.
@@ -58249,6 +59108,220 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					}
 				});
 
+			//--------------------------------
+			// Note Marker Image
+			//--------------------------------
+			// Change this path to whichever creator-note sprite you want.
+			// This is one shared marker; individual notes do not own images.
+			const noteMarker = {
+				path : 'ui/note.png',
+				w    : 32,
+				h    : 32
+				};
+
+			// Resolve the remote note-marker asset.
+			const noteFileInfo =
+				client.getFileInfo( noteMarker.path, null, null, null, 'remote' );
+
+			// Begin loading the shared marker once.
+			let noteImage = noteFileInfo ? client.imager.getFile(noteFileInfo.address) : null;
+
+			if ( noteFileInfo ) {
+				client.imager
+					.loadFile( noteFileInfo.address, 'remote' )
+					.then(
+						image => {
+							if ( image ) noteImage = image;
+						})
+					.catch(
+						error => {
+							console.warn( 'Could not load note marker:', error );
+						});
+			}
+
+			//--------------------------------
+			// Draw Creator Notes
+			//--------------------------------
+			// Notes appear while the Note curator type is selected.
+			// This prevents annotations from permanently cluttering the level.
+			client.register(
+				'draw', 'levelEntitiesCuratorNotes',
+				( e, state, enabled, mode, editor, palette ) => {
+					//--------------------------------
+					// Validate Drawing State
+					//--------------------------------
+					if ( client.busy() ) return;
+					if ( mode!=='running' ) return;
+					if ( curator.typeSelected!=='note' ) return;
+
+					const editorCtx  = editor.el.getContext( '2d' );
+					const items      = curator.getVisibleObjects( 'note' );
+					const selected   = curator.getSelectedObject();
+					const units      = tool.anchor.units;
+					const zoom       = state.levelView.anchor.getZoom();
+
+					const markerW    = noteMarker.w * zoom;
+					const markerH    = noteMarker.h * zoom;
+
+					const imageReady =
+						Boolean(
+							noteImage?.canvas && noteImage.skim('image')==='drawn'
+							);
+
+					//--------------------------------
+					// Render Notes
+					//--------------------------------
+					for ( const item of items ) {
+						const data = item.data;
+						const x    = Number(data.x) * units;
+						const y    = Number(data.y) * units;
+
+						// Ignore malformed note coordinates.
+						if ( !Number.isFinite(x) || !Number.isFinite(y) )
+							continue;
+
+						editorCtx.save();
+						editorCtx.globalAlpha = 1;
+						editorCtx.globalCompositeOperation = 'source-over';
+
+						//--------------------------------
+						// Draw Shared Note Image
+						//--------------------------------
+						if ( imageReady ) {
+							editor.draw(
+								noteImage.canvas,
+								false,  // do not clear
+								false,  // do not resize
+								x,
+								y,
+								0,
+								0,
+								noteMarker.w,
+								noteMarker.h,
+								markerW,
+								markerH
+								);
+						}
+						else {
+							// Keep notes visible when the optional asset is missing.
+							editorCtx.fillStyle   = '#ffd95a';
+							editorCtx.strokeStyle = '#8a6a00';
+							editorCtx.lineWidth   = 1;
+
+							editorCtx.fillRect(
+								x,
+								y,
+								markerW,
+								markerH
+								);
+
+							editorCtx.strokeRect(
+								x+0.5,
+								y+0.5,
+								markerW-1,
+								markerH-1
+								);
+						}
+
+						//--------------------------------
+						// Draw Selection
+						//--------------------------------
+						if ( tool.skim('enabled') && item===selected ) {
+							const offset = (e.tickCount*0.5) % 10;
+
+							editorCtx.lineWidth      = 2;
+							editorCtx.strokeStyle    = 'rgba(255,120,0,0.95)';
+							editorCtx.setLineDash( [6,4] );
+							editorCtx.lineDashOffset = offset;
+
+							editorCtx.strokeRect(
+								x-2,
+								y-2,
+								markerW+4,
+								markerH+4
+								);
+						}
+
+						//--------------------------------
+						// Draw Hover Outline
+						//--------------------------------
+						if ( tool.skim('enabled') && item===tool.hovered ) {
+							const offset = (e.tickCount*0.5) % 8;
+
+							editorCtx.lineWidth      = 1;
+							editorCtx.strokeStyle    = '#000';
+							editorCtx.setLineDash( [4,4] );
+							editorCtx.lineDashOffset = -offset;
+
+							editorCtx.strokeRect(
+								x-3,
+								y-3,
+								markerW+6,
+								markerH+6
+								);
+						}
+
+						//--------------------------------
+						// Draw Note Body Preview
+						//--------------------------------
+						// Reveal a compact preview on hover or selection.
+						if ( item===selected || item===tool.hovered ) {
+							const preview =
+								String( data.body ?? '' )
+									.replace( /\s+/g, ' ' )
+									.trim();
+
+							const line1 = preview.slice(0,42) || 'Untitled note';
+							const line2 =
+								preview.length>42
+									? preview.slice(42,84)
+									: '';
+
+							const boxX = x + markerW + 8;
+							const boxY = y;
+							const boxW = 260;
+							const boxH = line2 ? 46 : 30;
+
+							editorCtx.setLineDash( [] );
+							editorCtx.fillStyle   = 'rgba(30,30,30,0.92)';
+							editorCtx.strokeStyle = 'rgba(255,217,90,0.95)';
+
+							editorCtx.fillRect(
+								boxX,
+								boxY,
+								boxW,
+								boxH
+								);
+
+							editorCtx.strokeRect(
+								boxX+0.5,
+								boxY+0.5,
+								boxW-1,
+								boxH-1
+								);
+
+							editorCtx.fillStyle = '#fff';
+							editorCtx.font      = '12px sans-serif';
+
+							editorCtx.fillText(
+								line1,
+								boxX+8,
+								boxY+18
+								);
+
+							if ( line2 ) {
+								editorCtx.fillText(
+									line2,
+									boxX+8,
+									boxY+35
+									);
+							}
+						}
+
+						editorCtx.restore();
+					}
+				});
+
 			//-----------------------------
 			// Level File Loading Event(s)
 			//-----------------------------
@@ -58259,7 +59332,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			// Add NPCs from loaded levels to the Entities curator.
 			client.register(
 				'loadFileData', 'loadEntities',
-				async ( file, { npc=[] } ) => {
+				async ( file, { npc=[], note=[] } ) => {
+					//--------------------------------
+					// Load Creator NPCs
+					//--------------------------------
+					// Load hook "NPC" items.
 					for ( const item of npc ) {
 						// Add NPC to curator.
 						const object =
@@ -58280,6 +59357,30 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						// Load image if available.
 						if ( item.path && object )
 							await client.setHookImage( tool, object, item.path );
+					}
+
+					//--------------------------------
+					// Load Creator Notes
+					//--------------------------------
+					// Load hook "note" items.
+					for ( const item of note ) {
+						// Restore the note under the current level tab.
+						const object =
+							curator.addObject(
+								'note',
+								{
+									file     : file.skey,
+									body     : item.body ?? '',
+									x        : item.x ?? 0,
+									y        : item.y ?? 0,
+									readonly : false
+								});
+
+						// Show its first meaningful line in the curator.
+						curator.updateOptionLabel(
+							object.data.id,
+							getNoteLabel(object.data.body)
+							);
 					}
 				});
 
@@ -58307,19 +59408,6 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 		// New Method(s) In Animator Application
 		//--------------------------------
 		extend: function( Klass, proto ) {
-			// Define a sticker as an [object] inside the curator.
-			// RETURNS: Sticker curator [object] or [null].
-			// * tool	- [object] JestToolEntities emitting the event.
-			// * data	- [object] Data to use for sticker.
-			/*proto.defineEntitiesSticker = function( tool, data ) {
-				//--------------------------------
-				// Check Program Availability
-				//--------------------------------
-				// Gatekeep with file status check.
-				let s; if ( !(s=this.getFileStatus(tool)) ) return null; // abort
-				return true; // success
-			}*/
-
 			//--------------------------------
 			// File Handling Method(s)
 			//--------------------------------
@@ -58376,6 +59464,41 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				}*/
 			}
 
+			// Add a creator note to the active level.
+			// RETURNS: [JestCuratorObject|null] created note object.
+			proto.addNote = function( tool, data={} ) {
+				//--------------------------------
+				// Validate Active File
+				//--------------------------------
+				// Require an active level and curator.
+				let s; if ( !(s=this.getFileStatus(tool)) ) return null; // abort
+
+				//--------------------------------
+				// Normalize Persistent Data
+				//--------------------------------
+				// Clone the supplied data so defaults do not mutate the caller.
+				const note    = { ...data };
+				// Normalize the persistent note properties.
+				data.file     = s.fileKey;
+				data.body     = String( data.body ?? '' );
+				data.x        = Number( data.x ?? 0 );
+				data.y        = Number( data.y ?? 0 );
+				data.readonly = data.readonly===true;
+
+				// Do not add a note with invalid coordinates.
+				if ( !Number.isFinite(data.x) || !Number.isFinite(data.y) )
+					return null; // abort
+
+				//--------------------------------
+				// Create Curator Object
+				//--------------------------------
+				// Add the note under its own curator type.
+				const object = s.curator.addObject( 'note', data );
+				// Notify other systems that a note was created.
+				this.emit( 'note:added', null, object );
+				return object;
+			}
+
 			// Remove a hook.
 			// RETURNS: [JestCuratorObject|null].
 			// * tool	- [object] JestToolScrapbook emitting the event.
@@ -58389,7 +59512,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				//--------------------------------
 				// Remove item from curator.
 				console.log( `Attempting to remove hook: ${id}` );
-				const object	= s.curator.removeObjectByType( 'hook', id );
+				const object = s.curator.removeObjectByType( 'hook', id );
 				if ( !object ) {
 					console.warn( `client.removeHook(): object missing or not removed!` );
 					return null; // failed
@@ -58431,9 +59554,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Set the image associated with an entity hook.
 			// RETURNS: [boolean] `true` on success else `false`.
-			// * tool		- [JestToolEntities] emitting the event.
-			// * object		- [JestCuratorObject] entity hook.
-			// * path		- [string] Image file path.
+			// * tool   - [JestToolEntities] emitting the event.
+			// * object - [JestCuratorObject] entity hook.
+			// * path   - [string] Image file path.
 			proto.setHookImage = async function( tool, object, path ) {
 				//--------------------------------
 				// Check Program Availability
@@ -58452,7 +59575,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Resolve Image Path
 				//--------------------------------
 				// Normalize the supplied image path.
-				path	= String( path ?? '' ).trim();
+				path = String( path ?? '' ).trim();
 
 				// Allow clearing the entity image.
 				if ( path.length===0 ) {
@@ -58480,8 +59603,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Validate Image File Information
 				//--------------------------------
 				// Parse the path using the existing JEST file resolver.
-				const network	= 'remote';
-				const fileInfo	= this.getFileInfo( path, null, null, null, network );
+				const network  = 'remote';
+				const fileInfo = this.getFileInfo( path, null, null, null, network );
 				// Require a supported image file extension.
 				if ( !fileInfo || !this.imager.filetypes.includes(fileInfo.extension) ) {
 					console.warn( `Unsupported entity image: ${path}` );
@@ -58492,7 +59615,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Load Entity Image
 				//--------------------------------
 				// Check whether image is already registered.
-				let image	= await this.imager.loadFile( fileInfo.address, 'remote' );
+				let image = await this.imager.loadFile( fileInfo.address, 'remote' );
 				if ( object.data.path!==path ) return false;
 				// Require a successfully loaded image.
 				if ( !image ) {
@@ -58516,8 +59639,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Render an entity hook image inside the curator.
 			// RETURNS: [boolean] `true` on success else `false`.
-			// * tool	- [JestToolEntities] emitting the event.
-			// * object	- [JestCuratorObject] entity hook.
+			// * tool   - [JestToolEntities] emitting the event.
+			// * object - [JestCuratorObject] entity hook.
 			proto.renderHookImage = function( tool, object ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool)) ) return false; // abort
@@ -58536,17 +59659,17 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Access Preview Canvas
 				//--------------------------------
 				// Get the hook's preview canvas.
-				const canvas	= object.display.getCanvas( 'preview' );
+				const canvas = object.display.getCanvas( 'preview' );
 				if ( !canvas ) return false; // abort
 
 				//--------------------------------
 				// Render Hook Image
 				//--------------------------------
 				// Draw the complete image without sprite cropping.
-				const sx	= 0;
-				const sy	= 0;
-				const sw	= Number( image.canvas.width );
-				const sh	= Number( image.canvas.height );
+				const sx = 0;
+				const sy = 0;
+				const sw = Number( image.canvas.width );
+				const sh = Number( image.canvas.height );
 				canvas.draw( image.canvas, true, true, 0, 0, sx, sy, sw, sh );
 
 				//--------------------------------
@@ -58561,7 +59684,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Cleanup Image Callback
 				//--------------------------------
 				// Remove completed callback.
-				const ukey	= `displayHook:${object.skey}`;
+				const ukey = `displayHook:${object.skey}`;
 				if ( image.isRegistered('drawn',ukey) )
 					image.unregister( 'drawn', ukey );
 				return true; // success
@@ -58569,8 +59692,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Refresh an entity hook's image preview.
 			// RETURNS: [boolean] `true` on success else `false`.
-			// * tool		- [JestToolEntities] emitting the event.
-			// * object		- [JestCuratorObject] hook being rendered.
+			// * tool   - [JestToolEntities] emitting the event.
+			// * object - [JestCuratorObject] hook being rendered.
 			proto.refreshHookImage = async function( tool, object ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool)) ) return false; // abort
@@ -58589,9 +59712,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Access Hook Image
 				//--------------------------------
 				// Retrieve the image assigned to this hook.
-				const image		= object.data.image;
+				const image  = object.data.image;
 				// Get the curator preview canvas.
-				const canvas	= object.display.getCanvas( 'preview' );
+				const canvas = object.display.getCanvas( 'preview' );
 				if ( !canvas ) return false; // abort
 				// Clear the preview when no image is assigned.
 				if ( !image ) {
@@ -58603,7 +59726,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Register Image Loading Callback
 				//--------------------------------
 				// Generate a unique callback identifier.
-				const ukey	= `displayHook:${object.skey}`;
+				const ukey = `displayHook:${object.skey}`;
 				// Register a callback for when the image is ready.
 				if ( !image.isRegistered('drawn',ukey) ) {
 					image.register(
@@ -58620,7 +59743,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Render Image If Already Loaded
 				//--------------------------------
 				// Check whether image drawing is complete.
-				const status	= image.skim( 'image' );
+				const status = image.skim( 'image' );
 				// Render immediately if already available.
 				if ( status==='drawn' ) {
 					// Remove the unnecessary loading callback.
@@ -58634,8 +59757,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			}
 
 			// Refresh the curator display select, dropdowns, etc.
-			// * tool		- [JestToolScrapbook] emitting the event.
-			// * bookmark	- [bool] Whether to retain/"bookmark" active selection.
+			// * tool     - [JestToolScrapbook] emitting the event.
+			// * bookmark - [bool] Whether to retain/"bookmark" active selection.
 			proto.refreshCurator = function( tool, bookmark=true ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
@@ -58644,8 +59767,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Refresh Curator Display(s)
 				//--------------------------------
 				// Preserve current selected id.
-				const type	= s.curator.typeBox.getValue();
-				const id	= s.curator.selectBox.getValue();
+				const type = s.curator.typeBox.getValue();
+				const id   = s.curator.selectBox.getValue();
 				// Force curator list(s) refresh.
 				s.curator.flushVisibleCache();	// flush cache
 				s.curator.refreshOptions();		// refresh
@@ -58658,8 +59781,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			}
 
 			// Update hook dropdown options.
-			// * tool	- [JestToolScrapbook] emitting the event.
-			proto.reloadHooks = function( tool ) {
+			// * tool - [JestToolScrapbook] emitting the event.
+			proto.reloadEntities = function( tool ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
 

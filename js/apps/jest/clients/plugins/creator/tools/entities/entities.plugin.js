@@ -1924,7 +1924,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						// Draw Note Body Preview
 						//--------------------------------
 						// Reveal a compact preview on hover or selection.
-						if ( item===selected || item===tool.hovered ) {
+						if ( item===tool.selected || item===tool.hovered ) {
 							const preview =
 								String( data.body ?? '' )
 									.replace( /\s+/g, ' ' ).trim();
@@ -1972,11 +1972,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Render all the note item(s).
 					for ( const item of items ) {
 						// Skip the selected item since it renders last (on top).
-						if ( selected===item ) continue;
+						if ( tool.selected===item ) continue;
 						drawPreview( item ); // draw item preview
 					}
 					// Finally, draw the selected item atop all other notes.
-					drawPreview( selected ); // highest z-order
+					drawPreview( tool.selected ); // highest z-order
 				});
 
 			//-----------------------------

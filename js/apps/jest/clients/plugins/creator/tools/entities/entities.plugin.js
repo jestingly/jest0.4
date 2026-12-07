@@ -1680,7 +1680,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Only if client is running.
 					if ( mode!=='running' ) return;
 					// Require Entities curator.
-					if ( curator.typeSelected!=='hook' ) return;
+					//if ( curator.typeSelected!=='hook' ) return;
 					// Get canvas context(s).
 					const editorCtx  = editor.el.getContext( '2d' );
 					const paletteCtx = palette.el.getContext( '2d' );

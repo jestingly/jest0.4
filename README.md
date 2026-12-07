@@ -29,6 +29,8 @@ Edit the following files to configure your application:
 a to-do list, embedded background information, backstory, etc.
   - inside the entities tool a new dropdown item titled "Note" exists
   - add, drag, drop & edit sticky note logs into level files
+  - select "Note" in the entities dropdown menu to toggle notes' visibility
+  - unlike Hooks, Note entities are hidden unless their dropdown type is selected
 
 //-------------------------------------------------------
        DEVELOPER NOTES • CHANGES from v0.44 to v0.45

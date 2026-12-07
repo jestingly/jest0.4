@@ -352,7 +352,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/floodfill/fl
 			const marqueeTool	= client.toolbox.getTool( 'levelMarquee' );
 			// Insert button.
 			const floodify		= client.actionbar.createButton( { name: 'floodify', text: 'Create Pattern' } );
-			floodify.clicker.addAttribute( 'data-tooltip', 'Define Marquee as Pattern' );
+			floodify.clicker.addAttribute( 'data-tooltip', 'Define Marquee Selection as Pattern' );
 			// Register floodify button click event.
 			floodify.register(
 				'click', 'insert-object',

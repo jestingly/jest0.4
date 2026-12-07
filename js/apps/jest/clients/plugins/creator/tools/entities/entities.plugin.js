@@ -89,6 +89,52 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 	};
 
 	//-------------------------
+	// Note Color Definitions
+	//-------------------------
+	// Store stable names in level data instead of raw CSS colors.
+	// This lets the visual colors change later without rewriting levels.
+	const NOTE_COLORS = Object.freeze({
+		yellow : {
+			label : 'Yellow',
+			fill  : '#ffd95a',
+			edge  : '#8a6a00'
+			},
+		red : {
+			label : 'Red',
+			fill  : '#ff7b72',
+			edge  : '#8c1d18'
+			},
+		blue : {
+			label : 'Blue',
+			fill  : '#79c7ff',
+			edge  : '#175a88'
+			},
+		green : {
+			label : 'Green',
+			fill  : '#7ee787',
+			edge  : '#276b32'
+			},
+		purple : {
+			label : 'Purple',
+			fill  : '#c49cff',
+			edge  : '#65439a'
+			},
+		gray : {
+			label : 'Gray',
+			fill  : '#b8bec9',
+			edge  : '#4c5360'
+			}
+		});
+
+	// Normalize unknown or missing values from older level files.
+	// RETURNS: [string] recognized note-color key.
+	// * color - requested color value.
+	const normalizeNoteColor = function( color ) {
+		color = String( color ?? '' ).toLowerCase();
+		return NOTE_COLORS[color] ? color : 'yellow';
+	};
+
+	//-------------------------
 	// Create Note Form
 	//-------------------------
 	// Generate the curator form used to edit a creator note.
@@ -102,7 +148,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 		//--------------------------------
 		// Create the same form container used by hook entities.
 		const form = new JestForm( client );
-		form.build();
+		form.build(); // build the form
 
 		//--------------------------------
 		// Create Coordinate Fields
@@ -129,6 +175,22 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			input.panel.addAttribute( 'data-tooltip', numFields[key] );
 			form.addField( key, input );
 		}
+
+		//--------------------------------
+		// Create Note Color Dropdown
+		//--------------------------------
+		// Store a stable color name such as "yellow" or "blue".
+		const color = new JestInputSelect( client, 'color', null, 'yellow', 'Note Color' );
+
+		color.build( 'input-color' );
+		color.panel.addAttribute( 'data-tooltip', 'Note Color' );
+
+		// Add each configured note color to the dropdown.
+		for ( const [value,definition] of Object.entries(NOTE_COLORS) )
+			color.addOption( value, definition.label );
+
+		// Add the dropdown to the note form.
+		form.addField( 'color', color );
 
 		//--------------------------------
 		// Create Body Field
@@ -531,7 +593,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			// Add Entities Controller Form
 			//-------------------------
 			// Add create button to curator.
-			curator.toolbar.createButton( { name: 'create', text: '+ Entity' } );
+			curator.toolbar.createButton( { name: 'create', text: 'Create' } );
 			curator.toolbar.buttons.create.register(
 				'click', 'create-entity',
 				() => curator.emit( 'btnCreate' )
@@ -823,15 +885,17 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							break; }
 						case 'note': {
 							// Access the selected note's editing form.
-							const form = display.target;
+							const form  = display.target;
 
 							//--------------------------------
 							// Capture Edited Values
 							//--------------------------------
 							// Read the note body and marker coordinates.
-							const body = String( form.getValue('body') ?? '' );
-							const x    = Number( form.getValue('x') );
-							const y    = Number( form.getValue('y') );
+							const body  = String( form.getValue('body') ?? '' );
+							// Read the selected visual color.
+							const color = normalizeNoteColor( form.getValue('color') );
+							const x     = Number( form.getValue('x') );
+							const y     = Number( form.getValue('y') );
 
 							// Reject invalid marker coordinates.
 							if ( !Number.isFinite(x) || !Number.isFinite(y) )
@@ -842,6 +906,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							//--------------------------------
 							// Apply the edited note values.
 							object.updateData( 'body', body );
+							object.updateData( 'color', color );
 							object.updateData( 'x', x );
 							object.updateData( 'y', y );
 
@@ -1082,6 +1147,21 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							default     : 0
 						},
 						{
+							name    : 'color',
+							type    : 'select',
+							label   : 'Note Color',
+							default : 'yellow',
+							options :
+								[
+									{ value: 'yellow', label: 'Yellow' },
+									{ value: 'red',    label: 'Red' },
+									{ value: 'blue',   label: 'Blue' },
+									{ value: 'green',  label: 'Green' },
+									{ value: 'purple', label: 'Purple' },
+									{ value: 'gray',   label: 'Gray' }
+								]
+						},
+						{
 							name        : 'body',
 							type        : 'textarea',
 							label       : 'Note',
@@ -1130,11 +1210,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const body  = String( modal.inputs.body.getValue() ?? '' );
 					const x     = Number( modal.inputs.x.getValue() );
 					const y     = Number( modal.inputs.y.getValue() );
+					// Read and normalize the selected note color.
+					const color = normalizeNoteColor( modal.inputs.color.getValue() );
 
 					// Reject invalid marker coordinates.
 					if ( !Number.isFinite(x) || !Number.isFinite(y) ) {
 						alert( 'Enter valid numeric X and Y coordinates.' );
-						return false;
+						return false; // abort
 					}
 
 					//--------------------------------
@@ -1144,8 +1226,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						client.addNote(
 							tool,
 							{
-								body, x, y,
-								readonly : false
+							body, color, x, y,
+							readonly: false
 							});
 
 					if ( !object ) return false;
@@ -1165,7 +1247,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Notify other note listeners.
 					curator.emit( 'manual:note:added', null, object );
 					client.soundboard.playSound( 'jest_success', 'mp3', 1.1 );
-					modal.close();
+					modal.close(); // close the modal
 					return true;
 				});
 
@@ -1355,6 +1437,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					}
 					else if ( data.type==='note' ) {
 						form.setValue( 'body', data.body ?? '' );
+						form.setValue( 'color', normalizeNoteColor(data.color) );
 					}
 
 					//--------------------------------
@@ -1374,6 +1457,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					}
 					else if ( data.type==='note' ) {
 						form.fields.body.setReadonly( readonly );
+						form.fields.color.setReadonly( readonly );
 					}
 				});
 
@@ -1483,9 +1567,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							if ( selected ) {
 								// Compare editable fields against saved note data.
 								const compare	= {
-									body : 'body',
-									x    : 'x',
-									y    : 'y'
+									body  : 'body',
+									color : 'color',
+									x     : 'x',
+									y     : 'y'
 									};
 
 								// Enable Apply only when an editable note has changes.
@@ -1774,21 +1859,22 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const markerH    = noteMarker.h * zoom;
 
 					const imageReady =
-						Boolean(
-							noteImage?.canvas && noteImage.skim('image')==='drawn'
-							);
+						Boolean( noteImage?.canvas && noteImage.skim('image')==='drawn' );
 
 					//--------------------------------
 					// Render Notes
 					//--------------------------------
 					for ( const item of items ) {
-						const data = item.data;
-						const x    = Number(data.x) * units;
-						const y    = Number(data.y) * units;
+						const data  = item.data;
+						// Resolve the note's stored color definition.
+						const colorName = normalizeNoteColor( data.color );
+						const color = NOTE_COLORS[colorName];
+						const x     = Number(data.x) * units;
+						const y     = Number(data.y) * units;
 
 						// Ignore malformed note coordinates.
 						if ( !Number.isFinite(x) || !Number.isFinite(y) )
-							continue;
+							continue; // skip
 
 						editorCtx.save();
 						editorCtx.globalAlpha = 1;
@@ -1797,6 +1883,14 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						//--------------------------------
 						// Draw Shared Note Image
 						//--------------------------------
+						// Keep notes visible when the optional asset is missing.
+						editorCtx.fillStyle   = color.fill;
+						editorCtx.strokeStyle = color.edge;
+						editorCtx.lineWidth   = 1;
+						editorCtx.fillRect( x, y, markerW, markerH );
+						editorCtx.strokeRect( x+0.5, y+0.5, markerW-1, markerH-1 );
+
+						// A transparent PNG works best because the selected color remains visible.
 						if ( imageReady ) {
 							editor.draw(
 								noteImage.canvas,
@@ -1812,26 +1906,6 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 								markerH
 								);
 						}
-						else {
-							// Keep notes visible when the optional asset is missing.
-							editorCtx.fillStyle   = '#ffd95a';
-							editorCtx.strokeStyle = '#8a6a00';
-							editorCtx.lineWidth   = 1;
-
-							editorCtx.fillRect(
-								x,
-								y,
-								markerW,
-								markerH
-								);
-
-							editorCtx.strokeRect(
-								x+0.5,
-								y+0.5,
-								markerW-1,
-								markerH-1
-								);
-						}
 
 						//--------------------------------
 						// Draw Selection
@@ -1840,16 +1914,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							const offset = (e.tickCount*0.5) % 10;
 
 							editorCtx.lineWidth      = 2;
-							editorCtx.strokeStyle    = 'rgba(255,120,0,0.95)';
+							editorCtx.strokeStyle    = color.fill;
 							editorCtx.setLineDash( [6,4] );
 							editorCtx.lineDashOffset = offset;
-
-							editorCtx.strokeRect(
-								x-2,
-								y-2,
-								markerW+4,
-								markerH+4
-								);
+							editorCtx.strokeRect( x-2, y-2, markerW+4, markerH+4 );
 						}
 
 						//--------------------------------
@@ -1862,13 +1930,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							editorCtx.strokeStyle    = '#000';
 							editorCtx.setLineDash( [4,4] );
 							editorCtx.lineDashOffset = -offset;
-
-							editorCtx.strokeRect(
-								x-3,
-								y-3,
-								markerW+6,
-								markerH+6
-								);
+							editorCtx.strokeRect( x-3, y-3, markerW+6, markerH+6 );
 						}
 
 						//--------------------------------
@@ -1882,19 +1944,16 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 									.trim();
 
 							const line1 = preview.slice(0,42) || 'Untitled note';
-							const line2 =
-								preview.length>42
-									? preview.slice(42,84)
-									: '';
+							const line2 = preview.length>42 ? preview.slice(42,84) : '';
 
-							const boxX = x + markerW + 8;
-							const boxY = y;
-							const boxW = 260;
-							const boxH = line2 ? 46 : 30;
+							const boxX  = x + markerW + 8;
+							const boxY  = y;
+							const boxW  = 260;
+							const boxH  = line2 ? 46 : 30;
 
 							editorCtx.setLineDash( [] );
 							editorCtx.fillStyle   = 'rgba(30,30,30,0.92)';
-							editorCtx.strokeStyle = 'rgba(255,217,90,0.95)';
+							editorCtx.strokeStyle = color.fill;
 
 							editorCtx.fillRect(
 								boxX,
@@ -1912,20 +1971,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 							editorCtx.fillStyle = '#fff';
 							editorCtx.font      = '12px sans-serif';
+							editorCtx.fillText( line1, boxX+8, boxY+18 );
 
-							editorCtx.fillText(
-								line1,
-								boxX+8,
-								boxY+18
-								);
-
-							if ( line2 ) {
-								editorCtx.fillText(
-									line2,
-									boxX+8,
-									boxY+35
-									);
-							}
+							if ( line2 )
+								editorCtx.fillText( line2, boxX+8, boxY+35 );
 						}
 
 						editorCtx.restore();
@@ -1979,11 +2028,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							curator.addObject(
 								'note',
 								{
-									file     : file.skey,
-									body     : item.body ?? '',
-									x        : item.x ?? 0,
-									y        : item.y ?? 0,
-									readonly : false
+								file     : file.skey,
+								body     : item.body ?? '',
+								color    : normalizeNoteColor(item.color),
+								x        : item.x ?? 0,
+								y        : item.y ?? 0,
+								readonly : false
 								});
 
 						// Show its first meaningful line in the curator.
@@ -2091,6 +2141,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Normalize the persistent note properties.
 				data.file     = s.fileKey;
 				data.body     = String( data.body ?? '' );
+				note.color    = normalizeNoteColor( note.color );
 				data.x        = Number( data.x ?? 0 );
 				data.y        = Number( data.y ?? 0 );
 				data.readonly = data.readonly===true;
@@ -2604,10 +2655,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Position the new entity at the visible center.
 				// Preserve its copied script and image path.
 				const data   = {
-					path	: snapshot.path ?? '',
-					script	: snapshot.script ?? '',
-					x		: Math.round( center.x*4 ) / 4,
-					y		: Math.round( center.y*4 ) / 4
+					path   : snapshot.path ?? '',
+					script : snapshot.script ?? '',
+					x      : Math.round( center.x*4 ) / 4,
+					y      : Math.round( center.y*4 ) / 4
 					};
 
 				//--------------------------------

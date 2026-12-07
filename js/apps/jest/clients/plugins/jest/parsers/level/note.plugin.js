@@ -47,14 +47,15 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 				subtype,
 				function( ctx, lines, i, result ) {
 					const tokens = lines[i].trim().split( /\s+/ );
-					if ( tokens.length<3 ) {
+					if ( tokens.length<4 ) {
 						console.warn( `${subtype} parse error: Invalid note header: ${lines[i]}` );
 						return i + 1;
 					}
 
 					// Parse coordinates explicitly as numbers.
-					const x = Number( tokens[1] );
-					const y = Number( tokens[2] );
+					const x     = Number( tokens[1] );
+					const y     = Number( tokens[2] );
+					const color = tokens[3];
 					i++;
 
 					const codeLines = [];
@@ -65,9 +66,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					const key = subtype.toLowerCase(); // "note"
 					if ( !result[key] ) result[key] = [];
 					result[key].push({
-						x    : x,
-						y    : y,
-						body : codeLines.join('\n')
+						x     : x,
+						y     : y,
+						color : color,
+						body  : codeLines.join('\n')
 						});
 
 					return i;
@@ -87,13 +89,14 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					// Iterate each note and encode it.
 					for ( const item of notes ) {
 						// Access curator object data.
-						const note = item.data ?? item;
+						const note  = item.data ?? item;
 						// Normalize the note coordinates into numeric values.
-						const x    = Number( note.x );
-						const y    = Number( note.y );
+						const x     = Number( note.x );
+						const y     = Number( note.y );
+						const color = note.color;
 
 						// Serialize the note header using fixed token positions.
-						lines.push( `NOTE ${x} ${y}` );
+						lines.push( `NOTE ${x} ${y} ${color}` );
 
 						//--------------------------------
 						// Serialize Note Script

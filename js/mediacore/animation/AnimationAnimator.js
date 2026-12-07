@@ -11,8 +11,8 @@ console.log( 'jestAlert: js/mediacore/animation/AnimationAnimator.js loaded' );
 // Manages a pile of animations for sequential updates.
 class AnimationAnimator {
 	// Declare properties
-	canvas			= null;				// ElementCanvas [object] (for CanvasRenderingContext2D [object] drawing)
-	animations		= new Set();		// [object] Set of animations to manage & update sequentially.
+	canvas      = null;        // ElementCanvas [object] (for CanvasRenderingContext2D [object] drawing)
+	animations  = new Set();   // [object] Set of animations to manage & update sequentially.
 
 	// Initializes the Sequencer.
 	// RETURNS: [void].
@@ -22,7 +22,7 @@ class AnimationAnimator {
 	// Canvas Management
 	//-------------------------
 	// Sets the canvas element
-	// * canvas		- [object] Canvas element to set
+	// * canvas  - [object] Canvas element to set
 	setCanvas( canvas ) {
 		if ( !(canvas instanceof HTMLCanvasElement) )
 			throw new Error( 'Invalid canvas element' );
@@ -34,42 +34,50 @@ class AnimationAnimator {
 	//-------------------------
 	// Adds an animation to the stack of animations.
 	// RETURNS: [void].
-	// * animation		- [object] Animation instance to add.
+	// * animation  - [object] Animation instance to add.
 	add( animation ) {
 		this.animations.add( animation ); // Add animation
 	}
 
 	// Removes an animation from the stack of animations.
 	// RETURNS: [void].
-	// * animation		- [object] Animation instance to remove.
+	// * animation  - [object] Animation instance to remove.
 	remove( animation ) {
 		this.animations.delete( animation ); // Remove animation
 	}
-
+	
 	//-------------------------
-	// Rendering Methods
+	// Render Animation Views
 	//-------------------------
 	// Renders all animation views passed to the method.
 	// RETURNS: [void].
-	// * e		- Ticker data [object] {}
-	// 		* elapsedTime	- [int] how much time has passed since the ticker started.
-	// 		* tickDelay		- [int] how much time between each tick (ie. 60ms)
-	// 		* tickCount		- [int] how many ticks have occurred
-	// * views	- [array] of AnimationViews to render
+	// * e     - [object] Ticker event data.
+	// * views - [array] of AnimationViews to render.
 	render( e, views ) {
-		// Iterate each animation view & render it.
-		for ( const name in views ) {
-			// Access view & update it
-			const view	= views[name];
-			if ( typeof view.update==='function' )
-				view.update( e.tickDelay );
-			else console.warn( 'Animation view missing update method' );
+		// Require a valid array containing at least one view.
+		if ( !Array.isArray( views ) || views.length<1 )
+			return;
+
+		//-----------------------------------------
+		// Iterate & update animation views
+		//-----------------------------------------
+		// Use for...of to iterate actual array entries,
+		// excluding inherited array prototype methods.
+		for ( const view of views ) {
+			// Ensure the view supports animation updates.
+			if ( typeof view?.update!=='function' ) {
+				console.warn( 'Animation view missing update method:', view );
+				continue;
+			}
+
+			// Advance the animation by the ticker delay.
+			view.update( e.tickDelay );
 		}
 	}
 
 	// Draws all animation(s).
 	// RETURNS: [void].
-	// *views	- [array] of AnimationViews to draw
+	// *views - [array] of AnimationViews to draw
 	draw( views=null ) {
 		// Determine if canvas is set
 		if ( !this.canvas || !this.canvas.el ) {

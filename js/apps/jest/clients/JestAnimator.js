@@ -914,20 +914,20 @@ JestAppsRegistry.AppJestAnimator =
 			// Render JANI Inside of Animator
 			//---------------------------------
 			// Draw all relevant animation view(s)
-			let views	= [];
-			const view	= state.jani.animation.getView( 'default' );
+			let views   = [];
+			const view  = state.jani.animation.getView( 'default' );
 			views.push( view );
 			// Sort by Y depth — lower Y = in front (higher Z)
 			views.sort(
 				(a,b) => {
-					const ay	= Math.round( a.globalY );
-					const by	= Math.round( b.globalY );
+					const ay = Math.round( a.globalY );
+					const by = Math.round( b.globalY );
 					return ay - by;
 				});
 			//console.log( `${view.globalX},${view.globalY}` );
 			// Render animation views & draw them.
-			this.animator.render( e, views );	// render views
-			this.animator.draw( views );		// draw views
+			this.animator.render( e, views );  // render views
+			this.animator.draw( views );       // draw views
 
 			//---------------------------------
 			// Emit Final Event(s)

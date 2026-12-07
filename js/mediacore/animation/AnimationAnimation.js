@@ -28,10 +28,10 @@ class AnimationAnimation extends AnimationObject {
 	// Instantiation
 	//-------------------------
 	// Construct the [object].
-	// * name		- [string] Name of the animation.
+	// * name  - [string] Name of the animation.
 	constructor( name ) {
 		super();				// call parent constructor
-		this.name	= name;		// assign the animation name
+		this.name = name;		// assign the animation name
 		// Ensure at least one frame & layer exists:
 		this.createFrame();		// creates exactly 1 frame
 	}
@@ -42,14 +42,14 @@ class AnimationAnimation extends AnimationObject {
 	// Enable looping for the animation.
 	// RETURNS: [void].
 	loopOn() {
-		this.loop	= true;
+		this.loop = true;
 		//console.log( `Animation "${this.name}" set to loop.` );
 	}
 
 	// Disable looping for the animation.
 	// RETURNS: [void].
 	loopOff() {
-		this.loop	= false;
+		this.loop = false;
 		//console.log( `Animation "${this.name}" set to stop looping.` );
 	}
 
@@ -96,8 +96,8 @@ class AnimationAnimation extends AnimationObject {
 	// - animation group registry
 	//
 	// RETURNS: [boolean] true on success
-	// * oldName	- [string] existing group name
-	// * newName	- [string] new group name
+	// * oldName  - [string] existing group name
+	// * newName  - [string] new group name
 	renameGroup( oldName, newName ) {
 		//--------------------------------
 		// Validate Argument(s)
@@ -147,7 +147,7 @@ class AnimationAnimation extends AnimationObject {
 	//-------------------------
 	// Adds a sprite to this layer.
 	// RETURNS: [void].
-	// * sprite		- Sprite [object] to add to layer.
+	// * sprite  - Sprite [object] to add to layer.
 	addSprite( sprite ) {
 		// Require sprite id.
 		if ( !sprite || sprite.id==null )
@@ -162,7 +162,7 @@ class AnimationAnimation extends AnimationObject {
 
 	// Retrieves a sprite by index
 	// RETURNS: [object|null] AnimationSprite or [null] if not found.
-	// * id		- [int] id of the sprite to retrieve
+	// * id  - [int] id of the sprite to retrieve
 	getSpriteByID( id ) {
 		// Get sprite by id.
 		return this.sprites[id] ?? null; // return [null] if id invalid
@@ -170,7 +170,7 @@ class AnimationAnimation extends AnimationObject {
 
 	// Removes a sprite from this layer.
 	// RETURNS: [void].
-	// * sprite		- [AnimationSprite] to remove from layer.
+	// * sprite  - [AnimationSprite] to remove from layer.
 	removeSprite( sprite ) {
 		// Require sprite id.
 		if ( !sprite ) return false;
@@ -213,9 +213,8 @@ class AnimationAnimation extends AnimationObject {
 		//--------------------------------
 		// Loop in case a previously used ID was reinserted manually
 		let id;
-		do {
-			id = this._spriteIdCounter++;
-		} while ( this.sprites[ id ] ); // ensure not in use (paranoid check)
+		do { id = this._spriteIdCounter++;
+		} while ( this.sprites[id] ); // ensure not in use (paranoid check)
 		// Return the safe, unique ID
 		return id;
 	}
@@ -239,7 +238,7 @@ class AnimationAnimation extends AnimationObject {
 	//-------------------------
 	// Adds an animation view configuration to the pile.
 	// RETURNS: [object] AnimationView on success else [null] on fail.
-	// * name		- [string] Value of view name (e.g. 'user').
+	// * name  - [string] Value of view name (e.g. 'user').
 	addView( name ) {
 		// Validate arguments
 		if ( !jsos.argue('name',name,'string') ) return null;
@@ -253,20 +252,20 @@ class AnimationAnimation extends AnimationObject {
 		// Set groups.
 		for ( const key in this.groups )
 			view.setGroup( key, this.groups[key] );
-		this.views[name] = view;	// Add to pile
-		return view;				// Return view [object]
+		this.views[name] = view;  // Add to pile
+		return view;              // Return view [object]
 	}
 
 	// Adds an animation view configuration to the pile.
 	// RETURNS: [object] AnimationView on success else [null] on fail.
-	// * name		- [string] Value of view name (e.g. 'user').
+	// * name  - [string] Value of view name (e.g. 'user').
 	getView( name ) {
 		return name in this.views ? this.views[name] : null;
 	}
 
 	// Removes an animation configuration (e.g. "AnimationView") from the pile.
 	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * name		- [string] Value of view name (e.g. 'user').
+	// * name  - [string] Value of view name (e.g. 'user').
 	removeView( name ) {
 		// Remove view if it exists
 		if ( this.views?.[name] )

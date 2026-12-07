@@ -48,17 +48,17 @@ class AnimationView extends AnimationObject {
 	//-------------------------
 	// Set animation frame
 	// RETURNS: [this].
-	// *index	- [int] value of frame to set to.
+	// *index  - [int] value of frame to set to.
 	setFrameIndex( index ) {
 		// Set [null] if no frames exist.
 		if ( this.animation.frames.length>0 ) {
 			// Confine index to bounds of possible [array] indices
-			index	= Math.min( this.animation.frames.length-1, index );
-			index	= Math.max( 0, index );
+			index  = Math.min( this.animation.frames.length-1, index );
+			index  = Math.max( 0, index );
 			// Set the frame
-			this.frame	= this.animation.frames[index];
+			this.frame  = this.animation.frames[index];
 		}
-		else this.frame	= null;
+		else this.frame = null;
 		return this; // return `this` for chaining
 	}
 
@@ -150,8 +150,8 @@ class AnimationView extends AnimationObject {
 	// Adjusts this._layerIndex to maintain the same layer after a layer is inserted or removed.
 	// Call this BEFORE insert/remove happens.
 	// RETURNS: [int] new adjusted index.
-	// * modifiedIndex	– [int] index where insertion or removal is occurring
-	// * isInsert		– [bool] true if inserting, false if removing
+	// * modifiedIndex – [int] index where insertion or removal is occurring
+	// * isInsert      – [bool] true if inserting, false if removing
 	adjustSelectedLayerIndex( modifiedIndex, isInsert ) {
 		//--------------------------------
 		// Invalid State Handling
@@ -178,9 +178,9 @@ class AnimationView extends AnimationObject {
 		//--------------------------------
 		// If removing an existing layer, adjust selected index accordingly.
 		if ( modifiedIndex<this._layerIndex )
-			this._layerIndex--;		// Pull back index
+			this._layerIndex--;     // Pull back index
 		else if ( modifiedIndex===this._layerIndex )
-			this._layerIndex = -1;	// Selection deleted
+			this._layerIndex = -1;  // Selection deleted
 		// else: no change
 
 		// Return the current selected index.
@@ -197,7 +197,7 @@ class AnimationView extends AnimationObject {
 			//console.warn( `Animation "${this.name}" is already playing.` );
 			return this;
 		}
-		this.playing	= true;
+		this.playing = true;
 		//console.log( `Animation "${this.name}" started.` );
 		return this;
 	}
@@ -224,7 +224,7 @@ class AnimationView extends AnimationObject {
 	// Enable the animation.
 	// RETURNS: [this].
 	enable() {
-		this.active		= true;
+		this.active = true;
 		//console.log( `Animation "${this.name}" enabled.` );
 		return this;
 	}
@@ -232,7 +232,7 @@ class AnimationView extends AnimationObject {
 	// Disable the animation.
 	// RETURNS: [this].
 	disable() {
-		this.active		= false;
+		this.active = false;
 		//console.log( `Animation "${this.name}" disabled.` );
 		return this;
 	}
@@ -240,11 +240,11 @@ class AnimationView extends AnimationObject {
 	// Reset the animation to the start.
 	// RETURNS: [this].
 	reset() {
-		this.time			= 0;		// reset the playhead
-		this.progress		= 0;		// reset playhead progress % tracking
-		this._clocks.start	= null;		// reset the start time
-		this.frame			= this.animation.frames[0]; // reset to first frame
-		this.pause().disable();			// pause & disable the animation
+		this.time          = 0;         // reset the playhead
+		this.progress      = 0;         // reset playhead progress % tracking
+		this._clocks.start = null;      // reset the start time
+		this.frame         = this.animation.frames[0]; // reset to first frame
+		this.pause().disable();          // pause & disable the animation
 		//console.log( `Animation "${this.name}" reset.` );
 		return this;
 	}
@@ -271,25 +271,25 @@ class AnimationView extends AnimationObject {
 		// Check if the animation has completed
 		if ( this.time>=this.animation.duration ) {
 			if ( this.animation.loop ) {
-				this.time	%= this.animation.duration; // Wrap around for looping animations
+				this.time %= this.animation.duration; // Wrap around for looping animations
 			}
-			else this.complete();			// Animation complete
+			else this.complete(); // Animation complete
 		}
 		// Calculate progress as a percentage (if needed for sprites)
-		const progress	= this.time / this.animation.duration;
+		const progress = this.time / this.animation.duration;
 		//-------------------------
 		// Calculate Current Frame
 		//-------------------------
 		// Determine the current frame based on time
-		let elapsed		= this.time;
-		let index		= 0;
+		let elapsed = this.time;
+		let index   = 0;
 		for ( const frame of this.animation.frames ) {
 			if ( elapsed<frame.duration ) {
-				this.frame	= frame;
+				this.frame = frame;
 				break;
 			}
 			index++;
-			elapsed -= frame.duration;		// Reduce elapsed time by the frame's duration
+			elapsed -= frame.duration; // Reduce elapsed time by the frame's duration
 		}
 	}
 
@@ -303,8 +303,8 @@ class AnimationView extends AnimationObject {
 		//-------------------------
 		// Complete Animation
 		//-------------------------
-		this.time	 = this.animation.duration; // Cap time at the end
-		this.pause();	      				// Pause the animation
-		this.emit( 'complete' );			// Emit end of sequence callback(s)
+		this.time = this.animation.duration; // Cap time at the end
+		this.pause();                        // Pause the animation
+		this.emit( 'complete' );             // Emit end of sequence callback(s)
 	}
 }

@@ -2238,6 +2238,22 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			proto.copyLevelMarquee = function( tool ) {
 				// Block action if app is busy.
 				if ( this.busy() ) return; // app busy‐gate
+				//--------------------------------
+				// Validate Marquee Selection
+				//--------------------------------
+				// Require an active selected or floating marquee.
+				const mode = tool.skim( 'mode' );
+				if ( !['selected','floating'].includes(mode) )
+					return false; // no active selection
+
+				// Require a valid selection mask before copying.
+				if ( !Array.isArray(tool.mask) || !tool.mask.length )
+					return false; // no valid mask
+
+				// Require valid selection dimensions.
+				const bounds = tool.anchor.getBounds();
+				if ( !bounds || bounds.w<=0 || bounds.h<=0 )
+					return false; // empty selection
 
 				//--------------------------------
 				// Check If Copy Possible

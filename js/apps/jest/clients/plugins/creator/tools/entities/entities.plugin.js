@@ -1979,9 +1979,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							let boxW    = 260;
 							let boxH    = line2 ? 46 : 30;
 
-							// Clamp message preview coordinates.
+							// Clamp preview coordinates to inside the canvas.
 							if ( boxX+boxW>bounds.w )
 								boxX = x - 8 - boxW;
+							if ( boxY+boxH>bounds.h )
+								boxY = bounds.h - boxH;
 
 							editorCtx.setLineDash( [] );
 							editorCtx.fillStyle   = 'rgba(30,30,30,0.92)';

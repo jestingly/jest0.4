@@ -274,12 +274,12 @@ class JestTile extends JestGamepiece {
 			throw new RangeError( `Unsupported tile rotation: ${degrees}` );
 
 		// One quarter turn occupies eight of the 32 angle steps.
-		const steps     = degrees / (360 / JestTile.angles);
+		const steps     = degrees / (360/JestTile.angles);
 
 		// Keep the reflection bit and wrap only the rotation portion.
 		const reflected = this.o >= JestTile.angles;
 		const angle     = this.o % JestTile.angles;
-		const next      = ((angle + steps) % JestTile.angles + JestTile.angles) % JestTile.angles;
+		const next      = ((angle+steps) % JestTile.angles + JestTile.angles) % JestTile.angles;
 
 		return this.setOrientation( (reflected ? JestTile.angles : 0) + next );
 	}
@@ -329,10 +329,7 @@ class JestTile extends JestGamepiece {
 		// A screen-space horizontal mirror negates the angle.
 		// A vertical mirror negates it and adds a half turn.
 		const halfTurn = JestTile.angles/2;
-		const invertedAngle =
-			axis==='horizontal'
-				? -angle
-				: halfTurn-angle;
+		const invertedAngle = axis==='horizontal' ? -angle : halfTurn-angle;
 
 		// Wrap the angle and toggle reflection.
 		const next =
@@ -346,8 +343,67 @@ class JestTile extends JestGamepiece {
 	// RETURNS: [JestTile] This tile.
 	invert( axis='horizontal' ) {
 		// Update orientation through its existing validation method.
-		return this.setOrientation(
-			JestTile.invertOrientation( this.o, axis )
-		);
+		return this.setOrientation( JestTile.invertOrientation(this.o,axis) );
+	}
+
+	//---------------------------------
+	// Clone Tile
+	//---------------------------------
+	// Construct an independent instance of a tile.
+	// Accepts both JestTile instances and stored tile records.
+	// RETURNS: [JestTile] Newly constructed tile.
+	// * client - [object] Application client.
+	// * tile   - [JestTile|object] Source tile.
+	static clone( client, tile ) {
+		// Preserve empty cells in sparse tile matrices.
+		if ( tile==null ) return null;
+
+		// Construct a genuine tile with its existing properties.
+		return new JestTile( client, {
+			x  : tile.x,
+			y  : tile.y,
+			tx : tile.tx,
+			ty : tile.ty,
+			ts : tile.ts,
+			o  : tile.o,
+			z  : tile.z,
+			t  : tile.t
+			});
+	}
+
+	//---------------------------------
+	// Clone Tile Matrix
+	//---------------------------------
+	// Construct an independent matrix of JestTile instances.
+	// RETURNS: [array] Two-dimensional tile matrix.
+	// * client - [object] Application client.
+	// * matrix - [array] Source tile matrix.
+	static cloneMatrix( client, matrix ) {
+		// Preserve an absent matrix.
+		if ( matrix==null ) return null;
+		// Construct an independent instance for every occupied cell.
+		return matrix.map(
+			row => row.map( tile=>JestTile.clone(client,tile) )
+			);
+	}
+
+	//---------------------------------
+	// Serialize Tile
+	//---------------------------------
+	// Return only the persistent properties of the tile.
+	// Exclude application references and runtime objects
+	// to prevent cyclic references during serialization.
+	// RETURNS: [object] Serializable tile properties.
+	toJSON() {
+		return {
+			x  : this.x,
+			y  : this.y,
+			tx : this.tx,
+			ty : this.ty,
+			ts : this.ts,
+			o  : this.o,
+			z  : this.z,
+			t  : this.t
+			};
 	}
 }

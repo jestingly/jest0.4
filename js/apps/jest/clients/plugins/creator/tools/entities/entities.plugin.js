@@ -180,14 +180,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 		// Create Note Color Dropdown
 		//--------------------------------
 		// Store a stable color name such as "yellow" or "blue".
-		const color = new JestInputSelect( client, 'color', null, 'yellow', 'Note Color' );
-
+		const color = new JestInputSelect( client, 'color', null, null, 'Note Color' );
 		color.build( 'input-color' );
 		color.panel.addAttribute( 'data-tooltip', 'Note Color' );
-
 		// Add each configured note color to the dropdown.
 		for ( const [value,definition] of Object.entries(NOTE_COLORS) )
 			color.addOption( value, definition.label );
+		color.selectOption( 'yellow' ); // auto-select yellow
 
 		// Add the dropdown to the note form.
 		form.addField( 'color', color );

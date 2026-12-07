@@ -1129,13 +1129,19 @@ class JestToolMarquee extends JestTool {
 				this.contents ?
 					{
 					...this.contents,
-					matrix: this.contents.matrix ? JestTileset.cloneMatrix(this.contents.matrix) : null
+					matrix :
+						this.contents.matrix
+							? JestTile.cloneMatrix(this.client,this.contents.matrix)
+							: null
 					}
 					: null,
 			anchor    : this.anchor.getBounds(),
 			transform :
-				this.transform
-					? structuredClone(this.transform)
+				this.transform ?
+					{
+					matrix : JestTile.cloneMatrix( this.client, this.transform.matrix ),
+					mask   : structuredClone(this.transform.mask)
+					}
 					: null
 		};
 	}
@@ -1153,11 +1159,27 @@ class JestToolMarquee extends JestTool {
 		this.bounds   = state?.bounds ? structuredClone(state.bounds) : null;
 		this.layerId  = state?.layerId ?? null;
 		this.mask     = state?.mask ? structuredClone(state.mask) : null;
+
+		// Restore the floating contents with genuine tile instances.
 		this.contents =
-			state?.contents ? {
+			state?.contents ?
+				{
 				...state.contents,
-				matrix : state.contents.matrix ? structuredClone(state.contents.matrix) : null
-				} : null;
+				matrix : JestTile.cloneMatrix( this.client, state.contents.matrix )
+				}
+				: null;
+
+		// Restore the original transform source, if one existed.
+		this.transform =
+			state?.transform ?
+				{
+				matrix : JestTile.cloneMatrix( this.client, state.transform.matrix ),
+				mask   : structuredClone(state.transform.mask)
+				}
+				: null;
+
+		// Discard any previous active transform gesture.
+		this.transformDrag = null;
 
 		// Restore anchor position & size.
 		const anchor  = state?.anchor ?? { x:0, y:0, w:0, h:0 };
@@ -1241,39 +1263,60 @@ class JestToolMarquee extends JestTool {
 	// * matrix	- Original 2D tile or mask matrix.
 	// * width	- [int] Requested output width in tiles.
 	// * height	- [int] Requested output height in tiles.
-	resampleMatrix( matrix, width, height ) {
-		// Reject malformed or empty inputs before calculating source coordinates.
+	resampleMatrix( matrix, width, height, originX=0, originY=0 ) {
+		// Reject empty or malformed matrices.
 		if ( !Array.isArray(matrix) || !matrix.length || !matrix[0]?.length )
-			return [];
+			return []; // abort
 
-		// Measure the original matrix.
+		// Measure the original source matrix.
 		const sourceHeight = matrix.length;
 		const sourceWidth  = matrix[0].length;
 
-		// Build every output cell directly from the original source matrix.
+		// Construct the destination matrix.
 		const output = [];
+		// Build every output cell directly from the original source matrix.
 		for ( let y=0; y<height; y++ ) {
+			// Determine the corresponding source row.
 			const sourceY  =
 				Math.min(
 					sourceHeight-1,
 					Math.floor( (y+0.5)*sourceHeight/height )
 					);
-			const row = [];
 
+			// Construct the destination row.
+			const row = [];
 			for ( let x=0; x<width; x++ ) {
+				// Determine the corresponding source column.
 				const sourceX =
 					Math.min(
 						sourceWidth-1,
 						Math.floor( (x+0.5)*sourceWidth/width )
 						);
-				// Clone tile objects so the preview cannot mutate the source snapshot.
-				row.push( structuredClone(matrix[sourceY][sourceX]) );
+
+				// Retrieve the original source cell.
+				const source = matrix[sourceY][sourceX];
+
+				// Preserve empty cells and primitive mask values.
+				if ( source==null || typeof source!=='object' ) {
+					row.push( source );
+					continue; // skip cloning
+				}
+
+				// Construct a genuine, independent JestTile.
+				const tile = JestTile.clone( this.client, source );
+
+				// Assign the tile its new destination coordinates.
+				tile.setPosition( originX+x, originY+y );
+
+				// Append the new tile instance.
+				row.push( tile );
 			}
-			// Push the row into the output.
+
+			// Append the completed destination row.
 			output.push( row );
 		}
 
-		// Return resampled matrix.
+		// Return the newly constructed matrix.
 		return output;
 	}
 
@@ -1291,7 +1334,7 @@ class JestToolMarquee extends JestTool {
 		// Subsequent transforms use the same snapshot until the selection drops.
 		if ( !this.transform ) {
 			this.transform = {
-				matrix : structuredClone(this.contents.matrix),
+				matrix : JestTile.cloneMatrix( this.client, this.contents.matrix ),
 				mask   : structuredClone(this.mask)
 				};
 		}
@@ -1363,10 +1406,28 @@ class JestToolMarquee extends JestTool {
 		if ( JSON.stringify(bounds)===JSON.stringify(this.bounds) )
 			return; // abort
 
-		// Always resample from the original matrix and mask, never the last preview.
-		const matrix = this.resampleMatrix( this.transform.matrix, bounds.w, bounds.h );
-		const mask   = this.resampleMatrix( this.transform.mask, bounds.w, bounds.h );
+		//------------------------------
+		// Resample Selection Contents
+		//------------------------------
+		// Construct tiles at their new level coordinates.
+		const matrix = this.resampleMatrix(
+			this.transform.matrix,
+			bounds.w,
+			bounds.h,
+			bounds.x,
+			bounds.y
+			);
 
+		// Resample the selection mask independently.
+		const mask = this.resampleMatrix(
+			this.transform.mask,
+			bounds.w,
+			bounds.h
+			);
+
+		//------------------------------
+		// Update Geometry & Tile Data
+		//------------------------------
 		// Update the floating selection's geometry and tile data together.
 		this.bounds  = bounds;
 		this.mask    = mask;

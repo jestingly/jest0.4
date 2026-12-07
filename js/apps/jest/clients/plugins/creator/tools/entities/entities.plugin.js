@@ -1896,6 +1896,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const drawPreview = function( item ) {
 						// Require a valid item.
 						if ( !item?.data ) return; // not found
+						if ( item.data.type!=='note' ) return; // wrong type
 
 						// Access item data.
 						const data  = item.data;

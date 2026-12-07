@@ -139,7 +139,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tiler/ui/tabbarFil
 					//--------------------------------
 					// Resize canvases to match active tab's level viewport.
 					this.layoutLevelWorkspace( nextView, workspace, sketchpad );
-
+					
 					//--------------------------------
 					// Switch Active File In Cabinet
 					//--------------------------------

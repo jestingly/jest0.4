@@ -44,7 +44,7 @@ JestAppsRegistry.AppJestAnimator =
 		// Setup the application.
 		// RETURNS: [boolean] `true` on success else `false` on fail.
 		async setup() {
-			await super.setup();	// call parent setup method
+			await super.setup(); // call parent setup method
 			return true;
 		}
 
@@ -688,6 +688,78 @@ JestAppsRegistry.AppJestAnimator =
 		//---------------------------------
 		// Rendering Method(s)
 		//---------------------------------
+		// Size the shared workspace for the active level and its previews.
+		// * view   - [JestFileViewEditorPainterLevel] Active level view.
+		// * editor - [ElementCanvas] Shared workspace canvas.
+		// * sketch - [ElementCanvas] Existing sketchpad for editing overlays.
+		layoutLevelWorkspace( view, editor, sketch ) {
+			// Resolve the active level's zoomed dimensions.
+			const display = view.anchor.getZoomed().display;
+			const w = Math.round( display.w );
+			const h = Math.round( display.h );
+
+			// Convert the requested tile padding to canvas pixels.
+			const value    = Number( this.settings.tiler?.editor?.padding ?? 8 );
+			const padTiles = Number.isFinite(value) ? value : 8;
+			const pad      =
+				Math.min(
+					w, h, Math.max( 0, Math.round(padTiles*display.units) )
+					);
+			let left   = 0;
+			let right  = 0;
+			let top    = 0;
+			let bottom = 0;
+
+			// Place the active level after its left and top margins.
+			// The rink bounds retain the active level's size and tile grid.
+			const levelGrid  = this.config.levelGrid;
+			editor.setRinkBounds( left, top, w, h, levelGrid, levelGrid );
+
+			// Size the shared canvas to the margins actually in use.
+			const workspaceW = left+w+right;
+			const workspaceH = top+h+bottom;
+
+			if ( editor.width!==workspaceW || editor.height!==workspaceH )
+				editor.resize( workspaceW, workspaceH );
+
+			// Keep editing overlays in active-level coordinates.
+			if ( sketch.width!==w || sketch.height!==h )
+				sketch.resize( w, h );
+		}
+
+		// Paint the linked levels and the active level into the same canvas.
+		// * view   - [JestFileViewEditorPainterLevel] Active level view.
+		// * editor - [ElementCanvas] Shared workspace canvas.
+		// * sketch - [ElementCanvas] Existing sketchpad for editing overlays.
+		drawLevelWorkspace( view, editor, sketch ) {
+			// Size and clear the workspace before drawing the current tab.
+			this.layoutLevelWorkspace( view, editor, sketch );
+			const { x, y, w, h } = editor.getRinkBounds();
+			editor.clear(); // wipe canvas clear
+			if ( !w || !h ) return;
+
+			//--------------------------------
+			// Draw Linked Level Layers
+			//--------------------------------
+			// Position each linked level relative to the active level.
+			const alpha = Number( this.settings.tiler?.editor?.paddingAlpha ?? 8 );
+			editor.setAlpha( alpha ); // soft translucent neighbor preview
+			const relationship = view.relationship;
+			if ( relationship?.size )
+				for ( const [direction,[dx,dy]] of Object.entries(JestFileRelationshipLevel.directions) )
+					this.drawView(
+						editor, relationship.getView(direction),
+						x+dx*w, y+dy*h, w, h
+						);
+
+			// Draw the active level at the editable origin.
+			editor.setAlpha( 1 ); // solid interior editor rendering
+			this.drawView( editor, view, x, y, w, h );
+		}
+
+		//---------------------------------
+		// Rendering Method(s)
+		//---------------------------------
 		// Draw the central gameboard.
 		// RETURNS: [void].
 		// * e	- Ticker event [object] data about frame.
@@ -696,11 +768,11 @@ JestAppsRegistry.AppJestAnimator =
 			// Check State & Status
 			//---------------------------------
 			// Get active state info.
-			let state	= this.getState(); // get current program state
+			let state = this.getState(); // get current program state
 			let snapshot, report, mode, enabled, key;
 			// If no selection is made, return null.
-			enabled		= this.skim( 'enabled' );
-			mode		= this.skim( 'mode' );
+			enabled   = this.skim( 'enabled' );
+			mode      = this.skim( 'mode' );
 			if ( !enabled ) return null;
 
 			//---------------------------------
@@ -723,9 +795,7 @@ JestAppsRegistry.AppJestAnimator =
 			const sketchCtx = sketch.el.getContext( '2d' );
 
 			// Emit pre-draw hooks.
-			this.emit( 'predraw', null,
-				e, state, enabled, mode,
-				editorCtx, sketchCtx );
+			this.emit( 'predraw', null, e, state, enabled, mode, editorCtx, sketchCtx );
 
 			//---------------------------------
 			// Draw Depending Upon Mode
@@ -741,100 +811,100 @@ JestAppsRegistry.AppJestAnimator =
 						//--------------------------------
 						// CONFIGURABLE GRID OPTIONS
 						//--------------------------------
-						const canvasW		= editor.el.width;	// Width of the centered rectangle
-						const canvasH		= editor.el.height;	// Height of the centered rectangle
-						const gridW			= this.config.janiSpan;	// Width of the centered rectangle
-						const gridH			= this.config.janiSpan;	// Height of the centered rectangle
-						const canvasColor	= '#dd2e29';		// Color of the canvas background color
-						const borderColor	= '#ffffff';		// Color of the rectangle border
-						const dashColor		= '#ffffff';		// Color of the inner dashed cross
-						const guideColor	= '#e98f8d';		// Color of the guide lines to canvas edges
+						const canvasW      = editor.el.width;      // Width of the centered rectangle
+						const canvasH      = editor.el.height;     // Height of the centered rectangle
+						const gridW        = this.config.janiSpan; // Width of the centered rectangle
+						const gridH        = this.config.janiSpan; // Height of the centered rectangle
+						const canvasColor  = '#dd2e29';    // Color of the canvas background color
+						const borderColor  = '#ffffff';    // Color of the rectangle border
+						const dashColor    = '#ffffff';    // Color of the inner dashed cross
+						const guideColor   = '#e98f8d';    // Color of the guide lines to canvas edges
 
-						const borderWidth	= 1;				// width of center square guide
-						const dashWidth		= 1;				// width of dash lines
-						const guideWidth	= 1;				// width of edge-to-edge guidelines
-						const dashSpacing	= [5, 5];			// Dash pattern
+						const borderWidth  = 1;            // width of center square guide
+						const dashWidth    = 1;            // width of dash lines
+						const guideWidth   = 1;            // width of edge-to-edge guidelines
+						const dashSpacing  = [5, 5];       // Dash pattern
 
 						//--------------------------------
 						// CLEAR THE CANVAS
 						//--------------------------------
 						// Clear the canvas with an empty screen.
-						ctx.clearRect( 0, 0, canvasW, canvasH );
-						ctx.fillStyle	= canvasColor
-						ctx.fillRect( 0, 0, canvasW, canvasH );
+						editorCtx.clearRect( 0, 0, canvasW, canvasH );
+						editorCtx.fillStyle	= canvasColor
+						editorCtx.fillRect( 0, 0, canvasW, canvasH );
 
 						//--------------------------------
 						// CALCULATE GRID POSITION
 						//--------------------------------
-						const gridX		= (canvasW - gridW) / 2;
-						const gridY		= (canvasH - gridH) / 2;
+						const gridX = (canvasW - gridW) / 2;
+						const gridY = (canvasH - gridH) / 2;
 
 						//--------------------------------
 						// DRAW RECTANGLE OUTLINE
 						//--------------------------------
-						/*ctx.setLineDash( dashSpacing );
-						ctx.lineWidth	= dashWidth;
-						ctx.strokeStyle	= borderColor;
-						ctx.lineWidth	= borderWidth;
-						ctx.strokeRect( gridX, gridY, gridW, gridH );*/
+						/*editorCtx.setLineDash( dashSpacing );
+						editorCtx.lineWidth	= dashWidth;
+						editorCtx.strokeStyle	= borderColor;
+						editorCtx.lineWidth	= borderWidth;
+						editorCtx.strokeRect( gridX, gridY, gridW, gridH );*/
 
 						//--------------------------------
 						// DRAW INNER DASHED LINES (CENTER CROSS)
 						//--------------------------------
-						/*ctx.setLineDash( dashSpacing );
-						ctx.strokeStyle	= dashColor;
-						ctx.lineWidth	= dashWidth;
+						/*editorCtx.setLineDash( dashSpacing );
+						editorCtx.strokeStyle	= dashColor;
+						editorCtx.lineWidth	= dashWidth;
 
 						// Vertical middle line
-						ctx.beginPath();
-						ctx.moveTo( gridX + gridW/2, gridY );
-						ctx.lineTo( gridX + gridW/2, gridY + gridH );
-						ctx.stroke();
+						editorCtx.beginPath();
+						editorCtx.moveTo( gridX + gridW/2, gridY );
+						editorCtx.lineTo( gridX + gridW/2, gridY + gridH );
+						editorCtx.stroke();
 
 						// Horizontal middle line
-						ctx.beginPath();
-						ctx.moveTo( gridX, gridY + gridH/2 );
-						ctx.lineTo( gridX + gridW, gridY + gridH/2 );
-						ctx.stroke();
+						editorCtx.beginPath();
+						editorCtx.moveTo( gridX, gridY + gridH/2 );
+						editorCtx.lineTo( gridX + gridW, gridY + gridH/2 );
+						editorCtx.stroke();
 
-						ctx.setLineDash([]); // Reset dash style*/
+						editorCtx.setLineDash([]); // Reset dash style*/
 
 						//--------------------------------
 						// DRAW EXTENSION GUIDE LINES
 						//--------------------------------
 						// Set line drawing style
-						ctx.strokeStyle	= guideColor;
-						ctx.lineWidth	= guideWidth;
+						editorCtx.strokeStyle = guideColor;
+						editorCtx.lineWidth   = guideWidth;
 
 						// Top to canvas top (center X)
-						ctx.setLineDash( dashSpacing );
-						ctx.beginPath();
-						ctx.moveTo( gridX /*+ gridW/2*/, 0 );
-						ctx.lineTo( gridX /*+ gridW/2*/, canvasH );
-						ctx.stroke();
+						editorCtx.setLineDash( dashSpacing );
+						editorCtx.beginPath();
+						editorCtx.moveTo( gridX /*+ gridW/2*/, 0 );
+						editorCtx.lineTo( gridX /*+ gridW/2*/, canvasH );
+						editorCtx.stroke();
 
 						// Left to canvas left (center Y)
-						ctx.setLineDash( dashSpacing );
-						ctx.beginPath();
-						ctx.moveTo( 0, gridY );// + gridH/2 );
-						ctx.lineTo( canvasW, gridY );// + gridH/2 );
-						ctx.stroke();
+						editorCtx.setLineDash( dashSpacing );
+						editorCtx.beginPath();
+						editorCtx.moveTo( 0, gridY );// + gridH/2 );
+						editorCtx.lineTo( canvasW, gridY );// + gridH/2 );
+						editorCtx.stroke();
 
 						// Top to canvas top (center X)
-						ctx.setLineDash( dashSpacing );
-						ctx.beginPath();
-						ctx.moveTo( gridX + gridW, 0 );
-						ctx.lineTo( gridX + gridW, canvasH );
-						ctx.stroke();
+						editorCtx.setLineDash( dashSpacing );
+						editorCtx.beginPath();
+						editorCtx.moveTo( gridX + gridW, 0 );
+						editorCtx.lineTo( gridX + gridW, canvasH );
+						editorCtx.stroke();
 
 						// Left to canvas left (center Y)
-						ctx.setLineDash( dashSpacing );
-						ctx.beginPath();
-						ctx.moveTo( 0, gridY + gridH );
-						ctx.lineTo( canvasW, gridY + gridH );
-						ctx.stroke();
+						editorCtx.setLineDash( dashSpacing );
+						editorCtx.beginPath();
+						editorCtx.moveTo( 0, gridY + gridH );
+						editorCtx.lineTo( canvasW, gridY + gridH );
+						editorCtx.stroke();
 
-						ctx.setLineDash([]); // Reset dash style
+						editorCtx.setLineDash([]); // Reset dash style
 					}
 					break;
 				default: break; // no mode to draw
@@ -863,12 +933,8 @@ JestAppsRegistry.AppJestAnimator =
 			// Emit Final Event(s)
 			//---------------------------------
 			// Emit post-draw hooks.
-			this.emit( 'draw', null,
-				e, state, enabled, mode,
-				editorCtx, paletteCtx, sketchCtx );
-			this.emit( 'postdraw', null,
-				e, state, enabled, mode,
-				editorCtx, paletteCtx, sketchCtx );
+			this.emit( 'draw', null, e, state, enabled, mode, editorCtx, sketchCtx );
+			this.emit( 'postdraw', null, e, state, enabled, mode, editorCtx, sketchCtx );
 		}
 	};
 // Make JestAnimator globally accessible for plugins

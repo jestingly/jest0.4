@@ -285,7 +285,7 @@
 	}
 
 	.jest-window-viewport .tabbar button.x-button.active .button-close:hover {
-		background       : rgba( 255, 255, 255, 1 );
+		background       : rgba( 0, 0, 0, 0.3 );
 		color            : #f00;
 	}
 

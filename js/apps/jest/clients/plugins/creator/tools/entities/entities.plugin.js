@@ -244,6 +244,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			const tool = new JestToolEntities( client, subtype );
 			client.toolbox.registerTool( subtype, tool );
 			tool.build(); // build the tool
+			// Set the tool's grid to the default program-wide tile units.
+			tool.anchor.graticulate( client.config.tileGrid );
 
 			//-------------------------
 			// Entities Toolbar Button
@@ -523,8 +525,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						case 'note':
 							// Get editor bounds.
 							const bounds = editor.getRinkBounds(); // editor bounds
-							x = Math.max( Math.min(x,bounds.cols-1), 1 );
-							y = Math.max( Math.min(y,bounds.rows-1), 1 );
+							x = Math.max( Math.min(x,bounds.cols-2), 0 );
+							y = Math.max( Math.min(y,bounds.rows-2), 0 );
 							// Move object to clamped bounds.
 							object.updateData( 'x', x );
 							object.updateData( 'y', y );
@@ -1835,8 +1837,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			// This is one shared marker; individual notes do not own images.
 			const noteMarker = {
 				path : 'ui/note.png',
-				w    : 32,
-				h    : 32
+				w    : tool.anchor.units*2,
+				h    : tool.anchor.units*2
 				};
 
 			// Resolve the remote note-marker asset.

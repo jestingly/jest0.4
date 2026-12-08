@@ -62,6 +62,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			inputCrosshair.build( 'input-crosshair' );
 			optsPanel.addField( 'crosshair', inputCrosshair );
 			inputCrosshair.showLabel();
+			inputCrosshair.panel.addAttribute( 'data-tooltip', 'Crosshair' );
+			inputCrosshair.panel.addAttribute( 'data-tooltip-keys', 'C' );
 
 			// Store whether the cursor crosshair should be drawn.
 			inputCrosshair.register(
@@ -94,6 +96,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			inputRulers.build( 'input-rulers' );
 			optsPanel.addField( 'esets', inputRulers );
 			inputRulers.showLabel();
+			inputRulers.panel.addAttribute( 'data-tooltip', 'Rulers' );
+			inputRulers.panel.addAttribute( 'data-tooltip-keys', 'R' );
 
 			// Store whether the cursor rulers should be drawn.
 			inputRulers.register(

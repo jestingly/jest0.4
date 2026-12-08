@@ -373,7 +373,7 @@ class ElementCanvas extends OSElement {
 	// RETURNS: [object] Rink rectangle as { x, y, w, h }.
 	getRinkBounds() {
 		// Use the entire canvas by default.
-		return this.rink ?? { x: 0, y: 0, w: this.width, h: this.height, cols: 1, rows: 1 };
+		return this.rink ?? { x: 0, y: 0, w: this.width, h: this.height };
 	}
 
 	//--------------------------------

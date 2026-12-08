@@ -43,7 +43,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/dragdrop/til
 			// Set swatch panel as a garage.
 			const swatchPanelEl = client.swatchPanel.panel.el;
 			tool.crate.addGarage( swatchPanelEl );
-
+			
 			//--------------------------------
 			// Synchronize Tiledrop Level Zoom
 			//--------------------------------

@@ -942,6 +942,12 @@ JestAppsRegistry.AppJestTiler =
 				}
 			}
 
+			// Check if visible ruler measurement margins are enabled.
+			if ( this.settings.tiler?.editor?.rulers ) {
+				top += 32;
+				left += 32;
+			}
+
 			// Place the active level after its left and top margins.
 			// The rink bounds retain the active level's size and tile grid.
 			const levelGrid  = this.config.levelGrid;
@@ -987,6 +993,12 @@ JestAppsRegistry.AppJestTiler =
 			// Draw the active level at the editable origin.
 			editor.setAlpha( 1 ); // solid interior editor rendering
 			this.drawView( editor, view, x, y, w, h );
+
+			//--------------------------------
+			// Draw Canvas Extras (Rulers, etc.)
+			//--------------------------------
+			// Draw the rulers last so neighboring-level previews cannot cover them.
+			this.drawLevelRulers( editor );
 		}
 
 		// Composite a level at native resolution and scale it onto the workspace.
@@ -1133,6 +1145,180 @@ JestAppsRegistry.AppJestTiler =
 			// Emit Post-Draw Event(s)
 			//---------------------------------
 			this.emit( 'postdraw', null, e, state, enabled, mode, editor, palette, sketch );
+		}
+
+		//---------------------------------
+		// Draw Level Measurement Rulers
+		//---------------------------------
+		// Draw horizontal and vertical tile rulers around the active level.
+		// The ruler itself remains a fixed visual thickness, while its tick
+		// spacing follows the zoomed width and height of each level tile.
+		// RETURNS: [void].
+		// * canvas - [ElementCanvas] Workspace canvas receiving the rulers.
+		drawLevelRulers( canvas ) {
+			//---------------------------------
+			// Validate Ruler Availability
+			//---------------------------------
+			// Do not draw anything when the ruler setting is disabled.
+			if ( !this.settings.tiler?.editor?.rulers ) return;
+
+			// Require a valid destination canvas and drawing context.
+			if ( !canvas?.el ) return;
+			const ctx = canvas.el.getContext( '2d' );
+			if ( !ctx ) return;
+
+			//---------------------------------
+			// Resolve Active Level Rectangle
+			//---------------------------------
+			// Retrieve the active level's position, zoomed size, and grid size.
+			const rink = canvas.getRinkBounds();
+			const x    = Number( rink.x    ?? 0 );
+			const y    = Number( rink.y    ?? 0 );
+			const w    = Number( rink.w    ?? 0 );
+			const h    = Number( rink.h    ?? 0 );
+			const cols = Number( rink.cols ?? this.config.levelGrid );
+			const rows = Number( rink.rows ?? this.config.levelGrid );
+
+			// Stop if the level or grid dimensions are unusable.
+			if ( !w || !h || !cols || !rows ) return;
+
+			//---------------------------------
+			// Configure Ruler Measurements
+			//---------------------------------
+			// Keep the ruler itself at a fixed screen size.
+			const rulerSize = 32;
+
+			// Calculate the current zoomed size of one tile.
+			// These values change naturally whenever the level zoom changes.
+			const tileW = w/cols;
+			const tileH = h/rows;
+
+			// Avoid printing overlapping numbers when zoomed far out.
+			// Tick marks may remain visible while labels become less frequent.
+			const minimumLabelGap = 32;
+			const columnLabelStep = Math.max( 1, Math.ceil(minimumLabelGap/tileW) );
+			const rowLabelStep    = Math.max( 1, Math.ceil(minimumLabelGap/tileH) );
+
+			// Only draw every individual tile tick while tiles remain large
+			// enough to produce distinct lines on the canvas.
+			const drawColumnMinorTicks = tileW>=4;
+			const drawRowMinorTicks    = tileH>=4;
+
+			//---------------------------------
+			// Preserve Existing Canvas State
+			//---------------------------------
+			// Prevent ruler colors, fonts, and clipping from leaking into the
+			// level, grid, marquee, or Hook renderers.
+			ctx.save();
+
+			//---------------------------------
+			// Draw Ruler Backgrounds
+			//---------------------------------
+			// Paint the upper ruler directly above the active level.
+			ctx.fillStyle = 'rgba( 28, 30, 34, 0.96 )';
+			ctx.fillRect( x, y-rulerSize, w, rulerSize );
+
+			// Paint the left ruler directly beside the active level.
+			ctx.fillRect( x-rulerSize, y, rulerSize, h );
+
+			// Paint the corner where both rulers meet.
+			ctx.fillStyle = 'rgba( 20, 22, 26, 0.98 )';
+			ctx.fillRect( x-rulerSize, y-rulerSize, rulerSize, rulerSize );
+
+			//---------------------------------
+			// Draw Outer Ruler Edges
+			//---------------------------------
+			// Use half-pixel alignment to keep one-pixel strokes crisp.
+			ctx.beginPath();
+			ctx.strokeStyle = 'rgba( 255, 255, 255, 0.28 )';
+			ctx.lineWidth   = 1;
+
+			// Draw the horizontal ruler's lower edge.
+			ctx.moveTo( x, y-0.5 );
+			ctx.lineTo( x+w, y-0.5 );
+
+			// Draw the vertical ruler's right edge.
+			ctx.moveTo( x-0.5, y );
+			ctx.lineTo( x-0.5, y+h );
+			ctx.stroke();
+
+			//---------------------------------
+			// Draw Horizontal Ruler
+			//---------------------------------
+			for ( let column=0; column<=cols; column++ ) {
+				// Calculate this column boundary using the current zoom.
+				const px = x+column*tileW;
+
+				// Determine whether this boundary receives a numbered major tick.
+				const major = column%columnLabelStep===0;
+
+				// Skip crowded minor ticks when zoomed too far out.
+				if ( !major && !drawColumnMinorTicks ) continue;
+
+				// Give numbered ticks more height than individual tile ticks.
+				const tickLength = major ? 12 : 6;
+
+				// Draw the tick downward toward the level.
+				ctx.beginPath();
+				ctx.strokeStyle = major
+					? 'rgba( 255, 255, 255, 0.72 )'
+					: 'rgba( 255, 255, 255, 0.34 )';
+				ctx.moveTo( Math.round(px)+0.5, y-tickLength );
+				ctx.lineTo( Math.round(px)+0.5, y );
+				ctx.stroke();
+
+				// Do not print a label for minor ticks or the final outer edge.
+				if ( !major || column===cols ) continue;
+
+				// Print the tile column number inside the upper ruler.
+				ctx.fillStyle    = 'rgba( 255, 255, 255, 0.88 )';
+				ctx.font         = '10px monospace';
+				ctx.textAlign    = 'left';
+				ctx.textBaseline = 'top';
+				ctx.fillText( String(column), Math.round(px)+3, y-rulerSize+4 );
+			}
+
+			//---------------------------------
+			// Draw Vertical Ruler
+			//---------------------------------
+			for ( let row=0; row<=rows; row++ ) {
+				// Calculate this row boundary using the current zoom.
+				const py = y+row*tileH;
+
+				// Determine whether this boundary receives a numbered major tick.
+				const major = row%rowLabelStep===0;
+
+				// Skip crowded minor ticks when zoomed too far out.
+				if ( !major && !drawRowMinorTicks ) continue;
+
+				// Give numbered ticks more width than individual tile ticks.
+				const tickLength = major ? 12 : 6;
+
+				// Draw the tick rightward toward the level.
+				ctx.beginPath();
+				ctx.strokeStyle = major
+					? 'rgba( 255, 255, 255, 0.72 )'
+					: 'rgba( 255, 255, 255, 0.34 )';
+				ctx.moveTo( x-tickLength, Math.round(py)+0.5 );
+				ctx.lineTo( x, Math.round(py)+0.5 );
+				ctx.stroke();
+
+				// Do not print a label for minor ticks or the final outer edge.
+				if ( !major || row===rows ) continue;
+
+				// Print the tile row number inside the left ruler.
+				ctx.fillStyle    = 'rgba( 255, 255, 255, 0.88 )';
+				ctx.font         = '10px monospace';
+				ctx.textAlign    = 'right';
+				ctx.textBaseline = 'top';
+				ctx.fillText( String(row), x-15, Math.round(py)+3 );
+			}
+
+			//---------------------------------
+			// Restore Existing Canvas State
+			//---------------------------------
+			// Return the context to its pre-ruler drawing configuration.
+			ctx.restore();
 		}
 
 		//--------------------------------

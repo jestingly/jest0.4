@@ -40,11 +40,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			// Initiate the tiler as having editor settings.
 			client.settings.tiler.editor = {
 				crosshair : false,  // crosshair off
-				grid      : 0,      // no grid
-				zoom      : 0       // empty zoom
+				grid      : 1,      // no grid
+				zoom      : 0,      // empty zoom
+				rulers    : false   // view canvas rulers
 				};
-			// Keep the crosshair enabled by default unless the user changed it.
-			client.settings.tiler.editor.crosshair ??= true;
+			const esets = client.settings.tiler.editor;
 
 			//-------------------------
 			// Create Control Panel
@@ -58,9 +58,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			//-------------------------
 			// Create the workspace crosshair option.
 			const inputCrosshair =
-				new JestInputCheckbox(
-					client, 'crosshair', null, client.settings.tiler.editor.crosshair, 'Crosshair'
-					);
+				new JestInputCheckbox( client, 'crosshair', null, esets.crosshair, 'Crosshair' );
 			inputCrosshair.build( 'input-crosshair' );
 			optsPanel.addField( 'crosshair', inputCrosshair );
 			inputCrosshair.showLabel();
@@ -69,13 +67,30 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			inputCrosshair.register(
 				'change', 'toggleCrosshair',
 				enable => {
-					client.settings.tiler.editor.crosshair = enable;
+					esets.crosshair = enable;
 				});
 
 			// Track the pointer over the workspace through Jest's element events.
 			const crosshairFollower = new JestMouseFollower( client );
 			crosshairFollower.setWatchElement( workspace, client.config.tileGrid );
 			crosshairFollower.enable();
+
+			//-------------------------
+			// Rulers Toggle Button
+			//-------------------------
+			// Create the workspace rulers option.
+			const inputRulers =
+				new JestInputCheckbox( client, 'rulers', null, esets.rulers, 'Rulers' );
+			inputRulers.build( 'input-rulers' );
+			optsPanel.addField( 'esets', inputRulers );
+			inputRulers.showLabel();
+
+			// Store whether the cursor rulers should be drawn.
+			inputRulers.register(
+				'change', 'toggleRulers',
+				enable => {
+					esets.rulers = enable;
+				});
 
 			//-------------------------
 			// Tab Change Event
@@ -122,7 +137,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 				( e, state, enabled, mode, editor ) => {
 					// Draw only while the editor is rendering an open level.
 					if ( mode!=='running'
-						 || !client.settings.tiler.editor.crosshair
+						 || !esets.crosshair
 						 || !state.levelView ) return; // abort
 
 					// Get canvas context(s).
@@ -168,15 +183,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			//-------------------------
 			// Grid Toggle Slider
 			//-------------------------
-			// Store the grid spacing in tile units.
-			client.settings.tiler.editor.grid ??= 1;
-
 			// Create the grid spacing slider.
 			const maxGrid   = Math.floor( client.config.levelGrid/2 );
 			const inputGrid =
 				new JestInputRange(
 					client, 'grid', null,
-					client.settings.tiler.editor.grid, 'Grid'
+					esets.grid, 'Grid'
 					);
 			inputGrid.setMin( 0 );
 			inputGrid.setMax( maxGrid );
@@ -189,7 +201,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			inputGrid.register(
 				'change', 'toggleGrid',
 				value => {
-					client.settings.tiler.editor.grid = Number( value );
+					esets.grid = Number( value );
 				});
 
 			// Draw the grid over the workspace after it has been rendered.
@@ -206,7 +218,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 					const sketchCtx  = sketch.el.getContext( '2d' );
 
 					// Skip zero or invalid spacing values.
-					const grid       = Number( client.settings.tiler.editor.grid );
+					const grid       = Number( esets.grid );
 					if ( !Number.isInteger(grid) || grid<1 ) return;
 
 					// Convert tile spacing and level size into workspace pixels.
@@ -281,16 +293,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			//-------------------------
 			// Editor Zoom Slider
 			//-------------------------
-			// Instantiate the settings zoom variable.
-			client.settings.tiler.editor.zoom ??= 0;
-
 			// Create the zoom magnifier slider.
 			const minZoom   = 1,
 				  maxZoom   = 200;
 			const inputZoom =
 				new JestInputRange(
 					client, 'zoom', null,
-					client.settings.tiler.editor.zoom, 'Zoom'
+					esets.zoom, 'Zoom'
 					);
 			inputZoom.setMin( minZoom );
 			inputZoom.setMax( maxZoom );
@@ -314,7 +323,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 					//---------------------------------
 					// Convert the value to percent.
 					const zoom = Number(value) / 100;
-					client.settings.tiler.editor.zoom = zoom;
+					esets.zoom = zoom;
 					s.levelView.anchor.setZoom( zoom );
 
 					//---------------------------------

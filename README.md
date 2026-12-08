@@ -1,4 +1,4 @@
-# jest0.46
+# jest0.47
 
 ```text
 //-------------------------------------------------------
@@ -20,6 +20,13 @@ Edit the following files to configure your application:
 • css/vars_local.css
 • js/apps/jest/components/JestConfiguration_loc.js
 • js/apps/jest/components/JestConfiguration_rem.js
+
+//-------------------------------------------------------
+       DEVELOPER NOTES • CHANGES from v0.46 to v0.47
+//-------------------------------------------------------
+
+• A new _Rulers_ option exists in the _Editor_ collapsible menu.
+  - when turned on, a left & topside ruler display, measuring the canvas in tile units
 
 //-------------------------------------------------------
        DEVELOPER NOTES • CHANGES from v0.45 to v0.46

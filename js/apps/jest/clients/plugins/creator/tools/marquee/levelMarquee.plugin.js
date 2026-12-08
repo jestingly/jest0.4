@@ -475,7 +475,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			//--------------------------------
 			// Marquee Rotation Keyboard Shortcuts
 			//--------------------------------
-			// Register marquee rotation commands.
+			/*// Register marquee rotation commands.
 			client.io.registerShortcut( 'R', 'rotateMarqueeCW' );
 			client.io.registerShortcut( 'Shift+R', 'rotateMarqueeCCW' );
 
@@ -492,7 +492,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						client.rotateLevelMarquee( 90 );
 					else if ( command==='rotateMarqueeCCW' )
 						client.rotateLevelMarquee( -90 );
-				});
+				});*/
 
 			//---------------------------------
 			// Create Modal(s)

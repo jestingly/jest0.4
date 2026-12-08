@@ -61,62 +61,174 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 			statusbar.panel.addPanel( 'loadbar', loadbar.panel );   // add to statusbar DOM
 
 			//---------------------------------
-			// Create Level "mousemove" Info Tracking
+			// Create Live Coordinate Reporter
 			//---------------------------------
-			// Get level editor canvas.
-			const canvas   = this.gameboard.display.getCanvas( 'workspace' );
-			// Register mouse location event(s).
+			// Provide tools with one centralized method for displaying live
+			// cursor, selection, movement, and transformation coordinates.
+			// This prevents each tool from directly constructing statusbar HTML.
+			client.reportLevelCoordinates = data => {
+				//--------------------------------
+				// Validate Coordinate Report
+				//--------------------------------
+				// Require a usable status bar and coordinate report.
+				if ( !statusbar?.cite || !data ) return;
+
+				// Clear the coordinate display when explicitly requested.
+				if ( data.mode==='clear' ) {
+					statusbar.cite( '' );
+					return; // abort
+				}
+
+				//--------------------------------
+				// Build Cursor Coordinate Report
+				//--------------------------------
+				// Ordinary pointer tracking displays the hovered level cell and
+				// its corresponding source tile when one exists.
+				if ( data.mode==='cursor' ) {
+					let message = `<strong>level</strong> (${data.x},${data.y})`;
+
+					// Append tileset coordinates when the cell contains a tile.
+					if ( data.tile?.ts!==undefined )
+						message +=
+							` → <strong>tile</strong> ` +
+							`(${data.tile.tx},${data.tile.ty})`;
+
+					statusbar.cite( message );
+					return; // finish
+				}
+
+				//--------------------------------
+				// Build Selection Trace Report
+				//--------------------------------
+				// Live marquee selection tracing includes its operation,
+				// origin, inclusive ending coordinate, and dimensions.
+				if ( data.mode==='selecting' ) {
+					// Choose a readable label for the modifier operation.
+					const operation =
+						data.action==='add' ? 'add' :
+						data.action==='sub' ? 'subtract' : 'select';
+
+					// Assign a visual marker to additive and subtractive traces.
+					const marker =
+						data.action==='add' ? '+' :
+						data.action==='sub' ? '−' : '';
+
+					// Report the tracer's live tile rectangle.
+					let message =
+						`<strong>${marker}${operation}</strong> ` +
+						`(${data.x},${data.y}) → ` +
+						`(${data.endX},${data.endY}) ` +
+						`• <strong>${data.w}×${data.h}</strong>`;
+
+					// Explain simultaneous Shift+Option behavior accurately.
+					// Shift currently wins the add/subtract decision in the tool.
+					if ( data.shift && data.alt )
+						message += ' • <strong>Shift+Option</strong>';
+
+					statusbar.cite( message );
+					return; // finish
+				}
+
+				//--------------------------------
+				// Build Selection Movement Report
+				//--------------------------------
+				// Report the new bounds while moving a floating selection.
+				if ( data.mode==='dragging' ) {
+					let message =
+						`<strong>move</strong> ` +
+						`(${data.x},${data.y}) → ` +
+						`(${data.endX},${data.endY}) ` +
+						`• <strong>${data.w}×${data.h}</strong>`;
+
+					// Shift locks movement to the dominant axis.
+					if ( data.shift )
+						message += ' • <strong>axis locked</strong>';
+
+					// Option duplicates a selection when beginning a drag.
+					if ( data.alt )
+						message += ' • <strong>duplicate</strong>';
+
+					statusbar.cite( message );
+				}
+			};
+
+			//---------------------------------
+			// Create Level Pointer Tracking
+			//---------------------------------
+			// Retrieve the shared level workspace canvas.
+			const canvas = client.gameboard.display.getCanvas( 'workspace' );
+
+			// Track ordinary pointer movement over the active level.
 			canvas.register(
-				['mousemove','mousedown','mouseup'], 'trackTileXY',
+				['mousemove','mousedown','mouseup'],
+				'trackTileXY',
 				e => {
-					// Block action if app is busy.
-					if ( client.busy() ) return; // app busy‐gate
 					//--------------------------------
-					// Validate State
+					// Validate Application State
 					//--------------------------------
-					// Early out if statusbar is missing
-					if ( !statusbar || !statusbar.cite ) return;
-					// Check for open view & tool.
-					const state = this.getState(); // get program state
-					if ( !state?.levelView ) return;
-					// Require level view & level [object].
+					// Block status changes while the application is busy.
+					if ( client.busy() ) return; // abort
+
+					// Require an active level view.
+					const state = client.getState();
+					if ( !state?.levelView ) return; // abort
+
+					// Retrieve the active level and layer.
 					const view  = state.levelView;
-
-					//--------------------------------
-					// Resolve Target Level Layer
-					//--------------------------------
-					// Acesss active tab level.
 					const level = view.file.context;
-					const layer = level.getActiveLayer(); // get layer
-					if ( !layer ) return false; // can't find layer
+					const layer = level.getActiveLayer();
+					if ( !layer ) return; // abort
 
 					//--------------------------------
-					// Access Tile Data @ Coordinate
+					// Resolve Level-Local Coordinates
 					//--------------------------------
-					// Report active-level coordinates only while over the editable area.
-					const pos   = canvas.mousePos( e );
-					if ( !canvas.containsRinkPoint(pos) ) {
-						this.statusbar.cite( '' );
+					// Read the pointer in full workspace coordinates.
+					const position = canvas.mousePos( e );
+
+					// Clear the report while over rulers, padding, or neighbors.
+					if ( !canvas.containsRinkPoint(position) ) {
+						client.reportLevelCoordinates({ mode: 'clear' });
 						return; // abort
 					}
-					// Read tile spacing at the active tab's zoom.
-					const units = view.anchor.getUnitsZoomed();
-					const x     = Math.floor( pos.x / units );
-					const y     = Math.floor( pos.y / units );
-					// Get tile (if any) from level
-					const tile  = layer.getTile( x, y );
-					//--------------------------------
-					// Generate Status Display Text
-					//--------------------------------
-					// Generate status bar text to be displayed.
-					let msg     = `<strong>level</strong> (${x},${y})`;
-					if ( tile && tile.ts!==undefined )
-						msg += `  →  <strong>tile</strong> (${tile.tx},${tile.ty})`;
-					// Display position/tile info in status bar.
-					this.statusbar.cite( msg );
+
+					// Retrieve the active level's workspace rectangle.
+					const rink   = canvas.getRinkBounds();
+
+					// Convert workspace coordinates into active-level coordinates.
+					// Subtracting rink.x/y is essential now that rulers and linked
+					// level padding can move the active level away from 0,0.
+					const localX = position.x-rink.x;
+					const localY = position.y-rink.y;
+
+					// Resolve the current zoomed tile dimensions independently.
+					const unitX  = rink.w/rink.cols;
+					const unitY  = rink.h/rink.rows;
+
+					// Convert the local pixel position into tile coordinates.
+					const x = Math.floor( localX/unitX );
+					const y = Math.floor( localY/unitY );
+
+					// Reject the far canvas boundary and invalid coordinates.
+					if ( x<0 || y<0 || x>=rink.cols || y>=rink.rows ) {
+						client.reportLevelCoordinates( { mode: 'clear' } );
+						return; // abort
+					}
+
+					// Retrieve the tile beneath the pointer when one exists.
+					const tile = layer.getTile( x, y );
+
+					// Display the ordinary hover-coordinate report.
+					client.reportLevelCoordinates({
+						mode : 'cursor',
+						x, y, tile
+						});
 				}, 'dom' );
-			// Register mouse location event(s).
-			canvas.register( 'mouseleave', 'resetStatus', e => this.statusbar.cite(''), 'dom' );
+
+			// Clear pointer information after leaving the workspace.
+			canvas.register(
+				'mouseleave', 'resetStatus',
+				() => client.reportLevelCoordinates( { mode: 'clear' } ),
+				'dom' );
 		},
 
 		//------------------------------ --

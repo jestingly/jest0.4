@@ -1205,6 +1205,16 @@ JestAppsRegistry.AppJestTiler =
 			const drawRowMinorTicks    = tileH>=4;
 
 			//---------------------------------
+			// Configure Fractional Markers
+			//---------------------------------
+			// Determine the quarter and halfway boundaries of the level.
+			// These remain correct even if the configured level grid changes.
+			const columnQuarter = cols/4;
+			const columnHalf    = cols/2;
+			const rowQuarter    = rows/4;
+			const rowHalf       = rows/2;
+
+			//---------------------------------
 			// Preserve Existing Canvas State
 			//---------------------------------
 			// Prevent ruler colors, fonts, and clipping from leaking into the
@@ -1249,30 +1259,58 @@ JestAppsRegistry.AppJestTiler =
 				// Calculate this column boundary using the current zoom.
 				const px = x+column*tileW;
 
+				// Identify the quarter, half, and three-quarter divisions.
+				const halfMark    = column===columnHalf;
+				const quarterMark =
+					column===columnQuarter ||
+					column===columnQuarter*3;
+
 				// Determine whether this boundary receives a numbered major tick.
-				const major = column%columnLabelStep===0;
+				const major =
+					column%columnLabelStep===0 ||
+					quarterMark || halfMark;
 
 				// Skip crowded minor ticks when zoomed too far out.
 				if ( !major && !drawColumnMinorTicks ) continue;
 
-				// Give numbered ticks more height than individual tile ticks.
-				const tickLength = major ? 12 : 6;
+				// Make the halfway tick the longest, quarter ticks slightly
+				// shorter, and ordinary tile ticks the smallest.
+				const tickLength =
+					halfMark    ? rulerSize :
+					quarterMark ? 22 :
+					major       ? 12 : 6;
 
-				// Draw the tick downward toward the level.
+				// Highlight quarter divisions in red and make the halfway
+				// division brighter and thicker.
 				ctx.beginPath();
-				ctx.strokeStyle = major
-					? 'rgba( 255, 255, 255, 0.72 )'
-					: 'rgba( 255, 255, 255, 0.34 )';
+				ctx.strokeStyle =
+					halfMark    ? 'rgba( 255, 48, 48, 1 )' :
+					quarterMark ? 'rgba( 255, 72, 72, 0.92 )' :
+					major       ? 'rgba( 255, 255, 255, 0.72 )' :
+								  'rgba( 255, 255, 255, 0.34 )';
+
+				ctx.lineWidth = halfMark ? 2 : 1;
 				ctx.moveTo( Math.round(px)+0.5, y-tickLength );
 				ctx.lineTo( Math.round(px)+0.5, y );
 				ctx.stroke();
 
+				// Restore the normal ruler stroke width after a halfway mark.
+				ctx.lineWidth = 1;
+
 				// Do not print a label for minor ticks or the final outer edge.
 				if ( !major || column===cols ) continue;
 
-				// Print the tile column number inside the upper ruler.
-				ctx.fillStyle    = 'rgba( 255, 255, 255, 0.88 )';
-				ctx.font         = '10px monospace';
+				// Match fractional labels to their highlighted tick color.
+				ctx.fillStyle =
+					halfMark || quarterMark
+						? 'rgba( 255, 96, 96, 1 )'
+						: 'rgba( 255, 255, 255, 0.88 )';
+
+				ctx.font =
+					halfMark
+						? 'bold 10px monospace'
+						: '10px monospace';
+
 				ctx.textAlign    = 'left';
 				ctx.textBaseline = 'top';
 				ctx.fillText( String(column), Math.round(px)+3, y-rulerSize+4 );
@@ -1285,30 +1323,58 @@ JestAppsRegistry.AppJestTiler =
 				// Calculate this row boundary using the current zoom.
 				const py = y+row*tileH;
 
+				// Identify the quarter, half, and three-quarter divisions.
+				const halfMark    = row===rowHalf;
+				const quarterMark =
+					row===rowQuarter ||
+					row===rowQuarter*3;
+
 				// Determine whether this boundary receives a numbered major tick.
-				const major = row%rowLabelStep===0;
+				const major =
+					row%rowLabelStep===0 ||
+					quarterMark || halfMark;
 
 				// Skip crowded minor ticks when zoomed too far out.
 				if ( !major && !drawRowMinorTicks ) continue;
 
-				// Give numbered ticks more width than individual tile ticks.
-				const tickLength = major ? 12 : 6;
+				// Make the halfway tick the longest, quarter ticks slightly
+				// shorter, and ordinary tile ticks the smallest.
+				const tickLength =
+					halfMark    ? rulerSize :
+					quarterMark ? 22 :
+					major       ? 12 : 6;
 
-				// Draw the tick rightward toward the level.
+				// Highlight quarter divisions in red and make the halfway
+				// division brighter and thicker.
 				ctx.beginPath();
-				ctx.strokeStyle = major
-					? 'rgba( 255, 255, 255, 0.72 )'
-					: 'rgba( 255, 255, 255, 0.34 )';
+				ctx.strokeStyle =
+					halfMark    ? 'rgba( 255, 48, 48, 1 )' :
+					quarterMark ? 'rgba( 255, 72, 72, 0.92 )' :
+					major       ? 'rgba( 255, 255, 255, 0.72 )' :
+								  'rgba( 255, 255, 255, 0.34 )';
+
+				ctx.lineWidth = halfMark ? 2 : 1;
 				ctx.moveTo( x-tickLength, Math.round(py)+0.5 );
 				ctx.lineTo( x, Math.round(py)+0.5 );
 				ctx.stroke();
 
+				// Restore the normal ruler stroke width after a halfway mark.
+				ctx.lineWidth = 1;
+
 				// Do not print a label for minor ticks or the final outer edge.
 				if ( !major || row===rows ) continue;
 
-				// Print the tile row number inside the left ruler.
-				ctx.fillStyle    = 'rgba( 255, 255, 255, 0.88 )';
-				ctx.font         = '10px monospace';
+				// Match fractional labels to their highlighted tick color.
+				ctx.fillStyle =
+					halfMark || quarterMark
+						? 'rgba( 255, 96, 96, 1 )'
+						: 'rgba( 255, 255, 255, 0.88 )';
+
+				ctx.font =
+					halfMark
+						? 'bold 10px monospace'
+						: '10px monospace';
+
 				ctx.textAlign    = 'right';
 				ctx.textBaseline = 'top';
 				ctx.fillText( String(row), x-15, Math.round(py)+3 );

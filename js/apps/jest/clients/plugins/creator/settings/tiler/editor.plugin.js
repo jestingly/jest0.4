@@ -75,6 +75,16 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			crosshairFollower.setWatchElement( workspace, client.config.tileGrid );
 			crosshairFollower.enable();
 
+			// Use the keyboard key "C" to toggle crosshair off/on.
+			client.io.registerShortcut( 'C', 'toggleCrosshair' );
+			client.io.register(
+				'keyboardShortcut', 'toggleCrosshair',
+				command => {
+					// Require keyboard command to be "C".
+					if ( command==='toggleCrosshair' )
+						esets.crosshair = !esets.crosshair;
+				});
+
 			//-------------------------
 			// Rulers Toggle Button
 			//-------------------------
@@ -90,6 +100,16 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 				'change', 'toggleRulers',
 				enable => {
 					esets.rulers = enable;
+				});
+
+			// Use the keyboard key "R" to toggle rulers off/on.
+			client.io.registerShortcut( 'R', 'toggleRulers' );
+			client.io.register(
+				'keyboardShortcut', 'toggleRulers',
+				command => {
+					// Require keyboard command to be "R".
+					if ( command==='toggleRulers' )
+						esets.rulers = !esets.rulers;
 				});
 
 			//-------------------------

@@ -25,7 +25,7 @@ Edit the following files to configure your application:
        DEVELOPER NOTES • CHANGES from v0.46 to v0.47
 //-------------------------------------------------------
 
-• A new _Rulers_ option exists in the _Editor_ collapsible menu.
+• A new _Rulers_ option exists inside the level _Editor_ collapsible menu options.
   - when turned on, a left & topside ruler display, measuring the canvas in tile units
 
 //-------------------------------------------------------

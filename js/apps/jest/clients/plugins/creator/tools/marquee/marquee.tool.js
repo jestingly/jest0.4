@@ -222,8 +222,16 @@ class JestToolMarquee extends JestTool {
 		const y	= this.anchor.y * this.anchor.units;
 		const w	= this.anchor.width * this.anchor.units;
 		const h	= this.anchor.height * this.anchor.units;
+		// Measure the tracer boundaries.
+		const traceX = this.tracer.x * this.anchor.units;
+		const traceY = this.tracer.x * this.anchor.units;
+		const traceW = this.tracer.width * this.anchor.units;
+		const traceH = this.tracer.height * this.anchor.units;
 		// Return as bounding [object]
-		return { x, y, w, h };
+		return {
+			x, y, w, h,
+			traceX, traceY, traceW, traceH
+			};
 	}
 
 	// Handle the click event based upon mode, i/o key(s), & location.
@@ -493,13 +501,42 @@ class JestToolMarquee extends JestTool {
 		const { startX, startY, width, height } =
 			this.applyModifiersToRect( mod, this.clickX, this.clickY, tileX, tileY, tw, th );
 
-		//------------------------------
-		// Update & Emit Event(s)
-		//------------------------------
-		// Move and resize the anchor
+		//--------------------------------
+		// Update Live Selection Tracer
+		//--------------------------------
+		// Move and resize the temporary selection rectangle.
 		this.tracer.move( startX, startY );
 		this.tracer.resize( width, height );
-		// Emit event listener if selection exists.
+
+		//--------------------------------
+		// Determine Selection Operation
+		//--------------------------------
+		// Match the same precedence used by endDrawSelection().
+		// Shift wins when Shift and Option are held simultaneously.
+		const action =
+			mod.shift ? 'add' :
+			mod.alt   ? 'sub' : 'replace';
+
+		//--------------------------------
+		// Report Live Trace Coordinates
+		//--------------------------------
+		// Show the rectangle while tracing, including zero-sized traces.
+		// The ending coordinates describe the final included tile whenever
+		// the selection has a nonzero width and height.
+		this.client.reportLevelCoordinates?.({
+			mode   : 'selecting',
+			action : action,
+			x      : startX,
+			y      : startY,
+			endX   : width>0  ? startX+width-1  : startX,
+			endY   : height>0 ? startY+height-1 : startY,
+			w      : width,
+			h      : height,
+			shift  : mod.shift,
+			alt    : mod.alt
+			});
+
+		// Notify drawing plugins after a substantial selection exists.
 		if ( width>0 && height>0 )
 			this.emit( 'selecting', null, this );
 	}
@@ -967,11 +1004,34 @@ class JestToolMarquee extends JestTool {
 			else tileX  = this.dragStartX; // lock X
 		}
 
-		// Finally, move the anchor to the new position
+		//--------------------------------
+		// Move Floating Selection
+		//--------------------------------
+		// Update the selection only when its location has changed.
 		if ( tileX!==this.anchor.x || tileY!==this.anchor.y ) {
-			this.anchor.move( tileX, tileY );      // move the anchor
+			this.anchor.move( tileX, tileY );      // move selection anchor
 			this.bounds = this.anchor.getBounds(); // update live bounds
 		}
+
+		//--------------------------------
+		// Report Live Movement Coordinates
+		//--------------------------------
+		// Continue reporting even when axis locking prevents one coordinate
+		// from changing, so the displayed bounds always match the selection.
+		const width  = this.anchor.width;
+		const height = this.anchor.height;
+		
+		this.client.reportLevelCoordinates?.({
+			mode   : 'dragging',
+			x      : this.anchor.x,
+			y      : this.anchor.y,
+			endX   : this.anchor.x+width-1,
+			endY   : this.anchor.y+height-1,
+			w      : width,
+			h      : height,
+			shift  : mod.shift,
+			alt    : mod.alt
+			});
 	}
 
 	// Called on mouseup (or blur/contextmenu) to finish dragging.

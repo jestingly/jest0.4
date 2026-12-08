@@ -84,7 +84,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 				command => {
 					// Require keyboard command to be "C".
 					if ( command==='toggleCrosshair' )
-						esets.crosshair = !esets.crosshair;
+						inputCrosshair.setChecked( !esets.crosshair );
 				});
 
 			//-------------------------
@@ -113,7 +113,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 				command => {
 					// Require keyboard command to be "R".
 					if ( command==='toggleRulers' )
-						esets.rulers = !esets.rulers;
+						inputRulers.setChecked( !esets.rulers );
 				});
 
 			//-------------------------

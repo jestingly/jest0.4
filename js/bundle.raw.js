@@ -1804,7 +1804,7 @@ class ElementCanvas extends OSElement {
 		}
 		// Clamp value between 0 and 1.
 		value = Math.max( 0, Math.min(1,value) );
-		
+
 		//--------------------------------
 		// Configure Pixel Translucency
 		//--------------------------------
@@ -3065,8 +3065,8 @@ console.log( 'jestAlert: js/mediacore/animation/AnimationAnimator.js loaded' );
 // Manages a pile of animations for sequential updates.
 class AnimationAnimator {
 	// Declare properties
-	canvas			= null;				// ElementCanvas [object] (for CanvasRenderingContext2D [object] drawing)
-	animations		= new Set();		// [object] Set of animations to manage & update sequentially.
+	canvas      = null;        // ElementCanvas [object] (for CanvasRenderingContext2D [object] drawing)
+	animations  = new Set();   // [object] Set of animations to manage & update sequentially.
 
 	// Initializes the Sequencer.
 	// RETURNS: [void].
@@ -3076,7 +3076,7 @@ class AnimationAnimator {
 	// Canvas Management
 	//-------------------------
 	// Sets the canvas element
-	// * canvas		- [object] Canvas element to set
+	// * canvas  - [object] Canvas element to set
 	setCanvas( canvas ) {
 		if ( !(canvas instanceof HTMLCanvasElement) )
 			throw new Error( 'Invalid canvas element' );
@@ -3088,42 +3088,50 @@ class AnimationAnimator {
 	//-------------------------
 	// Adds an animation to the stack of animations.
 	// RETURNS: [void].
-	// * animation		- [object] Animation instance to add.
+	// * animation  - [object] Animation instance to add.
 	add( animation ) {
 		this.animations.add( animation ); // Add animation
 	}
 
 	// Removes an animation from the stack of animations.
 	// RETURNS: [void].
-	// * animation		- [object] Animation instance to remove.
+	// * animation  - [object] Animation instance to remove.
 	remove( animation ) {
 		this.animations.delete( animation ); // Remove animation
 	}
-
+	
 	//-------------------------
-	// Rendering Methods
+	// Render Animation Views
 	//-------------------------
 	// Renders all animation views passed to the method.
 	// RETURNS: [void].
-	// * e		- Ticker data [object] {}
-	// 		* elapsedTime	- [int] how much time has passed since the ticker started.
-	// 		* tickDelay		- [int] how much time between each tick (ie. 60ms)
-	// 		* tickCount		- [int] how many ticks have occurred
-	// * views	- [array] of AnimationViews to render
+	// * e     - [object] Ticker event data.
+	// * views - [array] of AnimationViews to render.
 	render( e, views ) {
-		// Iterate each animation view & render it.
-		for ( const name in views ) {
-			// Access view & update it
-			const view	= views[name];
-			if ( typeof view.update==='function' )
-				view.update( e.tickDelay );
-			else console.warn( 'Animation view missing update method' );
+		// Require a valid array containing at least one view.
+		if ( !Array.isArray( views ) || views.length<1 )
+			return;
+
+		//-----------------------------------------
+		// Iterate & update animation views
+		//-----------------------------------------
+		// Use for...of to iterate actual array entries,
+		// excluding inherited array prototype methods.
+		for ( const view of views ) {
+			// Ensure the view supports animation updates.
+			if ( typeof view?.update!=='function' ) {
+				console.warn( 'Animation view missing update method:', view );
+				continue;
+			}
+
+			// Advance the animation by the ticker delay.
+			view.update( e.tickDelay );
 		}
 	}
 
 	// Draws all animation(s).
 	// RETURNS: [void].
-	// *views	- [array] of AnimationViews to draw
+	// *views - [array] of AnimationViews to draw
 	draw( views=null ) {
 		// Determine if canvas is set
 		if ( !this.canvas || !this.canvas.el ) {
@@ -3294,17 +3302,17 @@ class AnimationView extends AnimationObject {
 	//-------------------------
 	// Set animation frame
 	// RETURNS: [this].
-	// *index	- [int] value of frame to set to.
+	// *index  - [int] value of frame to set to.
 	setFrameIndex( index ) {
 		// Set [null] if no frames exist.
 		if ( this.animation.frames.length>0 ) {
 			// Confine index to bounds of possible [array] indices
-			index	= Math.min( this.animation.frames.length-1, index );
-			index	= Math.max( 0, index );
+			index  = Math.min( this.animation.frames.length-1, index );
+			index  = Math.max( 0, index );
 			// Set the frame
-			this.frame	= this.animation.frames[index];
+			this.frame  = this.animation.frames[index];
 		}
-		else this.frame	= null;
+		else this.frame = null;
 		return this; // return `this` for chaining
 	}
 
@@ -3396,8 +3404,8 @@ class AnimationView extends AnimationObject {
 	// Adjusts this._layerIndex to maintain the same layer after a layer is inserted or removed.
 	// Call this BEFORE insert/remove happens.
 	// RETURNS: [int] new adjusted index.
-	// * modifiedIndex	– [int] index where insertion or removal is occurring
-	// * isInsert		– [bool] true if inserting, false if removing
+	// * modifiedIndex – [int] index where insertion or removal is occurring
+	// * isInsert      – [bool] true if inserting, false if removing
 	adjustSelectedLayerIndex( modifiedIndex, isInsert ) {
 		//--------------------------------
 		// Invalid State Handling
@@ -3424,9 +3432,9 @@ class AnimationView extends AnimationObject {
 		//--------------------------------
 		// If removing an existing layer, adjust selected index accordingly.
 		if ( modifiedIndex<this._layerIndex )
-			this._layerIndex--;		// Pull back index
+			this._layerIndex--;     // Pull back index
 		else if ( modifiedIndex===this._layerIndex )
-			this._layerIndex = -1;	// Selection deleted
+			this._layerIndex = -1;  // Selection deleted
 		// else: no change
 
 		// Return the current selected index.
@@ -3443,7 +3451,7 @@ class AnimationView extends AnimationObject {
 			//console.warn( `Animation "${this.name}" is already playing.` );
 			return this;
 		}
-		this.playing	= true;
+		this.playing = true;
 		//console.log( `Animation "${this.name}" started.` );
 		return this;
 	}
@@ -3470,7 +3478,7 @@ class AnimationView extends AnimationObject {
 	// Enable the animation.
 	// RETURNS: [this].
 	enable() {
-		this.active		= true;
+		this.active = true;
 		//console.log( `Animation "${this.name}" enabled.` );
 		return this;
 	}
@@ -3478,7 +3486,7 @@ class AnimationView extends AnimationObject {
 	// Disable the animation.
 	// RETURNS: [this].
 	disable() {
-		this.active		= false;
+		this.active = false;
 		//console.log( `Animation "${this.name}" disabled.` );
 		return this;
 	}
@@ -3486,11 +3494,11 @@ class AnimationView extends AnimationObject {
 	// Reset the animation to the start.
 	// RETURNS: [this].
 	reset() {
-		this.time			= 0;		// reset the playhead
-		this.progress		= 0;		// reset playhead progress % tracking
-		this._clocks.start	= null;		// reset the start time
-		this.frame			= this.animation.frames[0]; // reset to first frame
-		this.pause().disable();			// pause & disable the animation
+		this.time          = 0;         // reset the playhead
+		this.progress      = 0;         // reset playhead progress % tracking
+		this._clocks.start = null;      // reset the start time
+		this.frame         = this.animation.frames[0]; // reset to first frame
+		this.pause().disable();          // pause & disable the animation
 		//console.log( `Animation "${this.name}" reset.` );
 		return this;
 	}
@@ -3517,25 +3525,25 @@ class AnimationView extends AnimationObject {
 		// Check if the animation has completed
 		if ( this.time>=this.animation.duration ) {
 			if ( this.animation.loop ) {
-				this.time	%= this.animation.duration; // Wrap around for looping animations
+				this.time %= this.animation.duration; // Wrap around for looping animations
 			}
-			else this.complete();			// Animation complete
+			else this.complete(); // Animation complete
 		}
 		// Calculate progress as a percentage (if needed for sprites)
-		const progress	= this.time / this.animation.duration;
+		const progress = this.time / this.animation.duration;
 		//-------------------------
 		// Calculate Current Frame
 		//-------------------------
 		// Determine the current frame based on time
-		let elapsed		= this.time;
-		let index		= 0;
+		let elapsed = this.time;
+		let index   = 0;
 		for ( const frame of this.animation.frames ) {
 			if ( elapsed<frame.duration ) {
-				this.frame	= frame;
+				this.frame = frame;
 				break;
 			}
 			index++;
-			elapsed -= frame.duration;		// Reduce elapsed time by the frame's duration
+			elapsed -= frame.duration; // Reduce elapsed time by the frame's duration
 		}
 	}
 
@@ -3549,9 +3557,9 @@ class AnimationView extends AnimationObject {
 		//-------------------------
 		// Complete Animation
 		//-------------------------
-		this.time	 = this.animation.duration; // Cap time at the end
-		this.pause();	      				// Pause the animation
-		this.emit( 'complete' );			// Emit end of sequence callback(s)
+		this.time = this.animation.duration; // Cap time at the end
+		this.pause();                        // Pause the animation
+		this.emit( 'complete' );             // Emit end of sequence callback(s)
 	}
 }
 
@@ -3586,10 +3594,10 @@ class AnimationAnimation extends AnimationObject {
 	// Instantiation
 	//-------------------------
 	// Construct the [object].
-	// * name		- [string] Name of the animation.
+	// * name  - [string] Name of the animation.
 	constructor( name ) {
 		super();				// call parent constructor
-		this.name	= name;		// assign the animation name
+		this.name = name;		// assign the animation name
 		// Ensure at least one frame & layer exists:
 		this.createFrame();		// creates exactly 1 frame
 	}
@@ -3600,14 +3608,14 @@ class AnimationAnimation extends AnimationObject {
 	// Enable looping for the animation.
 	// RETURNS: [void].
 	loopOn() {
-		this.loop	= true;
+		this.loop = true;
 		//console.log( `Animation "${this.name}" set to loop.` );
 	}
 
 	// Disable looping for the animation.
 	// RETURNS: [void].
 	loopOff() {
-		this.loop	= false;
+		this.loop = false;
 		//console.log( `Animation "${this.name}" set to stop looping.` );
 	}
 
@@ -3654,8 +3662,8 @@ class AnimationAnimation extends AnimationObject {
 	// - animation group registry
 	//
 	// RETURNS: [boolean] true on success
-	// * oldName	- [string] existing group name
-	// * newName	- [string] new group name
+	// * oldName  - [string] existing group name
+	// * newName  - [string] new group name
 	renameGroup( oldName, newName ) {
 		//--------------------------------
 		// Validate Argument(s)
@@ -3705,7 +3713,7 @@ class AnimationAnimation extends AnimationObject {
 	//-------------------------
 	// Adds a sprite to this layer.
 	// RETURNS: [void].
-	// * sprite		- Sprite [object] to add to layer.
+	// * sprite  - Sprite [object] to add to layer.
 	addSprite( sprite ) {
 		// Require sprite id.
 		if ( !sprite || sprite.id==null )
@@ -3720,7 +3728,7 @@ class AnimationAnimation extends AnimationObject {
 
 	// Retrieves a sprite by index
 	// RETURNS: [object|null] AnimationSprite or [null] if not found.
-	// * id		- [int] id of the sprite to retrieve
+	// * id  - [int] id of the sprite to retrieve
 	getSpriteByID( id ) {
 		// Get sprite by id.
 		return this.sprites[id] ?? null; // return [null] if id invalid
@@ -3728,7 +3736,7 @@ class AnimationAnimation extends AnimationObject {
 
 	// Removes a sprite from this layer.
 	// RETURNS: [void].
-	// * sprite		- [AnimationSprite] to remove from layer.
+	// * sprite  - [AnimationSprite] to remove from layer.
 	removeSprite( sprite ) {
 		// Require sprite id.
 		if ( !sprite ) return false;
@@ -3771,9 +3779,8 @@ class AnimationAnimation extends AnimationObject {
 		//--------------------------------
 		// Loop in case a previously used ID was reinserted manually
 		let id;
-		do {
-			id = this._spriteIdCounter++;
-		} while ( this.sprites[ id ] ); // ensure not in use (paranoid check)
+		do { id = this._spriteIdCounter++;
+		} while ( this.sprites[id] ); // ensure not in use (paranoid check)
 		// Return the safe, unique ID
 		return id;
 	}
@@ -3797,7 +3804,7 @@ class AnimationAnimation extends AnimationObject {
 	//-------------------------
 	// Adds an animation view configuration to the pile.
 	// RETURNS: [object] AnimationView on success else [null] on fail.
-	// * name		- [string] Value of view name (e.g. 'user').
+	// * name  - [string] Value of view name (e.g. 'user').
 	addView( name ) {
 		// Validate arguments
 		if ( !jsos.argue('name',name,'string') ) return null;
@@ -3811,20 +3818,20 @@ class AnimationAnimation extends AnimationObject {
 		// Set groups.
 		for ( const key in this.groups )
 			view.setGroup( key, this.groups[key] );
-		this.views[name] = view;	// Add to pile
-		return view;				// Return view [object]
+		this.views[name] = view;  // Add to pile
+		return view;              // Return view [object]
 	}
 
 	// Adds an animation view configuration to the pile.
 	// RETURNS: [object] AnimationView on success else [null] on fail.
-	// * name		- [string] Value of view name (e.g. 'user').
+	// * name  - [string] Value of view name (e.g. 'user').
 	getView( name ) {
 		return name in this.views ? this.views[name] : null;
 	}
 
 	// Removes an animation configuration (e.g. "AnimationView") from the pile.
 	// RETURNS: [boolean] `true` on success else `false` on fail.
-	// * name		- [string] Value of view name (e.g. 'user').
+	// * name  - [string] Value of view name (e.g. 'user').
 	removeView( name ) {
 		// Remove view if it exists
 		if ( this.views?.[name] )
@@ -10191,14 +10198,15 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 				subtype,
 				function( ctx, lines, i, result ) {
 					const tokens = lines[i].trim().split( /\s+/ );
-					if ( tokens.length<3 ) {
+					if ( tokens.length<4 ) {
 						console.warn( `${subtype} parse error: Invalid note header: ${lines[i]}` );
 						return i + 1;
 					}
 
 					// Parse coordinates explicitly as numbers.
-					const x = Number( tokens[1] );
-					const y = Number( tokens[2] );
+					const x     = Number( tokens[1] );
+					const y     = Number( tokens[2] );
+					const color = tokens[3];
 					i++;
 
 					const codeLines = [];
@@ -10209,9 +10217,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					const key = subtype.toLowerCase(); // "note"
 					if ( !result[key] ) result[key] = [];
 					result[key].push({
-						x    : x,
-						y    : y,
-						body : codeLines.join('\n')
+						x     : x,
+						y     : y,
+						color : color,
+						body  : codeLines.join('\n')
 						});
 
 					return i;
@@ -10231,13 +10240,14 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/jest/parsers/level
 					// Iterate each note and encode it.
 					for ( const item of notes ) {
 						// Access curator object data.
-						const note = item.data ?? item;
+						const note  = item.data ?? item;
 						// Normalize the note coordinates into numeric values.
-						const x    = Number( note.x );
-						const y    = Number( note.y );
+						const x     = Number( note.x );
+						const y     = Number( note.y );
+						const color = note.color;
 
 						// Serialize the note header using fixed token positions.
-						lines.push( `NOTE ${x} ${y}` );
+						lines.push( `NOTE ${x} ${y} ${color}` );
 
 						//--------------------------------
 						// Serialize Note Script
@@ -18981,12 +18991,12 @@ class JestCurator extends JestElement {
 		let option;
 		// Create new [JestInputSelectOption] if not supplied.
 		if ( !data?._option || !(data._option instanceof JestInputSelectOption) ) {
-			option			= this.selectBox.addOption( id, data.name ?? id );
-			data._option	= option; // keep [JestInputSelectOption] option in data
+			option       = this.selectBox.addOption( id, data.name ?? id );
+			data._option = option; // keep [JestInputSelectOption] option in data
 		}
 		// Use existing option instance.
 		else {
-			option	= data._option; // existing option
+			option = data._option; // existing option
 			this.selectBox.adoptOption( option, option.getIndex() );
 		}
 
@@ -27297,12 +27307,12 @@ class JestTile extends JestGamepiece {
 			throw new RangeError( `Unsupported tile rotation: ${degrees}` );
 
 		// One quarter turn occupies eight of the 32 angle steps.
-		const steps     = degrees / (360 / JestTile.angles);
+		const steps     = degrees / (360/JestTile.angles);
 
 		// Keep the reflection bit and wrap only the rotation portion.
 		const reflected = this.o >= JestTile.angles;
 		const angle     = this.o % JestTile.angles;
-		const next      = ((angle + steps) % JestTile.angles + JestTile.angles) % JestTile.angles;
+		const next      = ((angle+steps) % JestTile.angles + JestTile.angles) % JestTile.angles;
 
 		return this.setOrientation( (reflected ? JestTile.angles : 0) + next );
 	}
@@ -27352,10 +27362,7 @@ class JestTile extends JestGamepiece {
 		// A screen-space horizontal mirror negates the angle.
 		// A vertical mirror negates it and adds a half turn.
 		const halfTurn = JestTile.angles/2;
-		const invertedAngle =
-			axis==='horizontal'
-				? -angle
-				: halfTurn-angle;
+		const invertedAngle = axis==='horizontal' ? -angle : halfTurn-angle;
 
 		// Wrap the angle and toggle reflection.
 		const next =
@@ -27369,9 +27376,68 @@ class JestTile extends JestGamepiece {
 	// RETURNS: [JestTile] This tile.
 	invert( axis='horizontal' ) {
 		// Update orientation through its existing validation method.
-		return this.setOrientation(
-			JestTile.invertOrientation( this.o, axis )
-		);
+		return this.setOrientation( JestTile.invertOrientation(this.o,axis) );
+	}
+
+	//---------------------------------
+	// Clone Tile
+	//---------------------------------
+	// Construct an independent instance of a tile.
+	// Accepts both JestTile instances and stored tile records.
+	// RETURNS: [JestTile] Newly constructed tile.
+	// * client - [object] Application client.
+	// * tile   - [JestTile|object] Source tile.
+	static clone( client, tile ) {
+		// Preserve empty cells in sparse tile matrices.
+		if ( tile==null ) return null;
+
+		// Construct a genuine tile with its existing properties.
+		return new JestTile( client, {
+			x  : tile?.x || 0,
+			y  : tile?.y || 0,
+			tx : tile?.tx || 0,
+			ty : tile?.ty || 0,
+			ts : tile?.ts || 0,
+			o  : tile?.o || 0,
+			z  : tile?.z || 0,
+			t  : tile?.t || 0
+			});
+	}
+
+	//---------------------------------
+	// Clone Tile Matrix
+	//---------------------------------
+	// Construct an independent matrix of JestTile instances.
+	// RETURNS: [array] Two-dimensional tile matrix.
+	// * client - [object] Application client.
+	// * matrix - [array] Source tile matrix.
+	static cloneMatrix( client, matrix ) {
+		// Preserve an absent matrix.
+		if ( matrix==null ) return null;
+		// Construct an independent instance for every occupied cell.
+		return matrix.map(
+			row => row.map( tile=>JestTile.clone(client,tile) )
+			);
+	}
+
+	//---------------------------------
+	// Serialize Tile
+	//---------------------------------
+	// Return only the persistent properties of the tile.
+	// Exclude application references and runtime objects
+	// to prevent cyclic references during serialization.
+	// RETURNS: [object] Serializable tile properties.
+	toJSON() {
+		return {
+			x  : this.x,
+			y  : this.y,
+			tx : this.tx,
+			ty : this.ty,
+			ts : this.ts,
+			o  : this.o,
+			z  : this.z,
+			t  : this.t
+			};
 	}
 }
 
@@ -39023,6 +39089,12 @@ JestAppsRegistry.AppJestTiler =
 				}
 			}
 
+			// Check if visible ruler measurement margins are enabled.
+			if ( this.settings.tiler?.editor?.rulers ) {
+				top += 32;
+				left += 32;
+			}
+
 			// Place the active level after its left and top margins.
 			// The rink bounds retain the active level's size and tile grid.
 			const levelGrid  = this.config.levelGrid;
@@ -39068,6 +39140,12 @@ JestAppsRegistry.AppJestTiler =
 			// Draw the active level at the editable origin.
 			editor.setAlpha( 1 ); // solid interior editor rendering
 			this.drawView( editor, view, x, y, w, h );
+
+			//--------------------------------
+			// Draw Canvas Extras (Rulers, etc.)
+			//--------------------------------
+			// Draw the rulers last so neighboring-level previews cannot cover them.
+			this.drawLevelRulers( editor );
 		}
 
 		// Composite a level at native resolution and scale it onto the workspace.
@@ -39153,31 +39231,9 @@ JestAppsRegistry.AppJestTiler =
 					//---------------------------------
 					// Render the Editor Canvas
 					//---------------------------------
-					// Require a file to be open.
-					if ( levelView!==null ) {
-						// Draw the active tab and its linked neighbors.
+					// Draw the active tab and its linked neighbors.
+					if ( levelView!==null )
 						this.drawLevelWorkspace( levelView, editor, sketch );
-					}
-					/*// Require a file to be open.
-					if ( levelView!==null ) {
-						//editorCtx.fillStyle = 'transparent';
-						// --------------------------------
-						// Draw Level Board on Editor
-						// --------------------------------
-						// Draw active view on editor.
-						levelView.refreshCanvas(); // refresh composite render
-						const levelImage = levelView.getViewRender(); // get canvas
-						// Copy the level canvas and scale it to fill the editor canvas.
-						editor.draw(
-							levelImage,   // Source ElementCanvas
-							true,         // Clear the canvas first
-							true,         // Resize the canvas
-							0, 0,         // Destination x, y
-							0, 0,         // Source x, y
-							levelImage.width, levelImage.height // source WxH
-							//editor.width, editor.height // destination WxH
-							);
-					}*/
 
 					//---------------------------------
 					// Render the Palette Canvas
@@ -39236,6 +39292,246 @@ JestAppsRegistry.AppJestTiler =
 			// Emit Post-Draw Event(s)
 			//---------------------------------
 			this.emit( 'postdraw', null, e, state, enabled, mode, editor, palette, sketch );
+		}
+
+		//---------------------------------
+		// Draw Level Measurement Rulers
+		//---------------------------------
+		// Draw horizontal and vertical tile rulers around the active level.
+		// The ruler itself remains a fixed visual thickness, while its tick
+		// spacing follows the zoomed width and height of each level tile.
+		// RETURNS: [void].
+		// * canvas - [ElementCanvas] Workspace canvas receiving the rulers.
+		drawLevelRulers( canvas ) {
+			//---------------------------------
+			// Validate Ruler Availability
+			//---------------------------------
+			// Do not draw anything when the ruler setting is disabled.
+			if ( !this.settings.tiler?.editor?.rulers ) return;
+
+			// Require a valid destination canvas and drawing context.
+			if ( !canvas?.el ) return;
+			const ctx = canvas.el.getContext( '2d' );
+			if ( !ctx ) return;
+
+			//---------------------------------
+			// Resolve Active Level Rectangle
+			//---------------------------------
+			// Retrieve the active level's position, zoomed size, and grid size.
+			const rink = canvas.getRinkBounds();
+			const x    = Number( rink.x    ?? 0 );
+			const y    = Number( rink.y    ?? 0 );
+			const w    = Number( rink.w    ?? 0 );
+			const h    = Number( rink.h    ?? 0 );
+			const cols = Number( rink.cols ?? this.config.levelGrid );
+			const rows = Number( rink.rows ?? this.config.levelGrid );
+
+			// Stop if the level or grid dimensions are unusable.
+			if ( !w || !h || !cols || !rows ) return;
+
+			//---------------------------------
+			// Configure Ruler Measurements
+			//---------------------------------
+			// Keep the ruler itself at a fixed screen size.
+			const rulerSize = 32;
+
+			// Calculate the current zoomed size of one tile.
+			// These values change naturally whenever the level zoom changes.
+			const tileW = w/cols;
+			const tileH = h/rows;
+
+			// Avoid printing overlapping numbers when zoomed far out.
+			// Tick marks may remain visible while labels become less frequent.
+			const minimumLabelGap = 32;
+			const columnLabelStep = Math.max( 1, Math.ceil(minimumLabelGap/tileW) );
+			const rowLabelStep    = Math.max( 1, Math.ceil(minimumLabelGap/tileH) );
+
+			// Only draw every individual tile tick while tiles remain large
+			// enough to produce distinct lines on the canvas.
+			const drawColumnMinorTicks = tileW>=4;
+			const drawRowMinorTicks    = tileH>=4;
+
+			//---------------------------------
+			// Configure Fractional Markers
+			//---------------------------------
+			// Determine the quarter and halfway boundaries of the level.
+			// These remain correct even if the configured level grid changes.
+			const columnQuarter = cols/4;
+			const columnHalf    = cols/2;
+			const rowQuarter    = rows/4;
+			const rowHalf       = rows/2;
+
+			//---------------------------------
+			// Preserve Existing Canvas State
+			//---------------------------------
+			// Prevent ruler colors, fonts, and clipping from leaking into the
+			// level, grid, marquee, or Hook renderers.
+			ctx.save();
+
+			//---------------------------------
+			// Draw Ruler Backgrounds
+			//---------------------------------
+			// Paint the upper ruler directly above the active level.
+			ctx.fillStyle = 'rgba( 28, 30, 34, 0.96 )';
+			ctx.fillRect( x, y-rulerSize, w, rulerSize );
+
+			// Paint the left ruler directly beside the active level.
+			ctx.fillRect( x-rulerSize, y, rulerSize, h );
+
+			// Paint the corner where both rulers meet.
+			ctx.fillStyle = 'rgba( 20, 22, 26, 0.98 )';
+			ctx.fillRect( x-rulerSize, y-rulerSize, rulerSize, rulerSize );
+
+			//---------------------------------
+			// Draw Outer Ruler Edges
+			//---------------------------------
+			// Use half-pixel alignment to keep one-pixel strokes crisp.
+			ctx.beginPath();
+			ctx.strokeStyle = 'rgba( 255, 255, 255, 0.28 )';
+			ctx.lineWidth   = 1;
+
+			// Draw the horizontal ruler's lower edge.
+			ctx.moveTo( x, y-0.5 );
+			ctx.lineTo( x+w, y-0.5 );
+
+			// Draw the vertical ruler's right edge.
+			ctx.moveTo( x-0.5, y );
+			ctx.lineTo( x-0.5, y+h );
+			ctx.stroke();
+
+			//---------------------------------
+			// Draw Horizontal Ruler
+			//---------------------------------
+			for ( let column=0; column<=cols; column++ ) {
+				// Calculate this column boundary using the current zoom.
+				const px = x+column*tileW;
+
+				// Identify the quarter, half, and three-quarter divisions.
+				const halfMark    = column===columnHalf;
+				const quarterMark =
+					column===columnQuarter ||
+					column===columnQuarter*3;
+
+				// Determine whether this boundary receives a numbered major tick.
+				const major =
+					column%columnLabelStep===0 ||
+					quarterMark || halfMark;
+
+				// Skip crowded minor ticks when zoomed too far out.
+				if ( !major && !drawColumnMinorTicks ) continue;
+
+				// Make the halfway tick the longest, quarter ticks slightly
+				// shorter, and ordinary tile ticks the smallest.
+				const tickLength =
+					halfMark    ? rulerSize :
+					quarterMark ? 22 :
+					major       ? 12 : 6;
+
+				// Highlight quarter divisions in red and make the halfway
+				// division brighter and thicker.
+				ctx.beginPath();
+				ctx.strokeStyle =
+					halfMark    ? 'rgba( 255, 48, 48, 1 )' :
+					quarterMark ? 'rgba( 255, 72, 72, 0.92 )' :
+					major       ? 'rgba( 255, 255, 255, 0.72 )' :
+								  'rgba( 255, 255, 255, 0.34 )';
+
+				ctx.lineWidth = halfMark ? 2 : 1;
+				ctx.moveTo( Math.round(px)+0.5, y-tickLength );
+				ctx.lineTo( Math.round(px)+0.5, y );
+				ctx.stroke();
+
+				// Restore the normal ruler stroke width after a halfway mark.
+				ctx.lineWidth = 1;
+
+				// Do not print a label for minor ticks or the final outer edge.
+				if ( !major || column===cols ) continue;
+
+				// Match fractional labels to their highlighted tick color.
+				ctx.fillStyle =
+					halfMark || quarterMark
+						? 'rgba( 255, 96, 96, 1 )'
+						: 'rgba( 255, 255, 255, 0.88 )';
+
+				ctx.font =
+					halfMark
+						? 'bold 10px monospace'
+						: '10px monospace';
+
+				ctx.textAlign    = 'left';
+				ctx.textBaseline = 'top';
+				ctx.fillText( String(column), Math.round(px)+3, y-rulerSize+4 );
+			}
+
+			//---------------------------------
+			// Draw Vertical Ruler
+			//---------------------------------
+			for ( let row=0; row<=rows; row++ ) {
+				// Calculate this row boundary using the current zoom.
+				const py = y+row*tileH;
+
+				// Identify the quarter, half, and three-quarter divisions.
+				const halfMark    = row===rowHalf;
+				const quarterMark =
+					row===rowQuarter ||
+					row===rowQuarter*3;
+
+				// Determine whether this boundary receives a numbered major tick.
+				const major =
+					row%rowLabelStep===0 ||
+					quarterMark || halfMark;
+
+				// Skip crowded minor ticks when zoomed too far out.
+				if ( !major && !drawRowMinorTicks ) continue;
+
+				// Make the halfway tick the longest, quarter ticks slightly
+				// shorter, and ordinary tile ticks the smallest.
+				const tickLength =
+					halfMark    ? rulerSize :
+					quarterMark ? 22 :
+					major       ? 12 : 6;
+
+				// Highlight quarter divisions in red and make the halfway
+				// division brighter and thicker.
+				ctx.beginPath();
+				ctx.strokeStyle =
+					halfMark    ? 'rgba( 255, 48, 48, 1 )' :
+					quarterMark ? 'rgba( 255, 72, 72, 0.92 )' :
+					major       ? 'rgba( 255, 255, 255, 0.72 )' :
+								  'rgba( 255, 255, 255, 0.34 )';
+
+				ctx.lineWidth = halfMark ? 2 : 1;
+				ctx.moveTo( x-tickLength, Math.round(py)+0.5 );
+				ctx.lineTo( x, Math.round(py)+0.5 );
+				ctx.stroke();
+
+				// Restore the normal ruler stroke width after a halfway mark.
+				ctx.lineWidth = 1;
+
+				// Do not print a label for minor ticks or the final outer edge.
+				if ( !major || row===rows ) continue;
+
+				// Match fractional labels to their highlighted tick color.
+				ctx.fillStyle =
+					halfMark || quarterMark
+						? 'rgba( 255, 96, 96, 1 )'
+						: 'rgba( 255, 255, 255, 0.88 )';
+
+				ctx.font =
+					halfMark
+						? 'bold 10px monospace'
+						: '10px monospace';
+
+				ctx.textAlign    = 'right';
+				ctx.textBaseline = 'top';
+				ctx.fillText( String(row), x-15, Math.round(py)+3 );
+			}
+
+			//---------------------------------
+			// Restore Existing Canvas State
+			//---------------------------------
+			// Return the context to its pre-ruler drawing configuration.
+			ctx.restore();
 		}
 
 		//--------------------------------
@@ -39380,7 +39676,7 @@ JestAppsRegistry.AppJestAnimator =
 		// Setup the application.
 		// RETURNS: [boolean] `true` on success else `false` on fail.
 		async setup() {
-			await super.setup();	// call parent setup method
+			await super.setup(); // call parent setup method
 			return true;
 		}
 
@@ -40024,6 +40320,78 @@ JestAppsRegistry.AppJestAnimator =
 		//---------------------------------
 		// Rendering Method(s)
 		//---------------------------------
+		// Size the shared workspace for the active level and its previews.
+		// * view   - [JestFileViewEditorPainterLevel] Active level view.
+		// * editor - [ElementCanvas] Shared workspace canvas.
+		// * sketch - [ElementCanvas] Existing sketchpad for editing overlays.
+		layoutLevelWorkspace( view, editor, sketch ) {
+			// Resolve the active level's zoomed dimensions.
+			const display = view.anchor.getZoomed().display;
+			const w = Math.round( display.w );
+			const h = Math.round( display.h );
+
+			// Convert the requested tile padding to canvas pixels.
+			const value    = Number( this.settings.tiler?.editor?.padding ?? 8 );
+			const padTiles = Number.isFinite(value) ? value : 8;
+			const pad      =
+				Math.min(
+					w, h, Math.max( 0, Math.round(padTiles*display.units) )
+					);
+			let left   = 0;
+			let right  = 0;
+			let top    = 0;
+			let bottom = 0;
+
+			// Place the active level after its left and top margins.
+			// The rink bounds retain the active level's size and tile grid.
+			const levelGrid  = this.config.levelGrid;
+			editor.setRinkBounds( left, top, w, h, levelGrid, levelGrid );
+
+			// Size the shared canvas to the margins actually in use.
+			const workspaceW = left+w+right;
+			const workspaceH = top+h+bottom;
+
+			if ( editor.width!==workspaceW || editor.height!==workspaceH )
+				editor.resize( workspaceW, workspaceH );
+
+			// Keep editing overlays in active-level coordinates.
+			if ( sketch.width!==w || sketch.height!==h )
+				sketch.resize( w, h );
+		}
+
+		// Paint the linked levels and the active level into the same canvas.
+		// * view   - [JestFileViewEditorPainterLevel] Active level view.
+		// * editor - [ElementCanvas] Shared workspace canvas.
+		// * sketch - [ElementCanvas] Existing sketchpad for editing overlays.
+		drawLevelWorkspace( view, editor, sketch ) {
+			// Size and clear the workspace before drawing the current tab.
+			this.layoutLevelWorkspace( view, editor, sketch );
+			const { x, y, w, h } = editor.getRinkBounds();
+			editor.clear(); // wipe canvas clear
+			if ( !w || !h ) return;
+
+			//--------------------------------
+			// Draw Linked Level Layers
+			//--------------------------------
+			// Position each linked level relative to the active level.
+			const alpha = Number( this.settings.tiler?.editor?.paddingAlpha ?? 8 );
+			editor.setAlpha( alpha ); // soft translucent neighbor preview
+			const relationship = view.relationship;
+			if ( relationship?.size )
+				for ( const [direction,[dx,dy]] of Object.entries(JestFileRelationshipLevel.directions) )
+					this.drawView(
+						editor, relationship.getView(direction),
+						x+dx*w, y+dy*h, w, h
+						);
+
+			// Draw the active level at the editable origin.
+			editor.setAlpha( 1 ); // solid interior editor rendering
+			this.drawView( editor, view, x, y, w, h );
+		}
+
+		//---------------------------------
+		// Rendering Method(s)
+		//---------------------------------
 		// Draw the central gameboard.
 		// RETURNS: [void].
 		// * e	- Ticker event [object] data about frame.
@@ -40032,11 +40400,11 @@ JestAppsRegistry.AppJestAnimator =
 			// Check State & Status
 			//---------------------------------
 			// Get active state info.
-			let state	= this.getState(); // get current program state
+			let state = this.getState(); // get current program state
 			let snapshot, report, mode, enabled, key;
 			// If no selection is made, return null.
-			enabled		= this.skim( 'enabled' );
-			mode		= this.skim( 'mode' );
+			enabled   = this.skim( 'enabled' );
+			mode      = this.skim( 'mode' );
 			if ( !enabled ) return null;
 
 			//---------------------------------
@@ -40059,9 +40427,7 @@ JestAppsRegistry.AppJestAnimator =
 			const sketchCtx = sketch.el.getContext( '2d' );
 
 			// Emit pre-draw hooks.
-			this.emit( 'predraw', null,
-				e, state, enabled, mode,
-				editorCtx, sketchCtx );
+			this.emit( 'predraw', null, e, state, enabled, mode, editorCtx, sketchCtx );
 
 			//---------------------------------
 			// Draw Depending Upon Mode
@@ -40077,100 +40443,100 @@ JestAppsRegistry.AppJestAnimator =
 						//--------------------------------
 						// CONFIGURABLE GRID OPTIONS
 						//--------------------------------
-						const canvasW		= editor.el.width;	// Width of the centered rectangle
-						const canvasH		= editor.el.height;	// Height of the centered rectangle
-						const gridW			= this.config.janiSpan;	// Width of the centered rectangle
-						const gridH			= this.config.janiSpan;	// Height of the centered rectangle
-						const canvasColor	= '#dd2e29';		// Color of the canvas background color
-						const borderColor	= '#ffffff';		// Color of the rectangle border
-						const dashColor		= '#ffffff';		// Color of the inner dashed cross
-						const guideColor	= '#e98f8d';		// Color of the guide lines to canvas edges
+						const canvasW      = editor.el.width;      // Width of the centered rectangle
+						const canvasH      = editor.el.height;     // Height of the centered rectangle
+						const gridW        = this.config.janiSpan; // Width of the centered rectangle
+						const gridH        = this.config.janiSpan; // Height of the centered rectangle
+						const canvasColor  = '#dd2e29';    // Color of the canvas background color
+						const borderColor  = '#ffffff';    // Color of the rectangle border
+						const dashColor    = '#ffffff';    // Color of the inner dashed cross
+						const guideColor   = '#e98f8d';    // Color of the guide lines to canvas edges
 
-						const borderWidth	= 1;				// width of center square guide
-						const dashWidth		= 1;				// width of dash lines
-						const guideWidth	= 1;				// width of edge-to-edge guidelines
-						const dashSpacing	= [5, 5];			// Dash pattern
+						const borderWidth  = 1;            // width of center square guide
+						const dashWidth    = 1;            // width of dash lines
+						const guideWidth   = 1;            // width of edge-to-edge guidelines
+						const dashSpacing  = [5, 5];       // Dash pattern
 
 						//--------------------------------
 						// CLEAR THE CANVAS
 						//--------------------------------
 						// Clear the canvas with an empty screen.
-						ctx.clearRect( 0, 0, canvasW, canvasH );
-						ctx.fillStyle	= canvasColor
-						ctx.fillRect( 0, 0, canvasW, canvasH );
+						editorCtx.clearRect( 0, 0, canvasW, canvasH );
+						editorCtx.fillStyle	= canvasColor
+						editorCtx.fillRect( 0, 0, canvasW, canvasH );
 
 						//--------------------------------
 						// CALCULATE GRID POSITION
 						//--------------------------------
-						const gridX		= (canvasW - gridW) / 2;
-						const gridY		= (canvasH - gridH) / 2;
+						const gridX = (canvasW - gridW) / 2;
+						const gridY = (canvasH - gridH) / 2;
 
 						//--------------------------------
 						// DRAW RECTANGLE OUTLINE
 						//--------------------------------
-						/*ctx.setLineDash( dashSpacing );
-						ctx.lineWidth	= dashWidth;
-						ctx.strokeStyle	= borderColor;
-						ctx.lineWidth	= borderWidth;
-						ctx.strokeRect( gridX, gridY, gridW, gridH );*/
+						/*editorCtx.setLineDash( dashSpacing );
+						editorCtx.lineWidth	= dashWidth;
+						editorCtx.strokeStyle	= borderColor;
+						editorCtx.lineWidth	= borderWidth;
+						editorCtx.strokeRect( gridX, gridY, gridW, gridH );*/
 
 						//--------------------------------
 						// DRAW INNER DASHED LINES (CENTER CROSS)
 						//--------------------------------
-						/*ctx.setLineDash( dashSpacing );
-						ctx.strokeStyle	= dashColor;
-						ctx.lineWidth	= dashWidth;
+						/*editorCtx.setLineDash( dashSpacing );
+						editorCtx.strokeStyle	= dashColor;
+						editorCtx.lineWidth	= dashWidth;
 
 						// Vertical middle line
-						ctx.beginPath();
-						ctx.moveTo( gridX + gridW/2, gridY );
-						ctx.lineTo( gridX + gridW/2, gridY + gridH );
-						ctx.stroke();
+						editorCtx.beginPath();
+						editorCtx.moveTo( gridX + gridW/2, gridY );
+						editorCtx.lineTo( gridX + gridW/2, gridY + gridH );
+						editorCtx.stroke();
 
 						// Horizontal middle line
-						ctx.beginPath();
-						ctx.moveTo( gridX, gridY + gridH/2 );
-						ctx.lineTo( gridX + gridW, gridY + gridH/2 );
-						ctx.stroke();
+						editorCtx.beginPath();
+						editorCtx.moveTo( gridX, gridY + gridH/2 );
+						editorCtx.lineTo( gridX + gridW, gridY + gridH/2 );
+						editorCtx.stroke();
 
-						ctx.setLineDash([]); // Reset dash style*/
+						editorCtx.setLineDash([]); // Reset dash style*/
 
 						//--------------------------------
 						// DRAW EXTENSION GUIDE LINES
 						//--------------------------------
 						// Set line drawing style
-						ctx.strokeStyle	= guideColor;
-						ctx.lineWidth	= guideWidth;
+						editorCtx.strokeStyle = guideColor;
+						editorCtx.lineWidth   = guideWidth;
 
 						// Top to canvas top (center X)
-						ctx.setLineDash( dashSpacing );
-						ctx.beginPath();
-						ctx.moveTo( gridX /*+ gridW/2*/, 0 );
-						ctx.lineTo( gridX /*+ gridW/2*/, canvasH );
-						ctx.stroke();
+						editorCtx.setLineDash( dashSpacing );
+						editorCtx.beginPath();
+						editorCtx.moveTo( gridX /*+ gridW/2*/, 0 );
+						editorCtx.lineTo( gridX /*+ gridW/2*/, canvasH );
+						editorCtx.stroke();
 
 						// Left to canvas left (center Y)
-						ctx.setLineDash( dashSpacing );
-						ctx.beginPath();
-						ctx.moveTo( 0, gridY );// + gridH/2 );
-						ctx.lineTo( canvasW, gridY );// + gridH/2 );
-						ctx.stroke();
+						editorCtx.setLineDash( dashSpacing );
+						editorCtx.beginPath();
+						editorCtx.moveTo( 0, gridY );// + gridH/2 );
+						editorCtx.lineTo( canvasW, gridY );// + gridH/2 );
+						editorCtx.stroke();
 
 						// Top to canvas top (center X)
-						ctx.setLineDash( dashSpacing );
-						ctx.beginPath();
-						ctx.moveTo( gridX + gridW, 0 );
-						ctx.lineTo( gridX + gridW, canvasH );
-						ctx.stroke();
+						editorCtx.setLineDash( dashSpacing );
+						editorCtx.beginPath();
+						editorCtx.moveTo( gridX + gridW, 0 );
+						editorCtx.lineTo( gridX + gridW, canvasH );
+						editorCtx.stroke();
 
 						// Left to canvas left (center Y)
-						ctx.setLineDash( dashSpacing );
-						ctx.beginPath();
-						ctx.moveTo( 0, gridY + gridH );
-						ctx.lineTo( canvasW, gridY + gridH );
-						ctx.stroke();
+						editorCtx.setLineDash( dashSpacing );
+						editorCtx.beginPath();
+						editorCtx.moveTo( 0, gridY + gridH );
+						editorCtx.lineTo( canvasW, gridY + gridH );
+						editorCtx.stroke();
 
-						ctx.setLineDash([]); // Reset dash style
+						editorCtx.setLineDash([]); // Reset dash style
 					}
 					break;
 				default: break; // no mode to draw
@@ -40180,31 +40546,27 @@ JestAppsRegistry.AppJestAnimator =
 			// Render JANI Inside of Animator
 			//---------------------------------
 			// Draw all relevant animation view(s)
-			let views	= [];
-			const view	= state.jani.animation.getView( 'default' );
+			let views   = [];
+			const view  = state.jani.animation.getView( 'default' );
 			views.push( view );
 			// Sort by Y depth — lower Y = in front (higher Z)
 			views.sort(
 				(a,b) => {
-					const ay	= Math.round( a.globalY );
-					const by	= Math.round( b.globalY );
+					const ay = Math.round( a.globalY );
+					const by = Math.round( b.globalY );
 					return ay - by;
 				});
 			//console.log( `${view.globalX},${view.globalY}` );
 			// Render animation views & draw them.
-			this.animator.render( e, views );	// render views
-			this.animator.draw( views );		// draw views
+			this.animator.render( e, views );  // render views
+			this.animator.draw( views );       // draw views
 
 			//---------------------------------
 			// Emit Final Event(s)
 			//---------------------------------
 			// Emit post-draw hooks.
-			this.emit( 'draw', null,
-				e, state, enabled, mode,
-				editorCtx, paletteCtx, sketchCtx );
-			this.emit( 'postdraw', null,
-				e, state, enabled, mode,
-				editorCtx, paletteCtx, sketchCtx );
+			this.emit( 'draw', null, e, state, enabled, mode, editorCtx, sketchCtx );
+			this.emit( 'postdraw', null, e, state, enabled, mode, editorCtx, sketchCtx );
 		}
 	};
 // Make JestAnimator globally accessible for plugins
@@ -40779,11 +41141,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			// Initiate the tiler as having editor settings.
 			client.settings.tiler.editor = {
 				crosshair : false,  // crosshair off
-				grid      : 0,      // no grid
-				zoom      : 0       // empty zoom
+				grid      : 1,      // no grid
+				zoom      : 0,      // empty zoom
+				rulers    : false   // view canvas rulers
 				};
-			// Keep the crosshair enabled by default unless the user changed it.
-			client.settings.tiler.editor.crosshair ??= true;
+			const esets = client.settings.tiler.editor;
 
 			//-------------------------
 			// Create Control Panel
@@ -40797,24 +41159,63 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			//-------------------------
 			// Create the workspace crosshair option.
 			const inputCrosshair =
-				new JestInputCheckbox(
-					client, 'crosshair', null, client.settings.tiler.editor.crosshair, 'Crosshair'
-					);
+				new JestInputCheckbox( client, 'crosshair', null, esets.crosshair, 'Crosshair' );
 			inputCrosshair.build( 'input-crosshair' );
 			optsPanel.addField( 'crosshair', inputCrosshair );
 			inputCrosshair.showLabel();
+			inputCrosshair.panel.addAttribute( 'data-tooltip', 'Crosshair' );
+			inputCrosshair.panel.addAttribute( 'data-tooltip-keys', 'C' );
 
 			// Store whether the cursor crosshair should be drawn.
 			inputCrosshair.register(
 				'change', 'toggleCrosshair',
 				enable => {
-					client.settings.tiler.editor.crosshair = enable;
+					esets.crosshair = enable;
 				});
 
 			// Track the pointer over the workspace through Jest's element events.
 			const crosshairFollower = new JestMouseFollower( client );
 			crosshairFollower.setWatchElement( workspace, client.config.tileGrid );
 			crosshairFollower.enable();
+
+			// Use the keyboard key "C" to toggle crosshair off/on.
+			client.io.registerShortcut( 'C', 'toggleCrosshair' );
+			client.io.register(
+				'keyboardShortcut', 'toggleCrosshair',
+				command => {
+					// Require keyboard command to be "C".
+					if ( command==='toggleCrosshair' )
+						inputCrosshair.setChecked( !esets.crosshair );
+				});
+
+			//-------------------------
+			// Rulers Toggle Button
+			//-------------------------
+			// Create the workspace rulers option.
+			const inputRulers =
+				new JestInputCheckbox( client, 'rulers', null, esets.rulers, 'Rulers' );
+			inputRulers.build( 'input-rulers' );
+			optsPanel.addField( 'esets', inputRulers );
+			inputRulers.showLabel();
+			inputRulers.panel.addAttribute( 'data-tooltip', 'Rulers' );
+			inputRulers.panel.addAttribute( 'data-tooltip-keys', 'R' );
+
+			// Store whether the cursor rulers should be drawn.
+			inputRulers.register(
+				'change', 'toggleRulers',
+				enable => {
+					esets.rulers = enable;
+				});
+
+			// Use the keyboard key "R" to toggle rulers off/on.
+			client.io.registerShortcut( 'R', 'toggleRulers' );
+			client.io.register(
+				'keyboardShortcut', 'toggleRulers',
+				command => {
+					// Require keyboard command to be "R".
+					if ( command==='toggleRulers' )
+						inputRulers.setChecked( !esets.rulers );
+				});
 
 			//-------------------------
 			// Tab Change Event
@@ -40861,7 +41262,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 				( e, state, enabled, mode, editor ) => {
 					// Draw only while the editor is rendering an open level.
 					if ( mode!=='running'
-						 || !client.settings.tiler.editor.crosshair
+						 || !esets.crosshair
 						 || !state.levelView ) return; // abort
 
 					// Get canvas context(s).
@@ -40907,15 +41308,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			//-------------------------
 			// Grid Toggle Slider
 			//-------------------------
-			// Store the grid spacing in tile units.
-			client.settings.tiler.editor.grid ??= 1;
-
 			// Create the grid spacing slider.
 			const maxGrid   = Math.floor( client.config.levelGrid/2 );
 			const inputGrid =
 				new JestInputRange(
 					client, 'grid', null,
-					client.settings.tiler.editor.grid, 'Grid'
+					esets.grid, 'Grid'
 					);
 			inputGrid.setMin( 0 );
 			inputGrid.setMax( maxGrid );
@@ -40928,7 +41326,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			inputGrid.register(
 				'change', 'toggleGrid',
 				value => {
-					client.settings.tiler.editor.grid = Number( value );
+					esets.grid = Number( value );
 				});
 
 			// Draw the grid over the workspace after it has been rendered.
@@ -40945,7 +41343,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 					const sketchCtx  = sketch.el.getContext( '2d' );
 
 					// Skip zero or invalid spacing values.
-					const grid       = Number( client.settings.tiler.editor.grid );
+					const grid       = Number( esets.grid );
 					if ( !Number.isInteger(grid) || grid<1 ) return;
 
 					// Convert tile spacing and level size into workspace pixels.
@@ -41020,16 +41418,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 			//-------------------------
 			// Editor Zoom Slider
 			//-------------------------
-			// Instantiate the settings zoom variable.
-			client.settings.tiler.editor.zoom ??= 0;
-
 			// Create the zoom magnifier slider.
 			const minZoom   = 1,
 				  maxZoom   = 200;
 			const inputZoom =
 				new JestInputRange(
 					client, 'zoom', null,
-					client.settings.tiler.editor.zoom, 'Zoom'
+					esets.zoom, 'Zoom'
 					);
 			inputZoom.setMin( minZoom );
 			inputZoom.setMax( maxZoom );
@@ -41053,7 +41448,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/settings/tiler/edi
 					//---------------------------------
 					// Convert the value to percent.
 					const zoom = Number(value) / 100;
-					client.settings.tiler.editor.zoom = zoom;
+					esets.zoom = zoom;
 					s.levelView.anchor.setZoom( zoom );
 
 					//---------------------------------
@@ -43439,7 +43834,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 				name    : 'copyright',
 				tag     : 'div',
 				classes : [ 'jest-copyright' ],
-				text    : 'Copyright <b>©</b> 2026 <strong>JEST® v0.46</strong>. All rights reserved.'
+				text    : 'Copyright <b>©</b> 2026 <strong>JEST® v0.47</strong>. All rights reserved.'
 				});
 
 			//---------------------------------
@@ -43452,62 +43847,174 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/ui/statusbar.plugi
 			statusbar.panel.addPanel( 'loadbar', loadbar.panel );   // add to statusbar DOM
 
 			//---------------------------------
-			// Create Level "mousemove" Info Tracking
+			// Create Live Coordinate Reporter
 			//---------------------------------
-			// Get level editor canvas.
-			const canvas   = this.gameboard.display.getCanvas( 'workspace' );
-			// Register mouse location event(s).
+			// Provide tools with one centralized method for displaying live
+			// cursor, selection, movement, and transformation coordinates.
+			// This prevents each tool from directly constructing statusbar HTML.
+			client.reportLevelCoordinates = data => {
+				//--------------------------------
+				// Validate Coordinate Report
+				//--------------------------------
+				// Require a usable status bar and coordinate report.
+				if ( !statusbar?.cite || !data ) return;
+
+				// Clear the coordinate display when explicitly requested.
+				if ( data.mode==='clear' ) {
+					statusbar.cite( '' );
+					return; // abort
+				}
+
+				//--------------------------------
+				// Build Cursor Coordinate Report
+				//--------------------------------
+				// Ordinary pointer tracking displays the hovered level cell and
+				// its corresponding source tile when one exists.
+				if ( data.mode==='cursor' ) {
+					let message = `<strong>level</strong> (${data.x},${data.y})`;
+
+					// Append tileset coordinates when the cell contains a tile.
+					if ( data.tile?.ts!==undefined )
+						message +=
+							` → <strong>tile</strong> ` +
+							`(${data.tile.tx},${data.tile.ty})`;
+
+					statusbar.cite( message );
+					return; // finish
+				}
+
+				//--------------------------------
+				// Build Selection Trace Report
+				//--------------------------------
+				// Live marquee selection tracing includes its operation,
+				// origin, inclusive ending coordinate, and dimensions.
+				if ( data.mode==='selecting' ) {
+					// Choose a readable label for the modifier operation.
+					const operation =
+						data.action==='add' ? 'add' :
+						data.action==='sub' ? 'subtract' : 'select';
+
+					// Assign a visual marker to additive and subtractive traces.
+					const marker =
+						data.action==='add' ? '+' :
+						data.action==='sub' ? '−' : '';
+
+					// Report the tracer's live tile rectangle.
+					let message =
+						`<strong>${marker}${operation}</strong> ` +
+						`(${data.x},${data.y}) → ` +
+						`(${data.endX},${data.endY}) ` +
+						`• <strong>${data.w}×${data.h}</strong>`;
+
+					// Explain simultaneous Shift+Option behavior accurately.
+					// Shift currently wins the add/subtract decision in the tool.
+					if ( data.shift && data.alt )
+						message += ' • <strong>Shift+Option</strong>';
+
+					statusbar.cite( message );
+					return; // finish
+				}
+
+				//--------------------------------
+				// Build Selection Movement Report
+				//--------------------------------
+				// Report the new bounds while moving a floating selection.
+				if ( data.mode==='dragging' ) {
+					let message =
+						`<strong>move</strong> ` +
+						`(${data.x},${data.y}) → ` +
+						`(${data.endX},${data.endY}) ` +
+						`• <strong>${data.w}×${data.h}</strong>`;
+
+					// Shift locks movement to the dominant axis.
+					if ( data.shift )
+						message += ' • <strong>axis locked</strong>';
+
+					// Option duplicates a selection when beginning a drag.
+					if ( data.alt )
+						message += ' • <strong>duplicate</strong>';
+
+					statusbar.cite( message );
+				}
+			};
+
+			//---------------------------------
+			// Create Level Pointer Tracking
+			//---------------------------------
+			// Retrieve the shared level workspace canvas.
+			const canvas = client.gameboard.display.getCanvas( 'workspace' );
+
+			// Track ordinary pointer movement over the active level.
 			canvas.register(
-				['mousemove','mousedown','mouseup'], 'trackTileXY',
+				['mousemove','mousedown','mouseup'],
+				'trackTileXY',
 				e => {
-					// Block action if app is busy.
-					if ( client.busy() ) return; // app busy‐gate
 					//--------------------------------
-					// Validate State
+					// Validate Application State
 					//--------------------------------
-					// Early out if statusbar is missing
-					if ( !statusbar || !statusbar.cite ) return;
-					// Check for open view & tool.
-					const state = this.getState(); // get program state
-					if ( !state?.levelView ) return;
-					// Require level view & level [object].
+					// Block status changes while the application is busy.
+					if ( client.busy() ) return; // abort
+
+					// Require an active level view.
+					const state = client.getState();
+					if ( !state?.levelView ) return; // abort
+
+					// Retrieve the active level and layer.
 					const view  = state.levelView;
-
-					//--------------------------------
-					// Resolve Target Level Layer
-					//--------------------------------
-					// Acesss active tab level.
 					const level = view.file.context;
-					const layer = level.getActiveLayer(); // get layer
-					if ( !layer ) return false; // can't find layer
+					const layer = level.getActiveLayer();
+					if ( !layer ) return; // abort
 
 					//--------------------------------
-					// Access Tile Data @ Coordinate
+					// Resolve Level-Local Coordinates
 					//--------------------------------
-					// Report active-level coordinates only while over the editable area.
-					const pos   = canvas.mousePos( e );
-					if ( !canvas.containsRinkPoint(pos) ) {
-						this.statusbar.cite( '' );
+					// Read the pointer in full workspace coordinates.
+					const position = canvas.mousePos( e );
+
+					// Clear the report while over rulers, padding, or neighbors.
+					if ( !canvas.containsRinkPoint(position) ) {
+						client.reportLevelCoordinates({ mode: 'clear' });
 						return; // abort
 					}
-					// Read tile spacing at the active tab's zoom.
-					const units = view.anchor.getUnitsZoomed();
-					const x     = Math.floor( pos.x / units );
-					const y     = Math.floor( pos.y / units );
-					// Get tile (if any) from level
-					const tile  = layer.getTile( x, y );
-					//--------------------------------
-					// Generate Status Display Text
-					//--------------------------------
-					// Generate status bar text to be displayed.
-					let msg     = `<strong>level</strong> (${x},${y})`;
-					if ( tile && tile.ts!==undefined )
-						msg += `  →  <strong>tile</strong> (${tile.tx},${tile.ty})`;
-					// Display position/tile info in status bar.
-					this.statusbar.cite( msg );
+
+					// Retrieve the active level's workspace rectangle.
+					const rink   = canvas.getRinkBounds();
+
+					// Convert workspace coordinates into active-level coordinates.
+					// Subtracting rink.x/y is essential now that rulers and linked
+					// level padding can move the active level away from 0,0.
+					const localX = position.x-rink.x;
+					const localY = position.y-rink.y;
+
+					// Resolve the current zoomed tile dimensions independently.
+					const unitX  = rink.w/rink.cols;
+					const unitY  = rink.h/rink.rows;
+
+					// Convert the local pixel position into tile coordinates.
+					const x = Math.floor( localX/unitX );
+					const y = Math.floor( localY/unitY );
+
+					// Reject the far canvas boundary and invalid coordinates.
+					if ( x<0 || y<0 || x>=rink.cols || y>=rink.rows ) {
+						client.reportLevelCoordinates( { mode: 'clear' } );
+						return; // abort
+					}
+
+					// Retrieve the tile beneath the pointer when one exists.
+					const tile = layer.getTile( x, y );
+
+					// Display the ordinary hover-coordinate report.
+					client.reportLevelCoordinates({
+						mode : 'cursor',
+						x, y, tile
+						});
 				}, 'dom' );
-			// Register mouse location event(s).
-			canvas.register( 'mouseleave', 'resetStatus', e => this.statusbar.cite(''), 'dom' );
+
+			// Clear pointer information after leaving the workspace.
+			canvas.register(
+				'mouseleave', 'resetStatus',
+				() => client.reportLevelCoordinates( { mode: 'clear' } ),
+				'dom' );
 		},
 
 		//------------------------------ --
@@ -43763,7 +44270,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tiler/ui/tabbarFil
 					//--------------------------------
 					// Resize canvases to match active tab's level viewport.
 					this.layoutLevelWorkspace( nextView, workspace, sketchpad );
-
+					
 					//--------------------------------
 					// Switch Active File In Cabinet
 					//--------------------------------
@@ -47425,8 +47932,16 @@ class JestToolMarquee extends JestTool {
 		const y	= this.anchor.y * this.anchor.units;
 		const w	= this.anchor.width * this.anchor.units;
 		const h	= this.anchor.height * this.anchor.units;
+		// Measure the tracer boundaries.
+		const traceX = this.tracer.x * this.anchor.units;
+		const traceY = this.tracer.x * this.anchor.units;
+		const traceW = this.tracer.width * this.anchor.units;
+		const traceH = this.tracer.height * this.anchor.units;
 		// Return as bounding [object]
-		return { x, y, w, h };
+		return {
+			x, y, w, h,
+			traceX, traceY, traceW, traceH
+			};
 	}
 
 	// Handle the click event based upon mode, i/o key(s), & location.
@@ -47696,13 +48211,42 @@ class JestToolMarquee extends JestTool {
 		const { startX, startY, width, height } =
 			this.applyModifiersToRect( mod, this.clickX, this.clickY, tileX, tileY, tw, th );
 
-		//------------------------------
-		// Update & Emit Event(s)
-		//------------------------------
-		// Move and resize the anchor
+		//--------------------------------
+		// Update Live Selection Tracer
+		//--------------------------------
+		// Move and resize the temporary selection rectangle.
 		this.tracer.move( startX, startY );
 		this.tracer.resize( width, height );
-		// Emit event listener if selection exists.
+
+		//--------------------------------
+		// Determine Selection Operation
+		//--------------------------------
+		// Match the same precedence used by endDrawSelection().
+		// Shift wins when Shift and Option are held simultaneously.
+		const action =
+			mod.shift ? 'add' :
+			mod.alt   ? 'sub' : 'replace';
+
+		//--------------------------------
+		// Report Live Trace Coordinates
+		//--------------------------------
+		// Show the rectangle while tracing, including zero-sized traces.
+		// The ending coordinates describe the final included tile whenever
+		// the selection has a nonzero width and height.
+		this.client.reportLevelCoordinates?.({
+			mode   : 'selecting',
+			action : action,
+			x      : startX,
+			y      : startY,
+			endX   : width>0  ? startX+width-1  : startX,
+			endY   : height>0 ? startY+height-1 : startY,
+			w      : width,
+			h      : height,
+			shift  : mod.shift,
+			alt    : mod.alt
+			});
+
+		// Notify drawing plugins after a substantial selection exists.
 		if ( width>0 && height>0 )
 			this.emit( 'selecting', null, this );
 	}
@@ -48170,11 +48714,34 @@ class JestToolMarquee extends JestTool {
 			else tileX  = this.dragStartX; // lock X
 		}
 
-		// Finally, move the anchor to the new position
+		//--------------------------------
+		// Move Floating Selection
+		//--------------------------------
+		// Update the selection only when its location has changed.
 		if ( tileX!==this.anchor.x || tileY!==this.anchor.y ) {
-			this.anchor.move( tileX, tileY );      // move the anchor
+			this.anchor.move( tileX, tileY );      // move selection anchor
 			this.bounds = this.anchor.getBounds(); // update live bounds
 		}
+
+		//--------------------------------
+		// Report Live Movement Coordinates
+		//--------------------------------
+		// Continue reporting even when axis locking prevents one coordinate
+		// from changing, so the displayed bounds always match the selection.
+		const width  = this.anchor.width;
+		const height = this.anchor.height;
+		
+		this.client.reportLevelCoordinates?.({
+			mode   : 'dragging',
+			x      : this.anchor.x,
+			y      : this.anchor.y,
+			endX   : this.anchor.x+width-1,
+			endY   : this.anchor.y+height-1,
+			w      : width,
+			h      : height,
+			shift  : mod.shift,
+			alt    : mod.alt
+			});
 	}
 
 	// Called on mouseup (or blur/contextmenu) to finish dragging.
@@ -48332,13 +48899,19 @@ class JestToolMarquee extends JestTool {
 				this.contents ?
 					{
 					...this.contents,
-					matrix: this.contents.matrix ? JestTileset.cloneMatrix(this.contents.matrix) : null
+					matrix :
+						this.contents.matrix
+							? JestTile.cloneMatrix(this.client,this.contents.matrix)
+							: null
 					}
 					: null,
 			anchor    : this.anchor.getBounds(),
 			transform :
-				this.transform
-					? structuredClone(this.transform)
+				this.transform ?
+					{
+					matrix : JestTile.cloneMatrix( this.client, this.transform.matrix ),
+					mask   : structuredClone(this.transform.mask)
+					}
 					: null
 		};
 	}
@@ -48356,11 +48929,27 @@ class JestToolMarquee extends JestTool {
 		this.bounds   = state?.bounds ? structuredClone(state.bounds) : null;
 		this.layerId  = state?.layerId ?? null;
 		this.mask     = state?.mask ? structuredClone(state.mask) : null;
+
+		// Restore the floating contents with genuine tile instances.
 		this.contents =
-			state?.contents ? {
+			state?.contents ?
+				{
 				...state.contents,
-				matrix : state.contents.matrix ? structuredClone(state.contents.matrix) : null
-				} : null;
+				matrix : JestTile.cloneMatrix( this.client, state.contents.matrix )
+				}
+				: null;
+
+		// Restore the original transform source, if one existed.
+		this.transform =
+			state?.transform ?
+				{
+				matrix : JestTile.cloneMatrix( this.client, state.transform.matrix ),
+				mask   : structuredClone(state.transform.mask)
+				}
+				: null;
+
+		// Discard any previous active transform gesture.
+		this.transformDrag = null;
 
 		// Restore anchor position & size.
 		const anchor  = state?.anchor ?? { x:0, y:0, w:0, h:0 };
@@ -48444,39 +49033,60 @@ class JestToolMarquee extends JestTool {
 	// * matrix	- Original 2D tile or mask matrix.
 	// * width	- [int] Requested output width in tiles.
 	// * height	- [int] Requested output height in tiles.
-	resampleMatrix( matrix, width, height ) {
-		// Reject malformed or empty inputs before calculating source coordinates.
+	resampleMatrix( matrix, width, height, originX=0, originY=0 ) {
+		// Reject empty or malformed matrices.
 		if ( !Array.isArray(matrix) || !matrix.length || !matrix[0]?.length )
-			return [];
+			return []; // abort
 
-		// Measure the original matrix.
+		// Measure the original source matrix.
 		const sourceHeight = matrix.length;
 		const sourceWidth  = matrix[0].length;
 
-		// Build every output cell directly from the original source matrix.
+		// Construct the destination matrix.
 		const output = [];
+		// Build every output cell directly from the original source matrix.
 		for ( let y=0; y<height; y++ ) {
+			// Determine the corresponding source row.
 			const sourceY  =
 				Math.min(
 					sourceHeight-1,
 					Math.floor( (y+0.5)*sourceHeight/height )
 					);
-			const row = [];
 
+			// Construct the destination row.
+			const row = [];
 			for ( let x=0; x<width; x++ ) {
+				// Determine the corresponding source column.
 				const sourceX =
 					Math.min(
 						sourceWidth-1,
 						Math.floor( (x+0.5)*sourceWidth/width )
 						);
-				// Clone tile objects so the preview cannot mutate the source snapshot.
-				row.push( structuredClone(matrix[sourceY][sourceX]) );
+
+				// Retrieve the original source cell.
+				const source = matrix[sourceY][sourceX];
+
+				// Preserve empty cells and primitive mask values.
+				if ( source==null || typeof source!=='object' ) {
+					row.push( source );
+					continue; // skip cloning
+				}
+
+				// Construct a genuine, independent JestTile.
+				const tile = JestTile.clone( this.client, source );
+
+				// Assign the tile its new destination coordinates.
+				tile.setPosition( originX+x, originY+y );
+
+				// Append the new tile instance.
+				row.push( tile );
 			}
-			// Push the row into the output.
+
+			// Append the completed destination row.
 			output.push( row );
 		}
 
-		// Return resampled matrix.
+		// Return the newly constructed matrix.
 		return output;
 	}
 
@@ -48494,7 +49104,7 @@ class JestToolMarquee extends JestTool {
 		// Subsequent transforms use the same snapshot until the selection drops.
 		if ( !this.transform ) {
 			this.transform = {
-				matrix : structuredClone(this.contents.matrix),
+				matrix : JestTile.cloneMatrix( this.client, this.contents.matrix ),
 				mask   : structuredClone(this.mask)
 				};
 		}
@@ -48566,10 +49176,28 @@ class JestToolMarquee extends JestTool {
 		if ( JSON.stringify(bounds)===JSON.stringify(this.bounds) )
 			return; // abort
 
-		// Always resample from the original matrix and mask, never the last preview.
-		const matrix = this.resampleMatrix( this.transform.matrix, bounds.w, bounds.h );
-		const mask   = this.resampleMatrix( this.transform.mask, bounds.w, bounds.h );
+		//------------------------------
+		// Resample Selection Contents
+		//------------------------------
+		// Construct tiles at their new level coordinates.
+		const matrix = this.resampleMatrix(
+			this.transform.matrix,
+			bounds.w,
+			bounds.h,
+			bounds.x,
+			bounds.y
+			);
 
+		// Resample the selection mask independently.
+		const mask = this.resampleMatrix(
+			this.transform.mask,
+			bounds.w,
+			bounds.h
+			);
+
+		//------------------------------
+		// Update Geometry & Tile Data
+		//------------------------------
 		// Update the floating selection's geometry and tile data together.
 		this.bounds  = bounds;
 		this.mask    = mask;
@@ -49252,6 +49880,71 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				});
 
 			//--------------------------------
+			// Expanded Sign Editor
+			//--------------------------------
+			// Open the selected sign's message in a larger modal editor.
+			client.addModal(
+				'editSign',
+				{
+					title : 'Sign',
+					text  : 'Edit the readable sign below. Click "Apply" to automatically update the sign.',
+					inputs :
+						[
+						{
+							name		: 'dialog',
+							type		: 'textarea',
+							label		: 'Sign',
+							placeholder	: 'Enter sign message...'
+						}
+						],
+					buttons : {
+						cancel :
+							{
+								label	: 'Cancel',
+								onClick	: () => client.modals.editSign.close()
+							},
+						confirm		: {
+							label	: 'Apply',
+							onClick	:
+								() => {
+									// Access the modal.
+									const modal  = client.modals.editSign;
+									const object = modal.payload; // get hook data
+									// Do not edit a readonly or no-longer-existing hook.
+									if ( !object || object.data.readonly===true ) return;
+
+									// Access the hook's curator form.
+									const form   = object.display?.target;
+									if ( !form ) return;
+
+									// Copy the expanded editor's body back into the curator form.
+									form.setValue( 'dialog', modal.inputs.dialog.getValue() );
+
+									// Apply the changes automatically to the hook.
+									curator.emit( 'btnApply' );
+									modal.close(); // close the modal
+								}
+						}
+					}
+				});
+
+			// Set a large, but viewport-constrained, editing area.
+			const signModal  = client.modals.editSign;
+			signModal.box.el.style.width     = 'min(1000px, 92vw)';
+			signModal.box.el.style.maxWidth  = '92vw';
+			signModal.box.el.style.maxHeight = '92vh';
+			// Modify the NPC "code box" editing area.
+			const signArea = signModal.inputs.dialog.panel.el.querySelector( 'textarea' );
+			if ( signArea ) {
+				signArea.style.width       = '100%';
+				signArea.style.boxSizing   = 'border-box';
+				signArea.style.height      = 'min(65vh, 680px)';
+				signArea.style.resize      = 'vertical';
+				signArea.style.fontFamily  = 'monospace';
+				signArea.style.tabSize     = '4';
+			}
+
+			//--------------------------------
 			// Create Curator Button(s)
 			//--------------------------------
 			// Add toolbar buttons for curator action(s).
@@ -49261,6 +49954,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			curator.toolbar.createButton( { name: 'create', text: 'Create' } );
 			curator.toolbar.buttons.create.register(
 				'click', 'create-object', ()=>curator.emit('btnCreate') );
+
+			// Add the "Edit" button to the curator.
+			// Open a modal when user clicks button to expand editing.
+			curator.toolbar.createButton( { name: 'expand', text: 'Edit' } );
+			curator.toolbar.buttons.expand.register(
+				'click', 'expandMarqueeEdit', ()=>curator.emit('btnEdit') );
+
 			curator.toolbar.createButton( { name: 'apply', text: 'Apply' } );
 			curator.toolbar.buttons.apply.register(
 				'click', 'apply-object', ()=>curator.emit('btnApply') );
@@ -49460,7 +50160,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			//--------------------------------
 			// Marquee Rotation Keyboard Shortcuts
 			//--------------------------------
-			// Register marquee rotation commands.
+			/*// Register marquee rotation commands.
 			client.io.registerShortcut( 'R', 'rotateMarqueeCW' );
 			client.io.registerShortcut( 'Shift+R', 'rotateMarqueeCCW' );
 
@@ -49477,7 +50177,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						client.rotateLevelMarquee( 90 );
 					else if ( command==='rotateMarqueeCCW' )
 						client.rotateLevelMarquee( -90 );
-				});
+				});*/
 
 			//---------------------------------
 			// Create Modal(s)
@@ -49823,28 +50523,31 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Block action if app is busy.
 					if ( client.busy() ) return; // app busy‐gate
 					// Only if client is running.
-					const mode  = client.skim( 'mode' );
+					const mode     = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
+
 					//--------------------------------
 					// Check If File Open
 					//--------------------------------
 					// Check for open view & tool.
-					const state = client.getState(); // get program state
-					const view  = state.levelView;
-					const key   = state.levelViewKey;
+					const state    = client.getState(); // get program state
+					const view     = state.levelView;
+					const key      = state.levelViewKey;
+
 					//--------------------------------
 					// Check If Update Possible
-					//--------------------------------x
+					//--------------------------------
 					// Attempt to enable button(s).
 					const toolMode = tool.skim( 'mode' );
 					const enabled  = tool.skim( 'enabled' );
 					const toolbar  = curator.toolbar;
-					const visible  = curator.getVisibleOptions(); // get visible items
+					const visible  = curator.getVisibleOptions();  // get visible items
+					const selected = curator.getSelectedObject();  // get selected item
 					// Get curator object item information.
-					const form  = object ? object.display.target : null;
-					const data  = object ? object.data : null;
+					const form     = object ? object.display.target : null;
+					const data     = object ? object.data : null;
 					// Check to toggle various button(s).
-					let toggle  = false; // reusable toggle [bool]
+					let toggle     = false; // reusable toggle [bool]
 					switch ( type ) {
 						case 'mosaic':
 							// Buttons only available if a file is open.
@@ -49874,13 +50577,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 									// Iterate all fields & toggle if changed.
 									let compare;
 									if ( type==='warp' )
-										compare	= {
-											dx: 'dx', dy: 'dy', level: 'level'
-											};
-									else if ( type==='sign' )
-										compare	= {
-											name: 'name', dialog: 'dialog'
-											};
+										// Compare data to fields to see if the fields are being edited.
+										compare	= { dx: 'dx', dy: 'dy', level: 'level' };
+									else if ( type==='sign' ) {
+										// Compare data to fields to see if the fields are being edited.
+										compare	= { name: 'name', dialog: 'dialog' };
+										//--------------------------------
+										// Enable Dialog Editor Box
+										//--------------------------------
+										// If an item is selected, allow dialog editor box.
+										if ( selected )
+											toolbar.toggle( 'expand', true );
+									}
 									// Compare live fields to saved data.
 									// Toggle "apply" button if fields changed.
 									if ( form && form.checkFieldInput(data,compare) )
@@ -50272,8 +50980,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Determine type.
 					switch ( object.data.type ) {
 						case 'mosaic':
-							// Attempt to get a stamp of the region.
-							const stamp	= client.getMatrixStamp( object.data.region.matrix );
+							// Auto-parse the matrix to be compatible with latest level version.
+							const matrix = object.data.region.matrix;
+							// Auto-update the matrix inside the curator object with new parsed matrix.
+							object.data.region.matrix = JestTile.cloneMatrix( client, matrix );
+							// Attempt to get a rendered visual stamp of the region.
+							const stamp	 = client.getMatrixStamp( object.data.region.matrix );
 							// Add the [object] matrix's stamp inside its display.
 							object.display.addCanvas( 'stamp' );     // add a canvas for drawing
 							object.display.render( 'stamp', stamp ); // draw the tile matrix snapshot
@@ -50371,10 +51083,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Check If Update Possible
 					//--------------------------------
 					// Only if client is running.
-					const mode		= client.skim( 'mode' );
+					const mode   = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
 					// Perform action based upon object type.
-					const object	= curator.getSelectedObject();
+					const object = curator.getSelectedObject();
 					switch ( object.data.type ) {
 						// Attempt to paste the object data.
 						case 'mosaic':
@@ -50386,10 +51098,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 								if ( !tool.skim('enabled') ) return; // failed
 							}
 							// Only insert if mode is not 'dragging'.
-							const toolMode	= tool.skim( 'mode' );
+							const toolMode = tool.skim( 'mode' );
 							if ( toolMode==='dragging' ) return;
 							// Proceed to paste the mosaic as a marquee floating selection.
-							client.pasteLevelMarquee( object.data );
+							client.pasteLevelMarquee( tool, object.data );
 							break;
 						// Unknown object type.
 						default: break;
@@ -50430,6 +51142,44 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						default: break;
 					}
 				});
+
+			// When the user clicks the "Edit" button in curator.
+			curator.register(
+				'btnEdit', subtype,
+				() => {
+					//--------------------------------
+					// Initial Gatekeep
+					//--------------------------------
+					// Block action if app is busy.
+					if ( client.busy() ) return; // app busy‐gate
+
+					//--------------------------------
+					// Require File to Be Open
+					//--------------------------------
+					// Check for open view & tool.
+					const state   = client.getState(); // get program state
+					const view    = state.levelView;
+					const key     = state.levelViewKey;
+
+					//--------------------------------
+					// Check If Update Possible
+					//--------------------------------
+					// Get propert(ies).
+					const object  = curator.getSelectedObject();
+					if ( !object ) return; // no object
+					const display = object.display;
+					const data    = object.data;
+					const type    = data.type;
+
+					// Perform action based upon object type.
+					switch ( type ) {
+						case 'sign': {
+							client.openMarquee( tool );
+							break; }
+					// Unknown object type.
+					default: break;
+				}
+			});
 
 			// When the user saves an item in the curator panel.
 			curator.register(
@@ -51105,6 +51855,42 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			}
 
 			//--------------------------------
+			// Editing Marquee Method(s)
+			//--------------------------------
+			// Open a marquee's default "edit" dialog.
+			// * tool - [JestTool] emitting the event.
+			proto.openMarquee = function( tool ) {
+				// Gatekeep with file status check.
+				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
+
+				//--------------------------------
+				// Access Current Selected Entity
+				//--------------------------------
+				// Get current selected object in the curator.
+				const object = s.curator.getSelectedObject();
+				if ( !object ) return; // not found
+				// Block readonly items.
+				if ( object.data.readonly===true ) return;
+				// Get the item form.
+				const form   = object.display?.target;
+				if ( !form ) return; // no form
+
+				//--------------------------------
+				// Open Modal by Item Type
+				//--------------------------------
+				// Allow recognized types.
+				switch ( object.data.type ) {
+					case 'sign':
+						// Always load the current *unsaved* form value.
+						const signModal = this.modals.editSign;
+						signModal.inputs.dialog.setValue( form.getValue('dialog') ?? '' );
+						signModal.open( object );
+						break;
+					default: return; // unknown
+				}
+			}
+
+			//--------------------------------
 			// Marquee Method(s)
 			//--------------------------------
 			// Raise a matrix region in a level.
@@ -51223,6 +52009,22 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			proto.copyLevelMarquee = function( tool ) {
 				// Block action if app is busy.
 				if ( this.busy() ) return; // app busy‐gate
+				//--------------------------------
+				// Validate Marquee Selection
+				//--------------------------------
+				// Require an active selected or floating marquee.
+				const mode = tool.skim( 'mode' );
+				if ( !['selected','floating'].includes(mode) )
+					return false; // no active selection
+
+				// Require a valid selection mask before copying.
+				if ( !Array.isArray(tool.mask) || !tool.mask.length )
+					return false; // no valid mask
+
+				// Require valid selection dimensions.
+				const bounds = tool.anchor.getBounds();
+				if ( !bounds || bounds.w<=0 || bounds.h<=0 )
+					return false; // empty selection
 
 				//--------------------------------
 				// Check If Copy Possible
@@ -51307,7 +52109,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				//--------------------------------
 				// Insert matrix at location.
 				this.insertLevelMarqueeSelection(
-					center.x, center.y, snapshot.region.matrix, snapshot.rects );
+					center.x, center.y,
+					snapshot.region.matrix, snapshot.rects
+					);
 
 				//--------------------------------
 				// Realign mask & bounds
@@ -53930,7 +54734,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/paintbrush/p
 			const marqueeTool = client.toolbox.getTool( 'levelMarquee' );
 			// Insert button.
 			const brushify    = client.actionbar.createButton( { name: 'brushify', text: 'Create Brush' } );
-			brushify.clicker.addAttribute( 'data-tooltip', 'Define Marquee as Paintbrush' );
+			brushify.clicker.addAttribute( 'data-tooltip', 'Define Marquee Selection as Paintbrush' );
 			// Register brushify button click event.
 			brushify.register(
 				'click', 'insert-object',
@@ -55279,7 +56083,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/dragdrop/til
 			// Set swatch panel as a garage.
 			const swatchPanelEl = client.swatchPanel.panel.el;
 			tool.crate.addGarage( swatchPanelEl );
-
+			
 			//--------------------------------
 			// Synchronize Tiledrop Level Zoom
 			//--------------------------------
@@ -56275,7 +57079,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/floodfill/fl
 			const marqueeTool	= client.toolbox.getTool( 'levelMarquee' );
 			// Insert button.
 			const floodify		= client.actionbar.createButton( { name: 'floodify', text: 'Create Pattern' } );
-			floodify.clicker.addAttribute( 'data-tooltip', 'Define Marquee as Pattern' );
+			floodify.clicker.addAttribute( 'data-tooltip', 'Define Marquee Selection as Pattern' );
 			// Register floodify button click event.
 			floodify.register(
 				'click', 'insert-object',
@@ -56977,6 +57781,11 @@ class JestToolEntities extends JestTool {
 				'mousedown', 'entitySelectStart',
 				e=>this.checkClick(e), 'dom'
 				);
+			// Set mousedown mouse event.
+			this.target.register(
+				'dblclick', 'entityDoubleClick',
+				e=>this.checkDoubleClick(e), 'dom'
+				);
 			// Set mousemove event (for hover detection).
 			this.target.register(
 				'mousemove', 'entityHover',
@@ -57033,6 +57842,39 @@ class JestToolEntities extends JestTool {
 		// Begin Dragging
 		//--------------------------------
 		this.startDragEntity( e );
+	}
+
+	//-------------------------
+	// Selection Method(s)
+	//-------------------------
+	// Check whether the user double-clicked an entity.
+	// RETURNS: [void].
+	// * e - [MouseEvent] mouse event
+	checkDoubleClick( e ) {
+		//--------------------------------
+		// Validate Interaction
+		//--------------------------------
+		if ( !this.skim('enabled') ) return;
+		if ( this.skim('mode')==='dragging' ) return;
+		if ( e.button!==0 ) return;
+		//--------------------------------
+		// Calculate Mouse Position
+		//--------------------------------
+		// Check mouse click position coordinates.
+		const mouse  = this.target.mousePos( e );
+		// Ignore preview clicks before selecting or deselecting a Hook.
+		if ( !this.target.containsRinkPoint(mouse) ) return;
+		//--------------------------------
+		// Find Clicked Entity
+		//--------------------------------
+		// Check if a recognized accessible entity has been double-clicked.
+		const object = this.getEntityAt( mouse.x, mouse.y );
+		if ( !object ) return;
+		//--------------------------------
+		// Emit Double-Click Event
+		//--------------------------------
+		// Emit the event signifying the object has been double-clicked.
+		this.emit( 'doubleclick', null, object );
 	}
 
 	//-------------------------
@@ -57277,41 +58119,41 @@ class JestToolEntities extends JestTool {
 		const mouse	= this.target.mousePos( e );
 		const units	= this.anchor.units;
 		// Convert pixel position to level coordinates.
-		let x	= (mouse.x-this.grabOffsetX) / units;
-		let y	= (mouse.y-this.grabOffsetY) / units;
+		let x = (mouse.x-this.grabOffsetX) / units;
+		let y = (mouse.y-this.grabOffsetY) / units;
 
 		//--------------------------------
 		// Apply Axis Lock
 		//--------------------------------
 		// Get keyboard modifiers.
-		const mod	= this.getModifiers( e );
+		const mod  = this.getModifiers( e );
 		// Shift locks movement to the dominant axis.
 		if ( mod.shift ) {
-			const dx	= Math.abs( x-this.dragStartX );
-			const dy	= Math.abs( y-this.dragStartY );
+			const dx = Math.abs( x-this.dragStartX );
+			const dy = Math.abs( y-this.dragStartY );
 			if ( dx>dy )
-				y	= this.dragStartY;
-			else x	= this.dragStartX;
+				y  = this.dragStartY;
+			else x = this.dragStartX;
 		}
 
 		//--------------------------------
 		// Validate Coordinates
 		//--------------------------------
 		if ( !Number.isFinite(x) || !Number.isFinite(y) )
-			return;
+			return; // abort
 		// Match coordinate precision used by numeric fields.
-		x	= Math.round( x*4 ) / 4;
-		y	= Math.round( y*4 ) / 4;
+		x = Math.round(x*4) / 4;
+		y = Math.round(y*4) / 4;
 		// Skip unchanged positions.
 		if ( x===Number(object.data.x) && y===Number(object.data.y) )
-			return;
+			return; // unmoved
 
 		//--------------------------------
 		// Update Entity Position
 		//--------------------------------
 		object.updateData( 'x', x );
 		object.updateData( 'y', y );
-		this.moved	= true;
+		this.moved = true;
 
 		//--------------------------------
 		// Emit Movement Event
@@ -57377,6 +58219,7 @@ class JestToolEntities extends JestTool {
 	removeTargetListeners() {
 		if ( !this.target ) return;
 		this.target.unregister( 'mousedown', 'entitySelectStart' );
+		this.target.unregister( 'dblclick', 'entityDoubleClick' );
 		this.target.unregister( 'mousemove', 'entityDragging' );
 		this.target.unregister( 'mousemove', 'entityHover' );
 	}
@@ -57479,6 +58322,52 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 	};
 
 	//-------------------------
+	// Note Color Definitions
+	//-------------------------
+	// Store stable names in level data instead of raw CSS colors.
+	// This lets the visual colors change later without rewriting levels.
+	const NOTE_COLORS = Object.freeze({
+		yellow : {
+			label : 'Yellow',
+			fill  : '#ffd95a',
+			edge  : '#8a6a00'
+			},
+		red : {
+			label : 'Red',
+			fill  : '#ff7b72',
+			edge  : '#8c1d18'
+			},
+		blue : {
+			label : 'Blue',
+			fill  : '#79c7ff',
+			edge  : '#175a88'
+			},
+		green : {
+			label : 'Green',
+			fill  : '#7ee787',
+			edge  : '#276b32'
+			},
+		purple : {
+			label : 'Purple',
+			fill  : '#c49cff',
+			edge  : '#65439a'
+			},
+		gray : {
+			label : 'Gray',
+			fill  : '#b8bec9',
+			edge  : '#4c5360'
+			}
+		});
+
+	// Normalize unknown or missing values from older level files.
+	// RETURNS: [string] recognized note-color key.
+	// * color - requested color value.
+	const normalizeNoteColor = function( color ) {
+		color = String( color ?? '' ).toLowerCase();
+		return NOTE_COLORS[color] ? color : 'yellow';
+	};
+
+	//-------------------------
 	// Create Note Form
 	//-------------------------
 	// Generate the curator form used to edit a creator note.
@@ -57492,7 +58381,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 		//--------------------------------
 		// Create the same form container used by hook entities.
 		const form = new JestForm( client );
-		form.build();
+		form.build(); // build the form
 
 		//--------------------------------
 		// Create Coordinate Fields
@@ -57519,6 +58408,21 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			input.panel.addAttribute( 'data-tooltip', numFields[key] );
 			form.addField( key, input );
 		}
+
+		//--------------------------------
+		// Create Note Color Dropdown
+		//--------------------------------
+		// Store a stable color name such as "yellow" or "blue".
+		const color = new JestInputSelect( client, 'color', null, null, 'Note Color' );
+		color.build( 'input-color' );
+		color.panel.addAttribute( 'data-tooltip', 'Note Color' );
+		// Add each configured note color to the dropdown.
+		for ( const [value,definition] of Object.entries(NOTE_COLORS) )
+			color.addOption( value, definition.label );
+		color.selectOption( 'yellow' ); // auto-select yellow
+
+		// Add the dropdown to the note form.
+		form.addField( 'color', color );
 
 		//--------------------------------
 		// Create Body Field
@@ -57573,6 +58477,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			const tool = new JestToolEntities( client, subtype );
 			client.toolbox.registerTool( subtype, tool );
 			tool.build(); // build the tool
+			// Set the tool's grid to the default program-wide tile units.
+			tool.anchor.graticulate( client.config.tileGrid );
 
 			//-------------------------
 			// Entities Toolbar Button
@@ -57686,6 +58592,19 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						if ( object.data.file!==s.fileKey ) continue;
 						items.push( object );
 					}
+				});
+
+			//--------------------------------
+			// Entity Canvas Selection
+			//--------------------------------
+			// Select the clicked entity in the curator.
+			tool.register(
+				'doubleclick', 'openEntity',
+				( object ) => {
+					// Require a valid object.
+					if ( !object ) return;
+					// Open the current entity's edit form in a modal.
+					client.openEntity( tool );
 				});
 
 			//--------------------------------
@@ -57809,15 +58728,55 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			tool.register(
 				'dragging', 'updateCoordinates',
 				( info ) => {
+					//--------------------------------
+					// Validate Argument(s)
+					//--------------------------------
 					// Get the selected entity.
 					const object = info.object;
 					if ( !object ) return;
+
+					//--------------------------------
+					// Access Editor Canvas
+					//--------------------------------
+					// Determine if editor canvas is set.
+					const editor = this.gameboard.display.getCanvas( 'workspace' );
+					if ( !editor || !editor.el ) {
+						console.warn( 'Workspace canvas is not set or invalid' );
+						return; // abort
+					}
+
+					//--------------------------------
+					// Validate Coordinates
+					//--------------------------------
+					// Extract coordinates.
+					let { x, y } = info;
+					// Validate & clamp coordinate(s).
+					switch ( object.data.type ) {
+						// Moving a hook "NPC" entity.
+						case 'hook': break; // allow
+						// Moving a note entity.
+						case 'note':
+							// Get editor bounds.
+							const bounds = editor.getRinkBounds(); // editor bounds
+							x = Math.max( Math.min(x,bounds.cols-2), 0 );
+							y = Math.max( Math.min(y,bounds.rows-2), 0 );
+							// Move object to clamped bounds.
+							object.updateData( 'x', x );
+							object.updateData( 'y', y );
+							break;
+						// Unknown entity type.
+						default: return; // unknown
+					}
+
+					//--------------------------------
+					// Access Visible Curator Object Form
+					//--------------------------------
 					// Access the entity editing form.
 					const form = object.display?.target;
 					if ( !form ) return;
 					// Update numeric fields without emitting input events.
-					form.fields.x.setValue( info.x, false );
-					form.fields.y.setValue( info.y, false );
+					form.fields.x.setValue( x, false );
+					form.fields.y.setValue( y, false );
 				});
 
 			//--------------------------------
@@ -57921,7 +58880,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			// Add Entities Controller Form
 			//-------------------------
 			// Add create button to curator.
-			curator.toolbar.createButton( { name: 'create', text: '+ Entity' } );
+			curator.toolbar.createButton( { name: 'create', text: 'Create' } );
 			curator.toolbar.buttons.create.register(
 				'click', 'create-entity',
 				() => curator.emit( 'btnCreate' )
@@ -58087,34 +59046,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			curator.toolbar.createButton( { name: 'expand', text: 'Edit' } );
 			// Open a modal when user clicks button to expand script editing.
 			curator.toolbar.buttons.expand.register(
-				'click', 'expandEntityEdit',
-				() => {
-					// Get current selected object in the curator.
-					const object = curator.getSelectedObject();
-					if ( !object ) return;
-					// Block readonly items.
-					if ( object.data.readonly===true ) return;
-					// Get the item form.
-					const form   = object.display?.target;
-					if ( !form ) return;
-					//--------------------------------
-					// Filter Curator Objects By File
-					//--------------------------------
-					// Allow recognized types.
-					switch ( object.data.type ) {
-						case 'hook':
-							// Always load the current *unsaved* form value.
-							scriptModal.inputs.script.setValue( form.getValue('script') ?? '' );
-							scriptModal.open( object );
-							break;
-						case 'note':
-							// Always load the current *unsaved* form value.
-							noteModal.inputs.body.setValue( form.getValue('body') ?? '' );
-							noteModal.open( object );
-							break;
-						default: return; // unknown
-					}
-				});
+				'click', 'expandEntityEdit', () => client.openEntity(tool) );
 
 			//-------------------------
 			// Add Entity Apply Button
@@ -58213,15 +59145,17 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							break; }
 						case 'note': {
 							// Access the selected note's editing form.
-							const form = display.target;
+							const form  = display.target;
 
 							//--------------------------------
 							// Capture Edited Values
 							//--------------------------------
 							// Read the note body and marker coordinates.
-							const body = String( form.getValue('body') ?? '' );
-							const x    = Number( form.getValue('x') );
-							const y    = Number( form.getValue('y') );
+							const body  = String( form.getValue('body') ?? '' );
+							// Read the selected visual color.
+							const color = normalizeNoteColor( form.getValue('color') );
+							const x     = Number( form.getValue('x') );
+							const y     = Number( form.getValue('y') );
 
 							// Reject invalid marker coordinates.
 							if ( !Number.isFinite(x) || !Number.isFinite(y) )
@@ -58232,6 +59166,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							//--------------------------------
 							// Apply the edited note values.
 							object.updateData( 'body', body );
+							object.updateData( 'color', color );
 							object.updateData( 'x', x );
 							object.updateData( 'y', y );
 
@@ -58472,6 +59407,21 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							default     : 0
 						},
 						{
+							name    : 'color',
+							type    : 'select',
+							label   : 'Note Color',
+							default : 'yellow',
+							options :
+								[
+									{ value: 'yellow', label: 'Yellow' },
+									{ value: 'red',    label: 'Red' },
+									{ value: 'blue',   label: 'Blue' },
+									{ value: 'green',  label: 'Green' },
+									{ value: 'purple', label: 'Purple' },
+									{ value: 'gray',   label: 'Gray' }
+								]
+						},
+						{
 							name        : 'body',
 							type        : 'textarea',
 							label       : 'Note',
@@ -58520,11 +59470,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const body  = String( modal.inputs.body.getValue() ?? '' );
 					const x     = Number( modal.inputs.x.getValue() );
 					const y     = Number( modal.inputs.y.getValue() );
+					// Read and normalize the selected note color.
+					const color = normalizeNoteColor( modal.inputs.color.getValue() );
 
 					// Reject invalid marker coordinates.
 					if ( !Number.isFinite(x) || !Number.isFinite(y) ) {
 						alert( 'Enter valid numeric X and Y coordinates.' );
-						return false;
+						return false; // abort
 					}
 
 					//--------------------------------
@@ -58534,8 +59486,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						client.addNote(
 							tool,
 							{
-								body, x, y,
-								readonly : false
+							body, color, x, y,
+							readonly: false
 							});
 
 					if ( !object ) return false;
@@ -58555,7 +59507,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Notify other note listeners.
 					curator.emit( 'manual:note:added', null, object );
 					client.soundboard.playSound( 'jest_success', 'mp3', 1.1 );
-					modal.close();
+					modal.close(); // close the modal
 					return true;
 				});
 
@@ -58745,6 +59697,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					}
 					else if ( data.type==='note' ) {
 						form.setValue( 'body', data.body ?? '' );
+						form.setValue( 'color', normalizeNoteColor(data.color) );
 					}
 
 					//--------------------------------
@@ -58764,6 +59717,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					}
 					else if ( data.type==='note' ) {
 						form.fields.body.setReadonly( readonly );
+						form.fields.color.setReadonly( readonly );
 					}
 				});
 
@@ -58793,7 +59747,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 					//--------------------------------
 					// Check If Update Possible
-					//--------------------------------x
+					//--------------------------------
 					// Attempt to enable button(s).
 					const toolMode = tool.skim( 'mode' );
 					const enabled  = tool.skim( 'enabled' );
@@ -58826,7 +59780,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							//--------------------------------
 							if ( selected ) {
 								// Compare editable fields against saved hook data.
-								const compare	= {
+								const compare = {
 									path   : 'path',
 									script : 'script',
 									x      : 'x',
@@ -58873,9 +59827,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							if ( selected ) {
 								// Compare editable fields against saved note data.
 								const compare	= {
-									body : 'body',
-									x    : 'x',
-									y    : 'y'
+									body  : 'body',
+									color : 'color',
+									x     : 'x',
+									y     : 'y'
 									};
 
 								// Enable Apply only when an editable note has changes.
@@ -59000,7 +59955,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Only if client is running.
 					if ( mode!=='running' ) return;
 					// Require Entities curator.
-					if ( curator.typeSelected!=='hook' ) return;
+					//if ( curator.typeSelected!=='hook' ) return;
 					// Get canvas context(s).
 					const editorCtx  = editor.el.getContext( '2d' );
 					const paletteCtx = palette.el.getContext( '2d' );
@@ -59115,8 +60070,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			// This is one shared marker; individual notes do not own images.
 			const noteMarker = {
 				path : 'ui/note.png',
-				w    : 32,
-				h    : 32
+				w    : tool.anchor.units*2,
+				h    : tool.anchor.units*2
 				};
 
 			// Resolve the remote note-marker asset.
@@ -59159,26 +60114,34 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					const selected   = curator.getSelectedObject();
 					const units      = tool.anchor.units;
 					const zoom       = state.levelView.anchor.getZoom();
+					const bounds     = editor.getRinkBounds(); // editor bounds
 
 					const markerW    = noteMarker.w * zoom;
 					const markerH    = noteMarker.h * zoom;
 
 					const imageReady =
-						Boolean(
-							noteImage?.canvas && noteImage.skim('image')==='drawn'
-							);
+						Boolean( noteImage?.canvas && noteImage.skim('image')==='drawn' );
 
 					//--------------------------------
-					// Render Notes
+					// Render Preview Function
 					//--------------------------------
-					for ( const item of items ) {
-						const data = item.data;
-						const x    = Number(data.x) * units;
-						const y    = Number(data.y) * units;
+					// Generate a method to streamline the drawing.
+					const drawPreview = function( item ) {
+						// Require a valid item.
+						if ( !item?.data ) return; // not found
+						if ( item.data.type!=='note' ) return; // wrong type
+
+						// Access item data.
+						const data  = item.data;
+						// Resolve the note's stored color definition.
+						const colorName = normalizeNoteColor( data.color );
+						const color = NOTE_COLORS[colorName];
+						const x     = Number(data.x) * units;
+						const y     = Number(data.y) * units;
 
 						// Ignore malformed note coordinates.
 						if ( !Number.isFinite(x) || !Number.isFinite(y) )
-							continue;
+							return; // skip
 
 						editorCtx.save();
 						editorCtx.globalAlpha = 1;
@@ -59187,39 +60150,23 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						//--------------------------------
 						// Draw Shared Note Image
 						//--------------------------------
+						// Keep notes visible when the optional asset is missing.
+						editorCtx.fillStyle   = color.fill;
+						editorCtx.strokeStyle = color.edge;
+						editorCtx.lineWidth   = 1;
+						editorCtx.fillRect( x, y, markerW, markerH );
+						editorCtx.strokeRect( x+0.5, y+0.5, markerW-1, markerH-1 );
+
+						// A transparent PNG works best because the selected color remains visible.
 						if ( imageReady ) {
 							editor.draw(
 								noteImage.canvas,
 								false,  // do not clear
 								false,  // do not resize
-								x,
-								y,
-								0,
-								0,
-								noteMarker.w,
-								noteMarker.h,
-								markerW,
-								markerH
-								);
-						}
-						else {
-							// Keep notes visible when the optional asset is missing.
-							editorCtx.fillStyle   = '#ffd95a';
-							editorCtx.strokeStyle = '#8a6a00';
-							editorCtx.lineWidth   = 1;
-
-							editorCtx.fillRect(
-								x,
-								y,
-								markerW,
-								markerH
-								);
-
-							editorCtx.strokeRect(
-								x+0.5,
-								y+0.5,
-								markerW-1,
-								markerH-1
+								x, y,
+								0, 0,
+								noteMarker.w, noteMarker.h,
+								markerW, markerH
 								);
 						}
 
@@ -59230,16 +60177,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							const offset = (e.tickCount*0.5) % 10;
 
 							editorCtx.lineWidth      = 2;
-							editorCtx.strokeStyle    = 'rgba(255,120,0,0.95)';
+							editorCtx.strokeStyle    = color.fill;
 							editorCtx.setLineDash( [6,4] );
 							editorCtx.lineDashOffset = offset;
-
-							editorCtx.strokeRect(
-								x-2,
-								y-2,
-								markerW+4,
-								markerH+4
-								);
+							editorCtx.strokeRect( x-2, y-2, markerW+4, markerH+4 );
 						}
 
 						//--------------------------------
@@ -59252,74 +60193,68 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							editorCtx.strokeStyle    = '#000';
 							editorCtx.setLineDash( [4,4] );
 							editorCtx.lineDashOffset = -offset;
-
-							editorCtx.strokeRect(
-								x-3,
-								y-3,
-								markerW+6,
-								markerH+6
-								);
+							editorCtx.strokeRect( x-3, y-3, markerW+6, markerH+6 );
 						}
 
 						//--------------------------------
 						// Draw Note Body Preview
 						//--------------------------------
 						// Reveal a compact preview on hover or selection.
-						if ( item===selected || item===tool.hovered ) {
+						if ( item===tool.selected || item===tool.hovered ) {
 							const preview =
 								String( data.body ?? '' )
-									.replace( /\s+/g, ' ' )
-									.trim();
+									.replace( /\s+/g, ' ' ).trim();
 
 							const line1 = preview.slice(0,42) || 'Untitled note';
-							const line2 =
-								preview.length>42
-									? preview.slice(42,84)
-									: '';
+							const line2 = preview.length>42 ? preview.slice(42,84) : '';
 
-							const boxX = x + markerW + 8;
-							const boxY = y;
-							const boxW = 260;
-							const boxH = line2 ? 46 : 30;
+							let boxX    = x + markerW + 8;
+							let boxY    = y;
+							let boxW    = 260;
+							let boxH    = line2 ? 46 : 30;
+
+							// Clamp preview coordinates to inside the canvas.
+							if ( boxX+boxW>bounds.w )
+								boxX = x - 8 - boxW;
+							if ( boxY+boxH>bounds.h )
+								boxY = bounds.h - boxH;
 
 							editorCtx.setLineDash( [] );
 							editorCtx.fillStyle   = 'rgba(30,30,30,0.92)';
-							editorCtx.strokeStyle = 'rgba(255,217,90,0.95)';
+							editorCtx.strokeStyle = color.fill;
 
 							editorCtx.fillRect(
-								boxX,
-								boxY,
-								boxW,
-								boxH
+								boxX, boxY,
+								boxW, boxH
 								);
 
 							editorCtx.strokeRect(
-								boxX+0.5,
-								boxY+0.5,
-								boxW-1,
-								boxH-1
+								boxX+0.5, boxY+0.5,
+								boxW-1, boxH-1
 								);
 
 							editorCtx.fillStyle = '#fff';
 							editorCtx.font      = '12px sans-serif';
+							editorCtx.fillText( line1, boxX+8, boxY+18 );
 
-							editorCtx.fillText(
-								line1,
-								boxX+8,
-								boxY+18
-								);
-
-							if ( line2 ) {
-								editorCtx.fillText(
-									line2,
-									boxX+8,
-									boxY+35
-									);
-							}
+							if ( line2 )
+								editorCtx.fillText( line2, boxX+8, boxY+35 );
 						}
 
 						editorCtx.restore();
 					}
+
+					//--------------------------------
+					// Render Every Note
+					//--------------------------------
+					// Render all the note item(s).
+					for ( const item of items ) {
+						// Skip the selected item since it renders last (on top).
+						if ( tool.selected===item ) continue;
+						drawPreview( item ); // draw item preview
+					}
+					// Finally, draw the selected item atop all other notes.
+					drawPreview( tool.selected ); // highest z-order
 				});
 
 			//-----------------------------
@@ -59369,11 +60304,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							curator.addObject(
 								'note',
 								{
-									file     : file.skey,
-									body     : item.body ?? '',
-									x        : item.x ?? 0,
-									y        : item.y ?? 0,
-									readonly : false
+								file     : file.skey,
+								body     : item.body ?? '',
+								color    : normalizeNoteColor(item.color),
+								x        : item.x ?? 0,
+								y        : item.y ?? 0,
+								readonly : false
 								});
 
 						// Show its first meaningful line in the curator.
@@ -59413,7 +60349,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Image file change action taking place.
 			// RETURNS: [void].
-			// * tool	- [object] JestToolScrapbook emitting the event.
+			// * tool  - [JestTool] emitting the event.
 			proto.imageSelectAction = async function( tool, name ) {
 				// Block action if app is busy.
 				if ( this.busy() ) return;	// app busy‐gate
@@ -59428,8 +60364,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Add a hook entity object.
 			// RETURNS: [JestCuratorObject|null].
-			// * tool	- [object] JestToolEntities emitting the event.
-			// * data	- [JestCuratorObject] hook data to load as new object.
+			// * tool  - [object] JestToolEntities emitting the event.
+			// * data  - [JestCuratorObject] hook data to load as new object.
 			proto.addHook = function( tool, data ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool)) ) return null; // abort
@@ -59481,6 +60417,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Normalize the persistent note properties.
 				data.file     = s.fileKey;
 				data.body     = String( data.body ?? '' );
+				note.color    = normalizeNoteColor( note.color );
 				data.x        = Number( data.x ?? 0 );
 				data.y        = Number( data.y ?? 0 );
 				data.readonly = data.readonly===true;
@@ -59501,8 +60438,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 			// Remove a hook.
 			// RETURNS: [JestCuratorObject|null].
-			// * tool	- [object] JestToolScrapbook emitting the event.
-			// * id		- [JestCuratorObject] hook id being removed.
+			// * tool - [object] JestTool emitting the event.
+			// * id   - [JestCuratorObject] hook id being removed.
 			proto.removeHook = function( tool, id ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool)) ) return null; // abort
@@ -59757,7 +60694,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			}
 
 			// Refresh the curator display select, dropdowns, etc.
-			// * tool     - [JestToolScrapbook] emitting the event.
+			// * tool     - [JestTool] emitting the event.
 			// * bookmark - [bool] Whether to retain/"bookmark" active selection.
 			proto.refreshCurator = function( tool, bookmark=true ) {
 				// Gatekeep with file status check.
@@ -59781,7 +60718,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			}
 
 			// Update hook dropdown options.
-			// * tool - [JestToolScrapbook] emitting the event.
+			// * tool - [JestTool] emitting the event.
 			proto.reloadEntities = function( tool ) {
 				// Gatekeep with file status check.
 				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
@@ -59813,6 +60750,47 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				this.refreshCurator( tool ); // refresh curator*/
 			}
 
+			//--------------------------------
+			// Editing Entity Method(s)
+			//--------------------------------
+			// Open an entity's default "edit" dialog.
+			// * tool - [JestTool] emitting the event.
+			proto.openEntity = function( tool ) {
+				// Gatekeep with file status check.
+				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
+
+				//--------------------------------
+				// Access Current Selected Entity
+				//--------------------------------
+				// Get current selected object in the curator.
+				const object = s.curator.getSelectedObject();
+				if ( !object ) return; // not found
+				// Block readonly items.
+				if ( object.data.readonly===true ) return;
+				// Get the item form.
+				const form   = object.display?.target;
+				if ( !form ) return; // no form
+
+				//--------------------------------
+				// Open Modal by Item Type
+				//--------------------------------
+				// Allow recognized types.
+				switch ( object.data.type ) {
+					case 'hook':
+						// Always load the current *unsaved* form value.
+						const scriptModal = this.modals.editHookScript;
+						scriptModal.inputs.script.setValue( form.getValue('script') ?? '' );
+						scriptModal.open( object );
+						break;
+					case 'note':
+						// Always load the current *unsaved* form value.
+						const noteModal = this.modals.editNote;
+						noteModal.inputs.body.setValue( form.getValue('body') ?? '' );
+						noteModal.open( object );
+						break;
+					default: return; // unknown
+				}
+			}
 
 			//--------------------------------
 			// Get Selected Entity
@@ -59994,10 +60972,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				// Position the new entity at the visible center.
 				// Preserve its copied script and image path.
 				const data   = {
-					path	: snapshot.path ?? '',
-					script	: snapshot.script ?? '',
-					x		: Math.round( center.x*4 ) / 4,
-					y		: Math.round( center.y*4 ) / 4
+					path   : snapshot.path ?? '',
+					script : snapshot.script ?? '',
+					x      : Math.round( center.x*4 ) / 4,
+					y      : Math.round( center.y*4 ) / 4
 					};
 
 				//--------------------------------

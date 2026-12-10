@@ -267,6 +267,71 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				});
 
 			//--------------------------------
+			// Expanded Sign Editor
+			//--------------------------------
+			// Open the selected sign's message in a larger modal editor.
+			client.addModal(
+				'editSign',
+				{
+					title : 'Sign',
+					text  : 'Edit the readable sign below. Click "Apply" to automatically update the sign.',
+					inputs :
+						[
+						{
+							name		: 'dialog',
+							type		: 'textarea',
+							label		: 'Sign',
+							placeholder	: 'Enter sign message...'
+						}
+						],
+					buttons : {
+						cancel :
+							{
+								label	: 'Cancel',
+								onClick	: () => client.modals.editSign.close()
+							},
+						confirm		: {
+							label	: 'Apply',
+							onClick	:
+								() => {
+									// Access the modal.
+									const modal  = client.modals.editSign;
+									const object = modal.payload; // get hook data
+									// Do not edit a readonly or no-longer-existing hook.
+									if ( !object || object.data.readonly===true ) return;
+
+									// Access the hook's curator form.
+									const form   = object.display?.target;
+									if ( !form ) return;
+
+									// Copy the expanded editor's body back into the curator form.
+									form.setValue( 'dialog', modal.inputs.dialog.getValue() );
+
+									// Apply the changes automatically to the hook.
+									curator.emit( 'btnApply' );
+									modal.close(); // close the modal
+								}
+						}
+					}
+				});
+
+			// Set a large, but viewport-constrained, editing area.
+			const signModal  = client.modals.editSign;
+			signModal.box.el.style.width     = 'min(1000px, 92vw)';
+			signModal.box.el.style.maxWidth  = '92vw';
+			signModal.box.el.style.maxHeight = '92vh';
+			// Modify the NPC "code box" editing area.
+			const signArea = signModal.inputs.dialog.panel.el.querySelector( 'textarea' );
+			if ( signArea ) {
+				signArea.style.width       = '100%';
+				signArea.style.boxSizing   = 'border-box';
+				signArea.style.height      = 'min(65vh, 680px)';
+				signArea.style.resize      = 'vertical';
+				signArea.style.fontFamily  = 'monospace';
+				signArea.style.tabSize     = '4';
+			}
+
+			//--------------------------------
 			// Create Curator Button(s)
 			//--------------------------------
 			// Add toolbar buttons for curator action(s).
@@ -276,6 +341,13 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			curator.toolbar.createButton( { name: 'create', text: 'Create' } );
 			curator.toolbar.buttons.create.register(
 				'click', 'create-object', ()=>curator.emit('btnCreate') );
+
+			// Add the "Edit" button to the curator.
+			// Open a modal when user clicks button to expand editing.
+			curator.toolbar.createButton( { name: 'expand', text: 'Edit' } );
+			curator.toolbar.buttons.expand.register(
+				'click', 'expandMarqueeEdit', ()=>curator.emit('btnEdit') );
+
 			curator.toolbar.createButton( { name: 'apply', text: 'Apply' } );
 			curator.toolbar.buttons.apply.register(
 				'click', 'apply-object', ()=>curator.emit('btnApply') );
@@ -838,28 +910,31 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Block action if app is busy.
 					if ( client.busy() ) return; // app busy‐gate
 					// Only if client is running.
-					const mode  = client.skim( 'mode' );
+					const mode     = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
+
 					//--------------------------------
 					// Check If File Open
 					//--------------------------------
 					// Check for open view & tool.
-					const state = client.getState(); // get program state
-					const view  = state.levelView;
-					const key   = state.levelViewKey;
+					const state    = client.getState(); // get program state
+					const view     = state.levelView;
+					const key      = state.levelViewKey;
+
 					//--------------------------------
 					// Check If Update Possible
-					//--------------------------------x
+					//--------------------------------
 					// Attempt to enable button(s).
 					const toolMode = tool.skim( 'mode' );
 					const enabled  = tool.skim( 'enabled' );
 					const toolbar  = curator.toolbar;
-					const visible  = curator.getVisibleOptions(); // get visible items
+					const visible  = curator.getVisibleOptions();  // get visible items
+					const selected = curator.getSelectedObject();  // get selected item
 					// Get curator object item information.
-					const form  = object ? object.display.target : null;
-					const data  = object ? object.data : null;
+					const form     = object ? object.display.target : null;
+					const data     = object ? object.data : null;
 					// Check to toggle various button(s).
-					let toggle  = false; // reusable toggle [bool]
+					let toggle     = false; // reusable toggle [bool]
 					switch ( type ) {
 						case 'mosaic':
 							// Buttons only available if a file is open.
@@ -889,13 +964,18 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 									// Iterate all fields & toggle if changed.
 									let compare;
 									if ( type==='warp' )
-										compare	= {
-											dx: 'dx', dy: 'dy', level: 'level'
-											};
-									else if ( type==='sign' )
-										compare	= {
-											name: 'name', dialog: 'dialog'
-											};
+										// Compare data to fields to see if the fields are being edited.
+										compare	= { dx: 'dx', dy: 'dy', level: 'level' };
+									else if ( type==='sign' ) {
+										// Compare data to fields to see if the fields are being edited.
+										compare	= { name: 'name', dialog: 'dialog' };
+										//--------------------------------
+										// Enable Dialog Editor Box
+										//--------------------------------
+										// If an item is selected, allow dialog editor box.
+										if ( selected )
+											toolbar.toggle( 'expand', true );
+									}
 									// Compare live fields to saved data.
 									// Toggle "apply" button if fields changed.
 									if ( form && form.checkFieldInput(data,compare) )
@@ -1449,6 +1529,44 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 						default: break;
 					}
 				});
+
+			// When the user clicks the "Edit" button in curator.
+			curator.register(
+				'btnEdit', subtype,
+				() => {
+					//--------------------------------
+					// Initial Gatekeep
+					//--------------------------------
+					// Block action if app is busy.
+					if ( client.busy() ) return; // app busy‐gate
+
+					//--------------------------------
+					// Require File to Be Open
+					//--------------------------------
+					// Check for open view & tool.
+					const state   = client.getState(); // get program state
+					const view    = state.levelView;
+					const key     = state.levelViewKey;
+
+					//--------------------------------
+					// Check If Update Possible
+					//--------------------------------
+					// Get propert(ies).
+					const object  = curator.getSelectedObject();
+					if ( !object ) return; // no object
+					const display = object.display;
+					const data    = object.data;
+					const type    = data.type;
+
+					// Perform action based upon object type.
+					switch ( type ) {
+						case 'sign': {
+							client.openMarquee( tool );
+							break; }
+					// Unknown object type.
+					default: break;
+				}
+			});
 
 			// When the user saves an item in the curator panel.
 			curator.register(
@@ -2121,6 +2239,42 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				//--------------------------------
 				// Return contents data.
 				return { matrix, stamp, x, y, w, h };
+			}
+
+			//--------------------------------
+			// Editing Marquee Method(s)
+			//--------------------------------
+			// Open a marquee's default "edit" dialog.
+			// * tool - [JestTool] emitting the event.
+			proto.openMarquee = function( tool ) {
+				// Gatekeep with file status check.
+				let s; if ( !(s=this.getFileStatus(tool,true)) ) return false; // abort
+
+				//--------------------------------
+				// Access Current Selected Entity
+				//--------------------------------
+				// Get current selected object in the curator.
+				const object = s.curator.getSelectedObject();
+				if ( !object ) return; // not found
+				// Block readonly items.
+				if ( object.data.readonly===true ) return;
+				// Get the item form.
+				const form   = object.display?.target;
+				if ( !form ) return; // no form
+
+				//--------------------------------
+				// Open Modal by Item Type
+				//--------------------------------
+				// Allow recognized types.
+				switch ( object.data.type ) {
+					case 'sign':
+						// Always load the current *unsaved* form value.
+						const signModal = this.modals.editSign;
+						signModal.inputs.dialog.setValue( form.getValue('dialog') ?? '' );
+						signModal.open( object );
+						break;
+					default: return; // unknown
+				}
 			}
 
 			//--------------------------------

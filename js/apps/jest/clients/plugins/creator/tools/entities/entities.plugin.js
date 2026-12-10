@@ -1514,7 +1514,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 
 					//--------------------------------
 					// Check If Update Possible
-					//--------------------------------x
+					//--------------------------------
 					// Attempt to enable button(s).
 					const toolMode = tool.skim( 'mode' );
 					const enabled  = tool.skim( 'enabled' );
@@ -1547,7 +1547,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 							//--------------------------------
 							if ( selected ) {
 								// Compare editable fields against saved hook data.
-								const compare	= {
+								const compare = {
 									path   : 'path',
 									script : 'script',
 									x      : 'x',
@@ -2539,7 +2539,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 				if ( !form ) return; // no form
 
 				//--------------------------------
-				// Filter Curator Objects By File
+				// Open Modal by Item Type
 				//--------------------------------
 				// Allow recognized types.
 				switch ( object.data.type ) {

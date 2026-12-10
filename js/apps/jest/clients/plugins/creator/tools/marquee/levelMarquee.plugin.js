@@ -1287,8 +1287,12 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Determine type.
 					switch ( object.data.type ) {
 						case 'mosaic':
-							// Attempt to get a stamp of the region.
-							const stamp	= client.getMatrixStamp( object.data.region.matrix );
+							// Auto-parse the matrix to be compatible with latest level version.
+							const matrix = object.data.region.matrix;
+							// Auto-update the matrix inside the curator object with new parsed matrix.
+							object.data.region.matrix = JestTile.cloneMatrix( client, matrix );
+							// Attempt to get a rendered visual stamp of the region.
+							const stamp	 = client.getMatrixStamp( object.data.region.matrix );
 							// Add the [object] matrix's stamp inside its display.
 							object.display.addCanvas( 'stamp' );     // add a canvas for drawing
 							object.display.render( 'stamp', stamp ); // draw the tile matrix snapshot
@@ -1386,10 +1390,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					// Check If Update Possible
 					//--------------------------------
 					// Only if client is running.
-					const mode		= client.skim( 'mode' );
+					const mode   = client.skim( 'mode' );
 					if ( mode!=='running' ) return;
 					// Perform action based upon object type.
-					const object	= curator.getSelectedObject();
+					const object = curator.getSelectedObject();
 					switch ( object.data.type ) {
 						// Attempt to paste the object data.
 						case 'mosaic':
@@ -1401,10 +1405,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 								if ( !tool.skim('enabled') ) return; // failed
 							}
 							// Only insert if mode is not 'dragging'.
-							const toolMode	= tool.skim( 'mode' );
+							const toolMode = tool.skim( 'mode' );
 							if ( toolMode==='dragging' ) return;
 							// Proceed to paste the mosaic as a marquee floating selection.
-							client.pasteLevelMarquee( object.data );
+							client.pasteLevelMarquee( tool, object.data );
 							break;
 						// Unknown object type.
 						default: break;
@@ -2338,7 +2342,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 				//--------------------------------
 				// Insert matrix at location.
 				this.insertLevelMarqueeSelection(
-					center.x, center.y, snapshot.region.matrix, snapshot.rects );
+					center.x, center.y,
+					snapshot.region.matrix, snapshot.rects
+					);
 
 				//--------------------------------
 				// Realign mask & bounds

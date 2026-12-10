@@ -360,14 +360,14 @@ class JestTile extends JestGamepiece {
 
 		// Construct a genuine tile with its existing properties.
 		return new JestTile( client, {
-			x  : tile.x,
-			y  : tile.y,
-			tx : tile.tx,
-			ty : tile.ty,
-			ts : tile.ts,
-			o  : tile.o,
-			z  : tile.z,
-			t  : tile.t
+			x  : tile?.x || 0,
+			y  : tile?.y || 0,
+			tx : tile?.tx || 0,
+			ty : tile?.ty || 0,
+			ts : tile?.ts || 0,
+			o  : tile?.o || 0,
+			z  : tile?.z || 0,
+			t  : tile?.t || 0
 			});
 	}
 

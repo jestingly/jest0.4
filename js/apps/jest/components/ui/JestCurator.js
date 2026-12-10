@@ -553,12 +553,12 @@ class JestCurator extends JestElement {
 		let option;
 		// Create new [JestInputSelectOption] if not supplied.
 		if ( !data?._option || !(data._option instanceof JestInputSelectOption) ) {
-			option			= this.selectBox.addOption( id, data.name ?? id );
-			data._option	= option; // keep [JestInputSelectOption] option in data
+			option       = this.selectBox.addOption( id, data.name ?? id );
+			data._option = option; // keep [JestInputSelectOption] option in data
 		}
 		// Use existing option instance.
 		else {
-			option	= data._option; // existing option
+			option = data._option; // existing option
 			this.selectBox.adoptOption( option, option.getIndex() );
 		}
 

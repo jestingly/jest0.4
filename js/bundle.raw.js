@@ -48272,9 +48272,6 @@ class JestToolMarquee extends JestToolCurator {
 		// Install one mousedown listener only. checkClick() will first test
 		// curator regions and then fall through to ordinary tile selection.
 		if ( this.target && this.skim('enabled') ) {
-			this.target.register(
-				'mousedown', 'selectStart', e=>this.checkClick(e), 'dom' );
-
 			// Use the same cursor handler for curator regions and transform
 			// handles so two mousemove listeners cannot overwrite each
 			// other's CSS cursor.
@@ -52113,6 +52110,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 							const units     = tool.anchor.units;
 							const items     = curator.getVisibleObjects( type );
 							const selected  = curator.getSelectedObject();
+							const hovered   = tool.hovered; // currently mouseover hovered item
+							// Iterate all relevant curator items & draw them.
 							for ( const item of items ) {
 								let { x, y, w=4, h=4 } = item.data;
 								let stroke      = 2;

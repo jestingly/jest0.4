@@ -367,8 +367,8 @@ class JestCurator extends JestElement {
 
 	// Get a curator item object from the curator list of required type.
 	// RETURNS: [JestCuratorObject|null].
-	// * type		– [string|null] item type to remove (defaults to current selection)
-	// * idParam	– [string|null] id to remove (defaults to current selection)
+	// * type     – [string|null] item type to remove (defaults to current selection)
+	// * idParam  – [string|null] id to remove (defaults to current selection)
 	getObjectByType( type=null, idParam=null ) {
 		//--------------------------------
 		// Validate Object(s)
@@ -406,13 +406,11 @@ class JestCurator extends JestElement {
 		// Prepare Match Collection
 		//--------------------------------
 		const matches = [];
-		// Get items based upon criteria.
+		// Get items based upon type and visibility criteria.
 		const ids =
 			visible
-			? this.getVisibleOptions(type)
-			: Object.keys( this.objects ).filter(
-				id => this.objects[id]?.data?.type === type
-				);
+			? this.getVisibleOptions( type )
+			: this.getOptions( type );
 
 		//--------------------------------
 		// Iterate Over All Curated Objects
@@ -447,7 +445,7 @@ class JestCurator extends JestElement {
 	//--------------------------------
 	// Get an [array] list of all option [objects].
 	// RETURNS: [array] of visible JestCuratorObjects
-	// * type	– [string|null] filter by type (defaults to current typeSelected)
+	// * type – [string|null] filter by type (defaults to current typeSelected)
 	getVisibleObjects( type=null ) {
 		const t = type ?? this.typeSelected;
 		// Check if cache exists
@@ -456,6 +454,60 @@ class JestCurator extends JestElement {
 		// Map cached ids to objects (skip missing ones for safety)
 		return ( this.cachedOptions[t] ?? [] )
 			.map( id => this.objects[id] )
+			.filter( obj => !!obj );
+	}
+
+	//--------------------------------
+	// Get All Curator Options
+	//--------------------------------
+	// Get an [array] list of option [ids], irrespective of visibility.
+	// RETURNS: [array] of option ids.
+	// * types	- [string|array|null] optional type(s) to retrieve
+	//			  (null retrieves all types).
+	getOptions( types=null ) {
+		// Retrieve all registered selectBox options.
+		const options = this.selectBox.options;
+
+		//--------------------------------
+		// Unrestricted Options
+		//--------------------------------
+		// Return all option ids when no types are specified.
+		if ( types===null )
+			return options.map( opt => opt.value );
+
+		//--------------------------------
+		// Normalize Type Filter
+		//--------------------------------
+		// Allow either a single type or an array of types.
+		const filter = new Set(
+			Array.isArray(types) ? types : [types]
+			);
+
+		//--------------------------------
+		// Retrieve Matching Options
+		//--------------------------------
+		// Filter by object type, irrespective of visibility,
+		// active type selection, or external plugin filters.
+		return options.filter(
+			opt => filter.has( this.objects[opt.value]?.data?.type )
+			)
+			.map( opt => opt.value );
+	}
+
+	//--------------------------------
+	// Get All Curator Objects
+	//--------------------------------
+	// Get an [array] list of curated objects, irrespective of visibility.
+	// RETURNS: [array] of JestCuratorObjects.
+	// * types	- [string|array|null] optional type(s) to retrieve
+	//			  (null retrieves all types).
+	getObjects( types=null ) {
+		// Retrieve all option ids matching the specified type(s).
+		const ids = this.getOptions( types );
+
+		// Resolve ids to their corresponding curated objects,
+		// omitting any missing or invalid object references.
+		return ids.map( id => this.objects[id] )
 			.filter( obj => !!obj );
 	}
 
@@ -626,7 +678,7 @@ class JestCurator extends JestElement {
 		// Fallback to current selected visible item (if no id supplied).
 		if ( idParam===null ) {
 			// Check if any visible options exist at all
-			const visible	= this.getVisibleOptions();
+			const visible = this.getVisibleOptions();
 			if ( visible.length===0 ) {
 				console.error( `[JestCurator] removeObject(): no visible items to remove` );
 				return null; // abort
@@ -653,7 +705,7 @@ class JestCurator extends JestElement {
 		// Remove Display Element
 		//--------------------------------
 		// Remove display from detail panel.
-		const object	= this.objects[targetId];
+		const object = this.objects[targetId];
 		this.detail.removePanel( targetId, object.display.panel );
 
 		//--------------------------------
@@ -890,15 +942,15 @@ class JestCurator extends JestElement {
 		//--------------------------------
 		if ( !type || !this.types.includes(type) ) {
 			console.warn( `[JestCurator] setType(): Invalid type "${type}"` );
-			return;
+			return; // abort
 		}
 
 		//--------------------------------
 		// Set Type & Trigger Refresh
 		//--------------------------------
-		this.typeSelected = type;			// update internal type
-		this.typeBox.setValue( type );		// update dropdown
-		this.typify();						// refresh visible objects
+		this.typeSelected = type;       // update internal type
+		this.typeBox.setValue( type );  // update dropdown
+		this.typify();                  // refresh visible objects
 	}
 
 	//--------------------------------

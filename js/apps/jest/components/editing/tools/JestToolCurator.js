@@ -177,22 +177,22 @@ class JestToolCurator extends JestTool {
 		//--------------------------------
 		// Handle Disabled or Busy State
 		//--------------------------------
+		// Determine if the tool can interact with items.
 		if ( !this.canInteractWithItems(e) ) {
-			this.clearItemHover();
-
+			this.clearItemHover(); // clear hovered item
 			// Allow another cursor routine to decide cursor.
 			if ( applyCursor )
 				canvas.style.cursor = '';
-
-			return null;
+			return null; // abort
 		}
 
 		//--------------------------------
 		// Hit-Test Pointer
 		//--------------------------------
+		// Default the object to return.
 		let object = null;
-
 		if ( e ) {
+			// Detect mouse position on canvas.
 			const mouse = this.target.mousePos( e );
 
 			// Curator objects are interactive only inside the editable rink.
@@ -203,7 +203,7 @@ class JestToolCurator extends JestTool {
 		//--------------------------------
 		// Update Hover State
 		//--------------------------------
-		// Trigger item hovered event.
+		// Set hovered item & trigger item hovered event.
 		if ( this.hovered!==object ) {
 			this.hovered = object;
 			this.emit( 'itemHover', null, object );
@@ -212,9 +212,10 @@ class JestToolCurator extends JestTool {
 		//--------------------------------
 		// Update Cursor
 		//--------------------------------
+		// Update the cursor.
 		if ( applyCursor )
 			canvas.style.cursor = object ? 'pointer' : '';
-		return object;
+		return object; // return curator item
 	}
 
 	// Clear the current curator-object hover state.
@@ -257,6 +258,7 @@ class JestToolCurator extends JestTool {
 	// * x - [number] pointer X in canvas pixels.
 	// * y - [number] pointer Y in canvas pixels.
 	getItemAt( x, y ) {
+		// Get all applicable curator items.
 		const items = this.getItems();
 
 		// Reverse iteration matches the usual drawing order, allowing the

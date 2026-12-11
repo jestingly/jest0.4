@@ -328,7 +328,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Create tool curator.
 			tool.addCurator( 'primary' );
-			const curator	= tool.curators.primary; // shorthand
+			const curator = tool.curators.primary; // shorthand
 
 			// Register a sticker type in the curator.
 			curator.registerType( 'hook' );
@@ -337,24 +337,27 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Entity Hit-Test Provider
 			//--------------------------------
-			// Supply visible entity hooks for mouse interaction.
+			// Supply visible entity items for mouse interaction.
 			tool.register(
-				'getItems', 'curatorHooks',
+				'getItems', 'curatorItems',
 				( items ) => {
 					// Require an active level.
 					const s = client.getFileStatus( tool, true );
 					if ( !s ) return;
+
 					//--------------------------------
 					// Get Current Selected Type
 					//--------------------------------
 					// Access current curator select type.
-					const type    = curator.getSelectedType();
+					//const type    = curator.getSelectedType();
+					//const objects = curator.getVisibleObjects( type );
+
 					//--------------------------------
-					// Get Current Visible Object(s)
+					// Get Current Applicable Object(s)
 					//--------------------------------
-					// Retrieve visible hook objects.
-					const objects = curator.getVisibleObjects( type );
-					// Include only hooks belonging to the active level.
+					// Retrieve applicable item objects.
+					const objects = curator.getObjects( ['hook','note'] );
+					// Include only items belonging to the active level.
 					for ( const object of objects ) {
 						if ( object.data.file!==s.fileKey ) continue;
 						items.push( object );
@@ -384,6 +387,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					// Require a valid object.
 					if ( !object ) return;
 					// Select the matching curator item.
+					curator.setType( object.data.type );
 					curator.select( object.data.id );
 				});
 
@@ -1050,22 +1054,23 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 						// Validate path file information.
 						const fileInfo	= client.getFileInfo( path, null, null, null, 'remote' );
 						if ( !fileInfo || !client.imager.filetypes.includes(fileInfo.extension) ) {
-							alert( 'Enter a supported image path.' );
-							return false;
+							alert( 'Invalid image patha and/or filename.' );
+							//return false;
 						}
+						else {
+							// Resolve the image before creating the hook so failed paths
+							// do not leave a broken object or history entry behind.
+							try {
+								image = await client.imager.loadFile( fileInfo.address, 'remote' );
+							}
+							catch ( error ) {
+								console.warn( 'Could not load hook image:', error );
+							}
 
-						// Resolve the image before creating the hook so failed paths
-						// do not leave a broken object or history entry behind.
-						try {
-							image = await client.imager.loadFile( fileInfo.address, 'remote' );
+							// If the image did not load, alert user.
+							if ( !image )
+								alert( 'Could not load the image. Check the path.' );
 						}
-						catch ( error ) {
-							console.warn( 'Could not load hook image:', error );
-						}
-
-						// If the image did not load, alert user.
-						if ( !image )
-							alert( 'Could not load the image. Check the path.' );
 					}
 					/*else {
 						alert( 'Enter an image path for the hook.' );
@@ -1837,8 +1842,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			// This is one shared marker; individual notes do not own images.
 			const noteMarker = {
 				path : 'ui/note.png',
-				w    : tool.anchor.units*2,
-				h    : tool.anchor.units*2
+				w    : tool.anchor.units*1,
+				h    : tool.anchor.units*1
 				};
 
 			// Resolve the remote note-marker asset.
@@ -1874,7 +1879,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 					//--------------------------------
 					if ( client.busy() ) return;
 					if ( mode!=='running' ) return;
-					if ( curator.typeSelected!=='note' ) return;
+					//if ( curator.typeSelected!=='note' ) return;
 
 					const editorCtx  = editor.el.getContext( '2d' );
 					const items      = curator.getVisibleObjects( 'note' );

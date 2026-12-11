@@ -1317,15 +1317,19 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					const s = client.getFileStatus( tool, true );
 					if ( !s ) return;
 
-					// Only sign and warp types represent canvas rectangles.
+					//--------------------------------
+					// Get Current Selected Type
+					//--------------------------------
+					/*// Only sign and warp types represent canvas rectangles.
 					const type = curator.getSelectedType();
-					if ( !['sign','warp'].includes(type) )
-						return;
+					if ( !['sign','warp'].includes(type) ) return;
+					const objects = curator.getVisibleObjects( type );*/
 
-					// getVisibleObjects() already applies the curator filter,
-					// including the active file check registered below.
-					const objects = curator.getVisibleObjects( type );
-
+					//--------------------------------
+					// Get Current Applicable Object(s)
+					//--------------------------------
+					// Retrieve applicable item objects.
+					const objects = curator.getObjects( ['sign','warp'] );
 					for ( const object of objects ) {
 						if ( object.data.file!==s.fileKey ) continue;
 						items.push( object );
@@ -2018,101 +2022,103 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					if ( client.busy() ) return; // app busy‐gate
 					// Only if client is running.
 					if ( mode!=='running' ) return;
-					const type	     = curator.typeSelected;
 					// Get canvas context(s).
 					const editorCtx  = editor.el.getContext( '2d' );
 					const paletteCtx = palette.el.getContext( '2d' );
 					// Tool must be selected.
 					if ( !tool.skim('enabled') ) return;
-					// Require curator seleted type to be 'warp'.
-					switch ( type ) {
-						case "sign":
-						case "warp":
-							// Get all visible warp objects.
-							const units     = tool.anchor.units;
-							const items     = curator.getVisibleObjects( type );
-							const selected  = curator.getSelectedObject();
-							const hovered   = tool.hovered; // currently mouseover hovered item
-							// Iterate all relevant curator items & draw them.
-							for ( const item of items ) {
-								let { x, y, w=4, h=4 } = item.data;
-								let stroke      = 2;
-								const dashSpeed = 0.5; // px per frame (try 0.5, 1, 2, etc.)
-								const offset    = (e.tickCount * dashSpeed) % 10;
-								// Convert dimensions to tile-grid.
-								x *= units; // x coordinate on tile grid
-								y *= units; // y coordinate on tile grid
-								w *= units; // width in tiles on grid
-								h *= units; // height in tiles on grid
-								// Draw opaque warpzone rectangle.
-								editorCtx.save();
-								editorCtx.globalAlpha = 1;
-								editorCtx.lineWidth   = stroke; // set line width
-								// Animate the selected item.
-								if ( item===selected ) {
-									editorCtx.setLineDash( [ 6, 4 ] );
-									editorCtx.lineDashOffset = (offset + 5) % 10;
-									editorCtx.shadowColor    = 'rgba(255,255,255,0.1)';
-									// Change composite operation
-									editorCtx.globalCompositeOperation = 'color-dodge';
-									editorCtx.shadowBlur     = 6;   // glow intensity
-									editorCtx.shadowOffsetX  = 0;   // no horizontal offset
-									editorCtx.shadowOffsetY  = 0;   // no vertical offset
-									editorCtx.fillStyle      = 'rgba(0,0,0,0.01)';
-									editorCtx.fillRect( x, y, w, h );
-									editorCtx.globalCompositeOperation = 'source-over';
-								}
-								// Handle color of zones by object type.
-								if ( type==='warp' ) {
+					// Require curator seleted type.
+					//const type = curator.typeSelected;
+					for ( type of ['sign','warp'] ) {
+						switch ( type ) {
+							case "sign":
+							case "warp":
+								// Get all visible warp objects.
+								const units     = tool.anchor.units;
+								const items     = curator.getVisibleObjects( type );
+								const selected  = curator.getSelectedObject();
+								const hovered   = tool.hovered; // currently mouseover hovered item
+								// Iterate all relevant curator items & draw them.
+								for ( const item of items ) {
+									let { x, y, w=4, h=4 } = item.data;
+									let stroke      = 2;
+									const dashSpeed = 0.5; // px per frame (try 0.5, 1, 2, etc.)
+									const offset    = (e.tickCount * dashSpeed) % 10;
+									// Convert dimensions to tile-grid.
+									x *= units; // x coordinate on tile grid
+									y *= units; // y coordinate on tile grid
+									w *= units; // width in tiles on grid
+									h *= units; // height in tiles on grid
 									// Draw opaque warpzone rectangle.
-									editorCtx.strokeStyle = 'rgba(255,145,0,1)';
-									editorCtx.strokeRect( x, y, w, h );
-									// Create stroke outline(s).
-									editorCtx.strokeStyle = 'rgba(255,200,0,1)';
-									editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
-									editorCtx.strokeStyle = 'rgba(255,255,0,1)';
-									editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
+									editorCtx.save();
+									editorCtx.globalAlpha = 1;
+									editorCtx.lineWidth   = stroke; // set line width
+									// Animate the selected item.
+									if ( item===selected ) {
+										editorCtx.setLineDash( [ 6, 4 ] );
+										editorCtx.lineDashOffset = (offset + 5) % 10;
+										editorCtx.shadowColor    = 'rgba(255,255,255,0.1)';
+										// Change composite operation
+										editorCtx.globalCompositeOperation = 'color-dodge';
+										editorCtx.shadowBlur     = 6;   // glow intensity
+										editorCtx.shadowOffsetX  = 0;   // no horizontal offset
+										editorCtx.shadowOffsetY  = 0;   // no vertical offset
+										editorCtx.fillStyle      = 'rgba(0,0,0,0.01)';
+										editorCtx.fillRect( x, y, w, h );
+										editorCtx.globalCompositeOperation = 'source-over';
+									}
+									// Handle color of zones by object type.
+									if ( type==='warp' ) {
+										// Draw opaque warpzone rectangle.
+										editorCtx.strokeStyle = 'rgba(255,145,0,1)';
+										editorCtx.strokeRect( x, y, w, h );
+										// Create stroke outline(s).
+										editorCtx.strokeStyle = 'rgba(255,200,0,1)';
+										editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
+										editorCtx.strokeStyle = 'rgba(255,255,0,1)';
+										editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
+									}
+									else if ( type==='sign' ) {
+										// Draw opaque warpzone rectangle.
+										editorCtx.strokeStyle = 'rgba(145,0,0,1)';
+										editorCtx.strokeRect( x, y, w, h );
+										// Create stroke outline(s).
+										editorCtx.strokeStyle = 'rgba(200,0,0,1)';
+										editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
+										editorCtx.strokeStyle = 'rgba(255,0,0,1)';
+										editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
+									}
+
+									//--------------------------------
+									// Highlight Hovered Region
+									//--------------------------------
+									// Draw a separate black-and-white marching-ant
+									// border around the sign or warp beneath the
+									// pointer. This remains visible over either the
+									// red sign outline or yellow warp outline.
+									if ( item===hovered ) {
+										const hoverOffset = (e.tickCount*0.5) % 8;
+
+										editorCtx.globalCompositeOperation = 'source-over';
+										editorCtx.lineWidth = 1;
+										editorCtx.setLineDash( [4,4] );
+
+										// Draw the dark half of the marching ants.
+										editorCtx.strokeStyle = '#000';
+										editorCtx.lineDashOffset = -hoverOffset;
+										editorCtx.strokeRect( x-4, y-4, w+8, h+8 );
+
+										// Offset the light half to alternate with
+										// the black dashes as the ticker advances.
+										editorCtx.strokeStyle = '#fff';
+										editorCtx.lineDashOffset = -(hoverOffset+4);
+										editorCtx.strokeRect( x-4, y-4, w+8, h+8 );
+									}
+									// Restore the context.
+									editorCtx.restore();
 								}
-								else if ( type==='sign' ) {
-									// Draw opaque warpzone rectangle.
-									editorCtx.strokeStyle = 'rgba(145,0,0,1)';
-									editorCtx.strokeRect( x, y, w, h );
-									// Create stroke outline(s).
-									editorCtx.strokeStyle = 'rgba(200,0,0,1)';
-									editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
-									editorCtx.strokeStyle = 'rgba(255,0,0,1)';
-									editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
-								}
-
-								//--------------------------------
-								// Highlight Hovered Region
-								//--------------------------------
-								// Draw a separate black-and-white marching-ant
-								// border around the sign or warp beneath the
-								// pointer. This remains visible over either the
-								// red sign outline or yellow warp outline.
-								if ( item===hovered ) {
-									const hoverOffset = (e.tickCount*0.5) % 8;
-
-									editorCtx.globalCompositeOperation = 'source-over';
-									editorCtx.lineWidth = 1;
-									editorCtx.setLineDash( [4,4] );
-
-									// Draw the dark half of the marching ants.
-									editorCtx.strokeStyle = '#000';
-									editorCtx.lineDashOffset = -hoverOffset;
-									editorCtx.strokeRect( x-4, y-4, w+8, h+8 );
-
-									// Offset the light half to alternate with
-									// the black dashes as the ticker advances.
-									editorCtx.strokeStyle = '#fff';
-									editorCtx.lineDashOffset = -(hoverOffset+4);
-									editorCtx.strokeRect( x-4, y-4, w+8, h+8 );
-								}
-								// Restore the context.
-								editorCtx.restore();
-							}
-							break;
+								break;
+						}
 					}
 				});
 

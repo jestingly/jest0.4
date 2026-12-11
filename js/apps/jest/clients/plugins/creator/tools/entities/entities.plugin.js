@@ -339,7 +339,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Supply visible entity hooks for mouse interaction.
 			tool.register(
-				'getEntities', 'curatorHooks',
+				'getItems', 'curatorHooks',
 				( items ) => {
 					// Require an active level.
 					const s = client.getFileStatus( tool, true );
@@ -366,7 +366,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Select the clicked entity in the curator.
 			tool.register(
-				'doubleclick', 'openEntity',
+				'itemDoubleClick', 'openEntity',
 				( object ) => {
 					// Require a valid object.
 					if ( !object ) return;
@@ -379,7 +379,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Select the clicked entity in the curator.
 			tool.register(
-				'selected', 'curatorSelect',
+				'itemSelected', 'curatorSelect',
 				( object ) => {
 					// Require a valid object.
 					if ( !object ) return;

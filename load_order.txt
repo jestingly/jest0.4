@@ -194,6 +194,7 @@ js/apps/jest/components/editing/tools/JestToolbox.js
 js/apps/jest/components/editing/tools/JestTool.js
 js/apps/jest/components/editing/tools/css/JestToolCrate.css
 js/apps/jest/components/editing/tools/JestToolCrate.js
+js/apps/jest/components/editing/tools/JestToolCurator.js
 
 # File viewing & editing class(es).
 js/apps/jest/components/editing/tools/JestFileRelationship.js

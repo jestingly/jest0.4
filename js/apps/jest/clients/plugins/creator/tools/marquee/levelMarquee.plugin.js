@@ -11,22 +11,22 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 	// Setup Form Function(s)
 	//-------------------------
 	// Generate a warp region text-field editor "form" inside the curator.
-	const createEditWarpForm	= function( client, tool ) {
+	const createEditWarpForm = function( client, tool ) {
 		// Block action if app is busy.
 		//if ( client.busy() ) return; // app busy‐gate
 		//--------------------------------
 		// Create Data Form (for warp info)
 		//--------------------------------
 		// Create DOM Panel element [object].
-		const form		= new JestForm( client );
+		const form   = new JestForm( client );
 		form.build(); // build the form
 		// Create fields.
-		const fields	= {
-			x	 : 'Warp X Coordinate',
-			y	 : 'Warp Y Coordinate', /*w:'width', h:'height',*/
+		const fields = {
+			x     : 'Warp X Coordinate',
+			y     : 'Warp Y Coordinate', /*w:'width', h:'height',*/
 			level : 'Destination Level',
-			dx	: 'Destination X',
-			dy	: 'Destination Y'
+			dx    : 'Destination X',
+			dy    : 'Destination Y'
 			};
 		for ( const key in fields ) { // iterate & create
 			// Create input [object]
@@ -46,20 +46,20 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 	};
 
 	// Generate a sign region text-field editor "form" inside the curator.
-	const createEditSignForm	= function( client, tool ) {
+	const createEditSignForm = function( client, tool ) {
 		// Block action if app is busy.
 		//if ( client.busy() ) return; // app busy‐gate
 		//--------------------------------
 		// Create Data Form (for warp info)
 		//--------------------------------
 		// Create DOM Panel element [object].
-		const form		= new JestForm( client );
+		const form   = new JestForm( client );
 		form.build(); // build the form
 		// Create fields.
-		const fields	= {
-			x	 : 'Sign X Coordinate',
-			y	 : 'Sign Y Coordinate',
-			name  : 'Sign Name' /*w:'width', h:'height',*/
+		const fields = {
+			x    : 'Sign X Coordinate',
+			y    : 'Sign Y Coordinate',
+			name : 'Sign Name' /*w:'width', h:'height',*/
 			};
 		for ( const key in fields ) { // iterate & create
 			// Create input [object]
@@ -87,9 +87,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 	};
 
 	// Define the plugin [object]
-	var type	= 'tools';
-	var subtype	= 'levelMarquee';
-	var plugin	= {
+	var type    = 'tools';
+	var subtype = 'levelMarquee';
+	var plugin  = {
 		//--------------------------------
 		// Plug Tool Into Tiler Application
 		//--------------------------------
@@ -106,7 +106,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			// Create Marquee Tool [object]
 			//---------------------------------
 			// Add a marquee tool to the level canvas board.
-			const tool      = new JestToolMarquee( client, subtype );
+			const tool = new JestToolMarquee( client, subtype );
 			client.toolbox.registerTool( subtype, tool );
 			tool.build(); // build the tool
 
@@ -930,6 +930,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					const toolbar  = curator.toolbar;
 					const visible  = curator.getVisibleOptions();  // get visible items
 					const selected = curator.getSelectedObject();  // get selected item
+					const hovered  = tool.hovered; // currently mouseover hovered item
 					// Get curator object item information.
 					const form     = object ? object.display.target : null;
 					const data     = object ? object.data : null;
@@ -1304,6 +1305,74 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					}
 				});
 
+			//--------------------------------
+			// Curator Region Hit-Test Provider
+			//--------------------------------
+			// Supply sign or warp objects belonging to the curator type that
+			// is currently visible in the marquee sidebar.
+			tool.register(
+				'getItems', 'levelMarqueeRegions',
+				( items ) => {
+					// Require an active level before returning regions.
+					const s = client.getFileStatus( tool, true );
+					if ( !s ) return;
+
+					// Only sign and warp types represent canvas rectangles.
+					const type = curator.getSelectedType();
+					if ( !['sign','warp'].includes(type) )
+						return;
+
+					// getVisibleObjects() already applies the curator filter,
+					// including the active file check registered below.
+					const objects = curator.getVisibleObjects( type );
+
+					for ( const object of objects ) {
+						if ( object.data.file!==s.fileKey ) continue;
+						items.push( object );
+					}
+				});
+
+			//--------------------------------
+			// Curator Region Sidebar Selection
+			//--------------------------------
+			// Select one canvas region in the correct curator type and list.
+			const selectRegionObject = object => {
+				if ( !object?.data ) return null; // abort
+
+				const type = object.data.type;
+				if ( !['sign','warp'].includes(type) )
+					return null; // abort
+
+				// Switch the sidebar to the clicked object's type first.
+				curator.setType( type );
+
+				// Select its exact dropdown entry and display its edit form.
+				curator.select( object.data.id );
+				return object;
+			};
+
+			// A single click selects the sign or warp in the sidebar.
+			tool.register(
+				'itemSelected', 'selectLevelMarqueeRegion',
+				object => {
+					selectRegionObject( object );
+				});
+
+			// A double-click selects the object and opens the expanded editor
+			// only for signs. Warps remain selected in their sidebar form.
+			tool.register(
+				'itemDoubleClick', 'editLevelMarqueeRegion',
+				object => {
+					// Only allow double-click if inside a curator item boundaries.
+					if ( !selectRegionObject(object) ) return;
+					// Open the dialog to edit the sign.
+					if ( object.data.type==='sign' )
+						client.openMarquee( tool );
+				});
+
+			//--------------------------------
+			// Setup Curator Buttons
+			//--------------------------------
 			// Intercept objects panel creation event.
 			curator.register(
 				'btnCreate', subtype,
@@ -1963,6 +2032,8 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 							const units     = tool.anchor.units;
 							const items     = curator.getVisibleObjects( type );
 							const selected  = curator.getSelectedObject();
+							const hovered   = tool.hovered; // currently mouseover hovered item
+							// Iterate all relevant curator items & draw them.
 							for ( const item of items ) {
 								let { x, y, w=4, h=4 } = item.data;
 								let stroke      = 2;
@@ -2011,6 +2082,32 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 									editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
 									editorCtx.strokeStyle = 'rgba(255,0,0,1)';
 									editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
+								}
+
+								//--------------------------------
+								// Highlight Hovered Region
+								//--------------------------------
+								// Draw a separate black-and-white marching-ant
+								// border around the sign or warp beneath the
+								// pointer. This remains visible over either the
+								// red sign outline or yellow warp outline.
+								if ( item===hovered ) {
+									const hoverOffset = (e.tickCount*0.5) % 8;
+
+									editorCtx.globalCompositeOperation = 'source-over';
+									editorCtx.lineWidth = 1;
+									editorCtx.setLineDash( [4,4] );
+
+									// Draw the dark half of the marching ants.
+									editorCtx.strokeStyle = '#000';
+									editorCtx.lineDashOffset = -hoverOffset;
+									editorCtx.strokeRect( x-4, y-4, w+8, h+8 );
+
+									// Offset the light half to alternate with
+									// the black dashes as the ticker advances.
+									editorCtx.strokeStyle = '#fff';
+									editorCtx.lineDashOffset = -(hoverOffset+4);
+									editorCtx.strokeRect( x-4, y-4, w+8, h+8 );
 								}
 								// Restore the context.
 								editorCtx.restore();

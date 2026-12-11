@@ -9,16 +9,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 // JestToolEntities Class
 //-------------------------
 // This class frames an [object] that serves as a base usable tool.
-class JestToolEntities extends JestTool {
+class JestToolEntities extends JestToolCurator {
 	// UI handling properties
 	toolbar     = null;         // [object] JestToolbar for buttons
 	imageSelect = null;         // JestInputFileSelect [object] for sprite image(s).
-
-	// Canvas target
-	target      = null;         // [ElementCanvas] workspace canvas
-	// Entity selection
-	selected    = null;         // [JestCuratorObject|null] selected entity
-	hovered     = null;         // [JestCuratorObject|null] hovered entity
 	// Dragging measurements
 	dragStartX  = null;         // [number] original entity X
 	dragStartY  = null;         // [number] original entity Y
@@ -67,32 +61,6 @@ class JestToolEntities extends JestTool {
 	}
 
 	//---------------------------------
-	// Set Target
-	//---------------------------------
-	// Assign the workspace canvas.
-	// RETURNS: [boolean].
-	// * target - [ElementCanvas] canvas to interact with
-	setTarget( target ) {
-		//--------------------------------
-		// Validate Target
-		//--------------------------------
-		if ( !(target instanceof ElementCanvas) ) {
-			console.warn( 'Entities target must be an ElementCanvas.' );
-			return false;
-		}
-		// Cannot change canvas during interaction.
-		if ( this.skim('enabled') || this.skim('mode')==='dragging' ) {
-			console.warn( 'Entities cannot change target while enabled.' );
-			return false;
-		}
-		//--------------------------------
-		// Store Target
-		//--------------------------------
-		this.target = target;
-		return true;
-	}
-
-	//---------------------------------
 	// Enable & Disable
 	//---------------------------------
 	// Enable the entities tool.
@@ -103,6 +71,7 @@ class JestToolEntities extends JestTool {
 		// Add event listener(s)
 		this.jot( 'enabled', true ); // enable entities
 		this.reset(); // reset the tool
+		return true;  // success
 	}
 
 	// Disable the entities tool.
@@ -116,7 +85,7 @@ class JestToolEntities extends JestTool {
 		this.removeTargetListeners();
 		this.removeGlobalListeners();
 		this.jot( 'enabled', false );
-		this.updateCursor(); // update cursor
+		this.updateItemCursor(); // update cursor
 		return true;
 	}
 
@@ -135,35 +104,38 @@ class JestToolEntities extends JestTool {
 		//--------------------------------
 		// Clear Selection
 		//--------------------------------
-		this.selected		= null;
-		this.dragStartX		= null;
-		this.dragStartY		= null;
-		this.grabOffsetX	= 0;
-		this.grabOffsetY	= 0;
-		this.moved			= false;
-		this.hovered		= null;
+		this.dragStartX  = null;
+		this.dragStartY  = null;
+		this.grabOffsetX = 0;
+		this.grabOffsetY = 0;
+		this.moved       = false;
+		this.hovered     = null;
+		this.selected    = null;
 		// Return to idle mode.
 		this.jot( 'mode', 'empty' );
 
 		//--------------------------------
-		// Register Mouse Listener
+		// Register Mouse Listeners
 		//--------------------------------
-		// If canvas is accessible & tool is enabled.
+		// Install curator-item interaction only when a canvas exists and
+		// the Entities tool currently owns input.
 		if ( this.target && this.skim('enabled') ) {
-			// Set mousedown mouse event.
+			// Select the entity and begin a possible drag.
 			this.target.register(
 				'mousedown', 'entitySelectStart',
 				e=>this.checkClick(e), 'dom'
 				);
-			// Set mousedown mouse event.
+
+			// Open the selected entity's larger editor.
 			this.target.register(
 				'dblclick', 'entityDoubleClick',
-				e=>this.checkDoubleClick(e), 'dom'
+				e=>this.checkItemDoubleClick(e), 'dom'
 				);
-			// Set mousemove event (for hover detection).
+
+			// Track the entity currently beneath the pointer.
 			this.target.register(
 				'mousemove', 'entityHover',
-				e=>this.updateCursor(e), 'dom'
+				e=>this.updateItemCursor(e), 'dom'
 				);
 		}
 
@@ -171,249 +143,6 @@ class JestToolEntities extends JestTool {
 		// Emit Reset Event
 		//--------------------------------
 		this.emit( 'reset', null, this );
-	}
-
-	//-------------------------
-	// Selection Method(s)
-	//-------------------------
-	// Check whether the user clicked an entity.
-	// RETURNS: [void].
-	// * e - [MouseEvent] mouse event
-	checkClick( e ) {
-		//--------------------------------
-		// Validate Interaction
-		//--------------------------------
-		if ( !this.skim('enabled') ) return;
-		if ( this.skim('mode')==='dragging' ) return;
-		if ( e.button!==0 ) return;
-		//--------------------------------
-		// Check Keyboard Modifiers
-		//--------------------------------
-		// Determine if shift key is pressed.
-		const add    = e.shiftKey;
-		// Check for alt/option key.
-		const sub    = e.altKey;
-		//--------------------------------
-		// Calculate Mouse Position
-		//--------------------------------
-		const mouse  = this.target.mousePos( e );
-		// Ignore preview clicks before selecting or deselecting a Hook.
-		if ( !this.target.containsRinkPoint(mouse) ) return;
-		//--------------------------------
-		// Find Clicked Entity
-		//--------------------------------
-		const object = this.getEntityAt( mouse.x, mouse.y );
-		// Clicking empty space deselects.
-		if ( !object ) {
-			this.deselect();
-			return;
-		}
-		//--------------------------------
-		// Select Entity
-		//--------------------------------
-		this.select( e, object );
-		//--------------------------------
-		// Begin Dragging
-		//--------------------------------
-		this.startDragEntity( e );
-	}
-
-	//-------------------------
-	// Selection Method(s)
-	//-------------------------
-	// Check whether the user double-clicked an entity.
-	// RETURNS: [void].
-	// * e - [MouseEvent] mouse event
-	checkDoubleClick( e ) {
-		//--------------------------------
-		// Validate Interaction
-		//--------------------------------
-		if ( !this.skim('enabled') ) return;
-		if ( this.skim('mode')==='dragging' ) return;
-		if ( e.button!==0 ) return;
-		//--------------------------------
-		// Calculate Mouse Position
-		//--------------------------------
-		// Check mouse click position coordinates.
-		const mouse  = this.target.mousePos( e );
-		// Ignore preview clicks before selecting or deselecting a Hook.
-		if ( !this.target.containsRinkPoint(mouse) ) return;
-		//--------------------------------
-		// Find Clicked Entity
-		//--------------------------------
-		// Check if a recognized accessible entity has been double-clicked.
-		const object = this.getEntityAt( mouse.x, mouse.y );
-		if ( !object ) return;
-		//--------------------------------
-		// Emit Double-Click Event
-		//--------------------------------
-		// Emit the event signifying the object has been double-clicked.
-		this.emit( 'doubleclick', null, object );
-	}
-
-	//-------------------------
-	// Entity Hover Handling
-	//-------------------------
-	// Update the cursor according to the entity beneath it.
-	// * e - [MouseEvent] mouse event
-	updateCursor( e=null ) {
-	    //--------------------------------
-	    // Validate Tool State
-	    //--------------------------------
-		// Require target to be available.
-	    if ( !this.target ) return;
-	    // Access the actual canvas element.
-	    const canvas = this.target.el;
-
-	    // Restore cursor when disabled.
-	    if ( !this.skim('enabled') ) {
-			this.hovered = null;
-	        canvas.style.cursor = '';
-			return; // finished
-	    }
-
-	    //--------------------------------
-	    // Determine Hovered Entity
-	    //--------------------------------
-		// Get current tool mode.
-	    const mode = this.skim( 'mode' );
-
-	    // Dragging takes priority.
-	    if ( mode==='dragging' ) {
-			this.hovered = this.selected;
-	        canvas.style.cursor = 'grabbing';
-	        return; // finished
-	    }
-
-		// Find the entity beneath the mouse.
-		let object = null;
-	    if ( e ) {
-			// Check if mouse is hovering, grabbing, etc.
-		    const mouse  = this.target.mousePos( e );
-			// Hit-test Hooks only within the permittable rink.
-			if ( this.target.containsRinkPoint(mouse) )
-				object   = this.getEntityAt( mouse.x, mouse.y );
-	    }
-
-		//--------------------------------
-	    // Update Hover State
-	    //--------------------------------
-		// Emit new hover-over event.
-	    if ( this.hovered!==object ) {
-	        this.hovered = object;
-	        this.emit( 'hover', null, object );
-	    }
-
-	    // Update cursor.
-	    canvas.style.cursor = object ? 'grab' : '';
-	}
-
-	// Find the uppermost entity under the cursor.
-	// RETURNS: [JestCuratorObject|null].
-	// * x,y - [number] mouse position in canvas pixels
-	getEntityAt( x, y ) {
-		//--------------------------------
-		// Request Entity Objects
-		//--------------------------------
-		// Plugin supplies the current level's entities.
-		const items = [];
-		this.emit( 'getEntities', null, items );
-
-		//--------------------------------
-		// Check Entity Bounds
-		//--------------------------------
-		// Reverse order prioritizes the topmost drawn entity.
-		for ( let i=items.length-1; i>=0; i-- ) {
-			// Access curator item returned from getEntities() hook.
-			const object = items[i];
-			const data   = object?.data;
-
-			//--------------------------------
-			// Resolve Entity Dimensions
-			//--------------------------------
-			const image  = data?.image;
-
-			// Check whether the entity image is ready.
-			const valid  = Boolean( image?.canvas && image.skim('image')==='drawn' );
-
-			// Skip hidden objects.
-			if ( object.skim('visible')===false ) continue;
-
-			// Convert entity coordinates into pixels.
-			const units  = this.anchor.units;
-			const bx     = Number(data.x) * units;
-			const by     = Number(data.y) * units;
-
-			// Notes use the dedicated 32x32 editor marker.
-			const defaultWidth  = data?.type==='note' ? 32 : 45;
-			const defaultHeight = data?.type==='note' ? 32 : 48;
-			const bw     = valid ? image.canvas.width  : defaultWidth;
-			const bh     = valid ? image.canvas.height : defaultHeight;
-
-			// Require valid bounds.
-			if ( ![bx,by,bw,bh].every(Number.isFinite) )
-				continue; // skip
-
-			//--------------------------------
-			// Check Point Intersection
-			//--------------------------------
-			if ( x>=bx && x<bx+bw
-				 && y>=by && y<by+bh )
-				return object;
-		}
-		return null;
-	}
-
-	// Select an entity object.
-	// RETURNS: [boolean].
-	// * e		- [MouseEvent] mouse event
-	// * object	- [JestCuratorObject] entity to select
-	select( e=null, object=null ) {
-		//--------------------------------
-		// Require Valid Item to Select
-		//--------------------------------
-		// Object must be set.
-		if ( !object ) return false;
-		//--------------------------------
-		// Store Selection
-		//--------------------------------
-		// Store item as selected.
-		this.selected	= object;
-		// Change mode to selected.
-		this.jot( 'mode', 'selected' );
-		//--------------------------------
-		// Emit Selection Event
-		//--------------------------------
-		// Emit a new selected item event.
-		this.emit( 'selected', null, object );
-		this.updateCursor( e ); // update cursor
-		return true;
-	}
-
-	// Clear the current entity selection.
-	// RETURNS: [void].
-	deselect() {
-		//--------------------------------
-		// Mode Gatekeep
-		//--------------------------------
-		// Do not interrupt an active drag.
-		if ( this.skim('mode')==='dragging' ) return;
-		const previous = this.selected;
-
-		//--------------------------------
-		// Clear Selection
-		//--------------------------------
-		// Clear selection.
-		this.selected = null;
-
-		//--------------------------------
-		// Switch Mode & Emit Event
-		//--------------------------------
-		// Switch mode to empty.
-		this.jot( 'mode', 'empty' );
-		// Notify plugin.
-		if ( previous ) // if deselecting, emit event
-			this.emit( 'deselected', null, previous );
 	}
 
 	//-----------------------------
@@ -452,7 +181,7 @@ class JestToolEntities extends JestTool {
 		// Change Mode
 		//--------------------------------
 		this.jot( 'mode', 'dragging' );
-		this.updateCursor(); // update cursor
+		this.updateItemCursor(); // update cursor
 
 		//--------------------------------
 		// Add Event Listeners
@@ -569,7 +298,7 @@ class JestToolEntities extends JestTool {
 		this.moved      = false;
 		this.dragStartX = null;
 		this.dragStartY = null;
-		this.updateCursor( e ); // update cursor
+		this.updateItemCursor( e ); // update cursor
 	}
 
 	//------------------------------
@@ -584,6 +313,181 @@ class JestToolEntities extends JestTool {
 			axisLock  : !!( e.shiftKey && !e.altKey ),
 			duplicate : !!( e.altKey && !e.shiftKey )
 			};
+	}
+
+	//-------------------------
+	// Selection Method(s)
+	//-------------------------
+	// Check whether the user pressed an entity and begin dragging it.
+	// RETURNS: [JestCuratorObject|null] clicked entity or null.
+	// * e - [MouseEvent] mouse-down event.
+	checkClick( e ) {
+		//--------------------------------
+		// Validate Entity Interaction
+		//--------------------------------
+		// Do not begin a second selection while a drag is active.
+		if ( this.skim('mode')==='dragging' )
+			return null;
+
+		//--------------------------------
+		// Run Shared Curator Hit Testing
+		//--------------------------------
+		// Calling super is essential. Calling this.checkClick() here caused
+		// the original infinite recursion at line 330.
+		const object = super.checkItemClick( e, true );
+		if ( !object ) return null;
+
+		//--------------------------------
+		// Begin Entity Drag
+		//--------------------------------
+		// The shared method has already committed item selection and emitted
+		// itemSelected. The selected entity can now become draggable.
+		this.startDragEntity( e );
+		return object;
+	}
+
+	//---------------------------------
+	// Set Target
+	//---------------------------------
+	// Assign the workspace canvas.
+	// RETURNS: [boolean].
+	// * target - [ElementCanvas] canvas to interact with
+	setTarget( target ) {
+		//--------------------------------
+		// Validate Mode
+		//--------------------------------
+		// Cannot change canvas during interaction.
+		if ( this.skim('enabled') || this.skim('mode')==='dragging' ) {
+			console.warn( 'Entities cannot change target while enabled.' );
+			return false; // abort
+		}
+		//--------------------------------
+		// Call Parent setTarget()
+		//--------------------------------
+		// Immediately return the parent's call to setTarget().
+		return super.setTarget( target );
+	}
+
+	// Calculate one entity's hit-test rectangle.
+	// RETURNS: [object|null] { x, y, w, h } in canvas pixels.
+	// * object - [JestCuratorObject] entity being measured.
+	getItemBounds( object ) {
+		const data = object?.data;
+		if ( !data ) return null;
+
+		//--------------------------------
+		// Resolve Entity Image
+		//--------------------------------
+		const image = data.image;
+		const valid = Boolean(
+			image?.canvas &&
+			image.skim('image')==='drawn'
+			);
+
+		//--------------------------------
+		// Calculate Canvas Position
+		//--------------------------------
+		const units = this.anchor.units;
+		const x     = Number( data.x ) * units;
+		const y     = Number( data.y ) * units;
+
+		//--------------------------------
+		// Calculate Entity Dimensions
+		//--------------------------------
+		// Notes use the dedicated 32x32 marker. Hooks without a loaded
+		// custom image use the existing fallback NPC dimensions.
+		const fallbackWidth  = data.type==='note' ? 32 : 45;
+		const fallbackHeight = data.type==='note' ? 32 : 48;
+		const w = valid ? image.canvas.width  : fallbackWidth;
+		const h = valid ? image.canvas.height : fallbackHeight;
+
+		// The shared JestToolCurator method performs the final validation
+		// and point-versus-rectangle comparison.
+		return { x, y, w, h };
+	}
+
+	// Determine whether an entity curator object may receive input.
+	// RETURNS: [boolean] true when interaction is allowed.
+	// * e - [MouseEvent|null] current mouse event.
+	canInteractWithItems( e=null ) {
+		// Require the shared curator conditions first.
+		if ( !super.canInteractWithItems(e) )
+			return false; // abort
+
+		// An active drag owns the mouse until endDragEntity() finishes.
+		return this.skim('mode')!=='dragging';
+	}
+
+	// Update entity hover and cursor state.
+	// RETURNS: [JestCuratorObject|null] hovered or dragged object.
+	// * e - [MouseEvent|null] current mouse event.
+	updateItemCursor( e=null ) {
+		//--------------------------------
+		// Preserve Drag Cursor
+		//--------------------------------
+		if ( this.skim('mode')==='dragging' ) {
+			this.hovered = this.selected;
+
+			// Use the actual target canvas; the former implementation used
+			// an undefined local variable named canvas.
+			if ( this.target?.el )
+				this.target.el.style.cursor = 'grabbing';
+
+			return this.selected;
+		}
+
+		//--------------------------------
+		// Use Shared Hover Detection
+		//--------------------------------
+		return super.updateItemCursor( e, true );
+	}
+
+	// Select an entity object.
+	// RETURNS: [JestCuratorObject|false] selected object or false.
+	// * e      - [MouseEvent|null] source event.
+	// * object - [JestCuratorObject] entity to select.
+	selectItem( e=null, object=null ) {
+		if ( !object ) return false; // abort
+
+		//--------------------------------
+		// Set Mode Before Emitting
+		//--------------------------------
+		// itemSelected listeners must see the completed "selected" mode.
+		this.jot( 'mode', 'selected' );
+
+		// The parent commits the object and emits itemSelected.
+		return super.selectItem( e, object );
+	}
+
+	// Clear the current entity selection.
+	// RETURNS: [JestCuratorObject|null] previous object or null.
+	deselectItem() {
+		// Do not interrupt an active entity drag.
+		if ( this.skim('mode')==='dragging' )
+			return null; // abort
+
+		//--------------------------------
+		// Set Mode Before Emitting
+		//--------------------------------
+		// itemDeselected listeners must see the completed "empty" mode.
+		this.jot( 'mode', 'empty' );
+
+		// The parent deselects any item and emits event.
+		return super.deselectItem();
+	}
+
+	//--------------------------------
+	// Compatibility Methods
+	//--------------------------------
+	// Preserve existing callers such as tool.select(null,object) without
+	// forcing the Entities plugin to change every programmatic selection.
+	select( e=null, object=null ) {
+		return this.selectItem( e, object );
+	}
+
+	// Preserve existing delete and reset callers using tool.deselect().
+	deselect() {
+		return this.deselectItem();
 	}
 
 	//-------------------------

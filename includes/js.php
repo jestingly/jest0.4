@@ -124,6 +124,7 @@
 <script src="js/apps/jest/components/editing/tools/JestToolbox.js"></script>
 <script src="js/apps/jest/components/editing/tools/JestTool.js"></script>
 <script src="js/apps/jest/components/editing/tools/JestToolCrate.js"></script>
+<script src="js/apps/jest/components/editing/tools/JestToolCurator.js"></script>
 <script src="js/apps/jest/components/editing/tools/JestFileRelationship.js"></script>
 <script src="js/apps/jest/components/editing/tools/JestFileRelationshipLevel.js"></script>
 <script src="js/apps/jest/components/editing/tools/JestFileView.js"></script>

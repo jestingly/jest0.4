@@ -25745,6 +25745,358 @@ class JestToolCrate extends JestTool {
 	//   alongside mouse events (with proper preventDefault).
 }
 
+/* --- BEGIN js/apps/jest/components/editing/tools/JestToolCurator.js --- */
+//-------------------------------------------------------
+// JEST ® All Rights Reserved
+// Antago (God of Gravity), author of Graal2001 & Destiny
+// Copyright ® 1999-2026
+//-------------------------------------------------------
+console.log( 'jestconsole.log: js/apps/jest/components/editing/tools/JestToolCurator.js loaded' );
+
+//-------------------------
+// JestToolCurator Class
+//-------------------------
+// This class supplies reusable canvas interaction for curator objects.
+//
+// Curator-item methods are deliberately named checkItemClick(),
+// selectItem(), deselectItem(), and updateItemCursor(). This prevents
+// tools such as JestToolMarquee from confusing curator-object selection
+// with the tool's existing tile-selection methods and events.
+class JestToolCurator extends JestTool {
+	// Canvas target
+	target	 = null;         // [ElementCanvas] workspace canvas
+	// Entity selection
+	selected = null;         // [JestCuratorObject|null] selected curator object
+	hovered	 = null;         // [JestCuratorObject|null] hovered curator object
+
+	//---------------------------------
+	// Set Target
+	//---------------------------------
+	// Assign the canvas used for curator-object interaction.
+	// RETURNS: [boolean] true when the target was accepted.
+	// * target - [ElementCanvas] canvas to interact with.
+	setTarget( target ) {
+		//--------------------------------
+		// Validate Target
+		//--------------------------------
+		// Curator hit testing requires an ElementCanvas because it uses
+		// mousePos(), containsRinkPoint(), and the underlying DOM canvas.
+		if ( !(target instanceof ElementCanvas) ) {
+			console.warn( 'Entities target must be an ElementCanvas.' );
+			return false; // abort
+		}
+		//--------------------------------
+		// Store Target
+		//--------------------------------
+		this.target = target;
+		return true; // success
+	}
+
+	//---------------------------------
+	// Interaction Availability
+	//---------------------------------
+	// Determine whether curator objects may currently receive input.
+	//
+	// Individual tools may override this method to block curator-object
+	// interaction during dragging, transforming, floating, or another
+	// tool-specific mode.
+	//
+	// RETURNS: [boolean] true when curator items may be interacted with.
+	// * e - [MouseEvent|null] current mouse event.
+	canInteractWithItems( e=null ) {
+		// Require both an active canvas and an enabled tool.
+		if ( !this.target ) return false;
+		if ( !this.skim('enabled') ) return false;
+
+		return true; // interaction allowed
+	}
+
+	//---------------------------------
+	// Curator Item Click
+	//---------------------------------
+	// Hit-test and select the curator object beneath a mouse click.
+	//
+	// This method does not change the tool's mode. A specialized tool may
+	// change its mode inside selectItem() before the itemSelected event is
+	// emitted.
+	//
+	// RETURNS: [JestCuratorObject|null] clicked object or null.
+	// * e              - [MouseEvent] click event.
+	// * deselectOnMiss - [boolean] whether empty space clears item selection.
+	checkItemClick( e, deselectOnMiss=true ) {
+		//--------------------------------
+		// Validate Interaction
+		//--------------------------------
+		if ( !this.canInteractWithItems(e) ) return null;
+		if ( e.button!==0 ) return null; // left mouse only
+
+		//--------------------------------
+		// Calculate Mouse Position
+		//--------------------------------
+		const mouse = this.target.mousePos( e );
+
+		// Ignore preview and neighboring-canvas areas outside the editable rink.
+		if ( !this.target.containsRinkPoint(mouse) )
+			return null;
+
+		//--------------------------------
+		// Find Curator Object
+		//--------------------------------
+		const object = this.getItemAt( mouse.x, mouse.y );
+
+		// Allow a specialized tool to preserve its sidebar selection when
+		// an ordinary canvas location is clicked.
+		if ( !object ) {
+			if ( deselectOnMiss )
+				this.deselectItem();
+
+			return null; // no curator object beneath pointer
+		}
+
+		//--------------------------------
+		// Select Curator Object
+		//--------------------------------
+		// selectItem() is dynamically dispatched so an inheriting tool can
+		// set its mode before the itemSelected event is emitted.
+		if ( !this.selectItem(e,object) )
+			return null;
+
+		return object;
+	}
+
+	//---------------------------------
+	// Curator Item Double Click
+	//---------------------------------
+	// Hit-test the double-click and notify the active plugin.
+	// RETURNS: [JestCuratorObject|null] double-clicked object or null.
+	// * e - [MouseEvent] double-click event.
+	checkItemDoubleClick( e ) {
+		//--------------------------------
+		// Validate Interaction
+		//--------------------------------
+		if ( !this.canInteractWithItems(e) ) return null;
+		if ( e.button!==0 ) return null; // left mouse only
+
+		//--------------------------------
+		// Calculate Mouse Position
+		//--------------------------------
+		const mouse = this.target.mousePos( e );
+
+		// Do not interact with previews outside the editable rink.
+		if ( !this.target.containsRinkPoint(mouse) )
+			return null;
+
+		//--------------------------------
+		// Find Curator Object
+		//--------------------------------
+		const object = this.getItemAt( mouse.x, mouse.y );
+		if ( !object ) return null;
+
+		//--------------------------------
+		// Synchronize Selection
+		//--------------------------------
+		// Normally the preceding mousedown already selected this object.
+		// This fallback also supports programmatically dispatched dblclicks.
+		if ( this.selected!==object )
+			this.selectItem( e, object );
+
+		//--------------------------------
+		// Emit Namespaced Event
+		//--------------------------------
+		// Do not use "doubleclick": specialized tools may already use it.
+		this.emit( 'itemDoubleClick', null, object );
+
+		return object;
+	}
+
+	//---------------------------------
+	// Curator Item Hover
+	//---------------------------------
+	// Update the hovered curator object and, optionally, the canvas cursor.
+	// RETURNS: [JestCuratorObject|null] hovered object or null.
+	// * e           - [MouseEvent|null] current mouse event.
+	// * applyCursor - [boolean] whether this method owns the CSS cursor.
+	updateItemCursor( e=null, applyCursor=true ) {
+		//--------------------------------
+		// Validate Target
+		//--------------------------------
+		if ( !this.target?.el ) return null;
+
+		const canvas = this.target.el;
+
+		//--------------------------------
+		// Handle Disabled or Busy State
+		//--------------------------------
+		if ( !this.canInteractWithItems(e) ) {
+			this.clearItemHover();
+
+			// A composite tool such as marquee may allow another cursor
+			// routine to decide the cursor after this method returns.
+			if ( applyCursor )
+				canvas.style.cursor = '';
+
+			return null;
+		}
+
+		//--------------------------------
+		// Hit-Test Pointer
+		//--------------------------------
+		let object = null;
+
+		if ( e ) {
+			const mouse = this.target.mousePos( e );
+
+			// Curator objects are interactive only inside the editable rink.
+			if ( this.target.containsRinkPoint(mouse) )
+				object = this.getItemAt( mouse.x, mouse.y );
+		}
+
+		//--------------------------------
+		// Update Hover State
+		//--------------------------------
+		if ( this.hovered!==object ) {
+			this.hovered = object;
+
+			// Use a namespaced event so this cannot collide with another
+			// kind of hover event owned by the specialized tool.
+			this.emit( 'itemHover', null, object );
+		}
+
+		//--------------------------------
+		// Update Cursor
+		//--------------------------------
+		if ( applyCursor )
+			canvas.style.cursor = object ? 'pointer' : '';
+
+		return object;
+	}
+
+	// Clear the current curator-object hover state.
+	// RETURNS: [JestCuratorObject|null] previously hovered object.
+	clearItemHover() {
+		const previous = this.hovered;
+		this.hovered   = null;
+
+		// Notify listeners only when the hover state actually changed.
+		if ( previous )
+			this.emit( 'itemHover', null, null );
+
+		return previous;
+	}
+
+	//---------------------------------
+	// Curator Item Provider
+	//---------------------------------
+	// Request the curator objects supplied by the active tool plugin.
+	// RETURNS: [array<JestCuratorObject>] available curator objects.
+	getItems() {
+		const items = [];
+
+		// Use a generic event name. The old "getEntities" name prevented
+		// non-entity tools from using the same interaction implementation.
+		this.emit( 'getItems', null, items );
+
+		return items;
+	}
+
+	//---------------------------------
+	// Curator Item Bounds
+	//---------------------------------
+	// Return one curator object's canvas-pixel rectangle.
+	//
+	// Specialized tools override this method because an entity image and a
+	// marquee region derive their dimensions from different data.
+	//
+	// RETURNS: [object|null] { x, y, w, h } in canvas pixels.
+	// * object - [JestCuratorObject] object being measured.
+	getItemBounds( object ) {
+		return null; // specialized tool must supply dimensions
+	}
+
+	// Find the uppermost curator object beneath a canvas point.
+	// RETURNS: [JestCuratorObject|null] hit object or null.
+	// * x - [number] pointer X in canvas pixels.
+	// * y - [number] pointer Y in canvas pixels.
+	getItemAt( x, y ) {
+		const items = this.getItems();
+
+		// Reverse iteration matches the usual drawing order, allowing the
+		// last-drawn object to receive the click first.
+		for ( let i=items.length-1; i>=0; i-- ) {
+			const object = items[i];
+
+			// Ignore missing and explicitly hidden curator objects.
+			if ( !object ) continue;
+			if ( object.skim('visible')===false ) continue;
+
+			// Allow the specialized tool to calculate its object rectangle.
+			const bounds = this.getItemBounds( object );
+			if ( !bounds ) continue;
+
+			const bx = Number( bounds.x );
+			const by = Number( bounds.y );
+			const bw = Number( bounds.w );
+			const bh = Number( bounds.h );
+
+			// Reject incomplete or zero-sized rectangles.
+			if ( ![bx,by,bw,bh].every(Number.isFinite) ) continue;
+			if ( bw<=0 || bh<=0 ) continue;
+
+			// Return the first uppermost rectangle containing the point.
+			if ( x>=bx && x<bx+bw && y>=by && y<by+bh )
+				return object;
+		}
+
+		return null;
+	}
+
+	//---------------------------------
+	// Select Curator Item
+	//---------------------------------
+	// Store and emit a curator-object selection.
+	// RETURNS: [JestCuratorObject|false] selected object or false.
+	// * e      - [MouseEvent|null] source event.
+	// * object - [JestCuratorObject] object to select.
+	selectItem( e=null, object=null ) {
+		if ( !object ) return false;
+
+		//--------------------------------
+		// Commit State Before Emitting
+		//--------------------------------
+		// Every state write occurs before itemSelected. Event listeners
+		// therefore observe the completed selection, and no later write
+		// unexpectedly overrides a listener's decision.
+		this.selected = object;
+		this.hovered  = object;
+
+		// The event is deliberately not named "selected", because marquee
+		// already emits "selected" for a completed tile-region selection.
+		this.emit( 'itemSelected', null, object );
+
+		return object;
+	}
+
+	//---------------------------------
+	// Deselect Curator Item
+	//---------------------------------
+	// Clear curator-object selection and emit the previous object.
+	// RETURNS: [JestCuratorObject|null] previous selection or null.
+	deselectItem() {
+		//--------------------------------
+		// Commit State Before Emitting
+		//--------------------------------
+		// Capture the current selection.
+		const previous = this.selected;
+		// Clear the current selection.
+		this.selected  = null;
+
+		// Emit only when an actual object was deselected.
+		if ( previous )
+			this.emit( 'itemDeselected', null, previous );
+		return previous;
+	}
+}
+
 /* --- BEGIN js/apps/jest/components/editing/tools/JestFileRelationship.js --- */
 //-------------------------------------------------------
 // JEST ® All Rights Reserved
@@ -47719,12 +48071,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/marq
 // JestToolMarquee Class
 //-------------------------
 // This class frames an [object] that serves as a base usable tool.
-class JestToolMarquee extends JestTool {
+class JestToolMarquee extends JestToolCurator {
 	// Object propert(ies)
-	target        = null;       // [object] ElementCanvas for drawing.
 	tracer        = null;       // [object] Anchor used for active tracing.
 	// New Selection Region Stack
-	multiselect = true;         // [bool] Whether multiselection is possible (add/subtract).
+	multiselect   = true;       // [bool] Whether multiselection is possible (add/subtract).
 	rects         = [];         // List of all additive and subtractive selections
 	bounds        = null;       // [object] of total rect(s) boundaries.
 	mask          = null;       // 2d [array] of mask using add/subtract rect(s).
@@ -47785,22 +48136,23 @@ class JestToolMarquee extends JestTool {
 	// Set Marquee Drawing Target
 	//---------------------------------
 	// Set the canvas [object] to make selectable.
-	// RETURNS: [void]
-	// * target		- [ElementCanvas] The target to allow selectability on.
+	// RETURNS: [boolean].
+	// * target - [ElementCanvas] canvas to interact with
 	setTarget( target ) {
+		//--------------------------------
+		// Validate Mode
+		//--------------------------------
 		// If no selection is made, return null.
-		const enabled	= this.skim( 'enabled' );
-		const mode		= this.skim( 'mode' );
+		const enabled  = this.skim( 'enabled' );
+		const mode     = this.skim( 'mode' );
 		if ( enabled || mode!=='empty' ) {
 			console.warn( `Marquee cannot change target while enabled or active.` );
 		}
-		// Validate argument(s)
-		if ( !(target instanceof ElementCanvas) ) {
-			console.warn( `Argument "canvas" must be of type ElementCanvas.` );
-			return false; // failed
-		}
-		// Continue to set the canvas.
-		this.target	= target;
+		//--------------------------------
+		// Call Parent setTarget()
+		//--------------------------------
+		// Immediately return the parent's call to setTarget().
+		return super.setTarget( target );
 	}
 
 	//---------------------------------
@@ -47875,6 +48227,7 @@ class JestToolMarquee extends JestTool {
 		//-------------------------
 		const previous	= this.getSelectionState();
 		this.deselect( drop );			// deselect if selected
+
 		//-------------------------
 		// Reset Selection
 		//-------------------------
@@ -47884,21 +48237,25 @@ class JestToolMarquee extends JestTool {
 		this.anchor.resize( 0, 0 );		// set anchor size to 0x0
 		this.tracer.move( 0, 0 );		// move tracer to origin
 		this.tracer.resize( 0, 0 );		// set tracer size to 0x0
+
 		// Empty contents.
 		this.rects		= [];			// reset selections
 		this.bounds		= null;			// reset selection boundaries
 		this.layerId	= null;			// capture layer id
 		this.mask		= null;			// reset mask
 		this.contents	= null;			// reset contents to [null]
+
 		// Reset the transform controls.
 		this.transform  = null;
 		this.transformDrag = null;
+
 		//-------------------------
 		// Remove Event Listener(s)
 		//-------------------------
 		// Tear down all listener(s).
 		this.removeTargetListeners();	// remove target events
 		this.removeGlobalListeners();	// remove window events
+
 		//-------------------------
 		// Add Event Listener(s)
 		//-------------------------
@@ -47908,6 +48265,29 @@ class JestToolMarquee extends JestTool {
 		// Update the cursor when the pointer moves over the canvas.
 		this.target.register(
 			'mousemove', 'transformCursor', e=>this.updateTransformCursor(e), 'dom' );
+
+		//--------------------------------
+		// Add Canvas Event Listeners
+		//--------------------------------
+		// Install one mousedown listener only. checkClick() will first test
+		// curator regions and then fall through to ordinary tile selection.
+		if ( this.target && this.skim('enabled') ) {
+			this.target.register(
+				'mousedown', 'selectStart', e=>this.checkClick(e), 'dom' );
+
+			// Use the same cursor handler for curator regions and transform
+			// handles so two mousemove listeners cannot overwrite each
+			// other's CSS cursor.
+			this.target.register(
+				'mousemove', 'marqueeCursor', e=>this.updateCursor(e), 'dom' );
+
+			// Double-clicking a recognized curator region emits the shared
+			// itemDoubleClick event.
+			this.target.register(
+				'dblclick', 'definedMarqueeDoubleClick',
+				e=>this.checkItemDoubleClick(e), 'dom' );
+		}
+
 		//-------------------------
 		// Emit Reset Event
 		//-------------------------
@@ -47955,6 +48335,18 @@ class JestToolMarquee extends JestTool {
 		// The helper returns true when the operation must be canceled.
 		if ( this.client.alertToolBlocked(this,'begin marquee selection') )
 			return; // tool unavailable
+
+		//--------------------------------
+		// Check Defined Curator Regions
+		//--------------------------------
+		// Give signs and warps first refusal on this click.
+		// Empty space does not clear the curator sidebar selection
+		// because it must continue into the ordinary marquee selection.
+		const item = super.checkItemClick( e, false );
+
+		// A curator region consumed the click. Do not start, float, drop,
+		// resize, or otherwise alter the existing tile marquee.
+		if ( item ) return item;
 
 		//-------------------------
 		// Calibrate Mode
@@ -48730,7 +49122,7 @@ class JestToolMarquee extends JestTool {
 		// from changing, so the displayed bounds always match the selection.
 		const width  = this.anchor.width;
 		const height = this.anchor.height;
-		
+
 		this.client.reportLevelCoordinates?.({
 			mode   : 'dragging',
 			x      : this.anchor.x,
@@ -49279,6 +49671,77 @@ class JestToolMarquee extends JestTool {
 	}
 
 	//--------------------------------
+	// Curator Region Interaction
+	//--------------------------------
+	// Determine whether defined signs and warps can receive input.
+	// RETURNS: [boolean] true when curator-region input is safe.
+	// * e - [MouseEvent|null] current mouse event.
+	canInteractWithItems( e=null ) {
+		// Require the standard target and enabled-state conditions.
+		if ( !super.canInteractWithItems(e) )
+			return false; // abort
+
+		// Do not steal input from an operation that already owns the mouse.
+		// A completed "selected" tile marquee is allowed: clicking a defined
+		// region selects that region without changing the tile marquee.
+		const mode = this.skim( 'mode' );
+		return !['selecting','floating','dragging','transforming'].includes( mode );
+	}
+
+	// Calculate one sign or warp region's canvas-pixel rectangle.
+	// RETURNS: [object|null] { x, y, w, h } in canvas pixels.
+	// * object - [JestCuratorObject] defined marquee region.
+	getItemBounds( object ) {
+		const data = object?.data;
+		if ( !data ) return null;
+
+		// Only saved sign and warp regions are canvas-interactive here.
+		if ( !['sign','warp'].includes(data.type) )
+			return null;
+
+		//--------------------------------
+		// Convert Tile Units to Pixels
+		//--------------------------------
+		const units = this.anchor.units;
+		const x     = Number( data.x ) * units;
+		const y     = Number( data.y ) * units;
+		const w     = Number( data.w ?? 4 ) * units;
+		const h     = Number( data.h ?? 4 ) * units;
+
+		return { x, y, w, h };
+	}
+
+	// Update the marquee canvas cursor.
+	//
+	// Defined regions take precedence over transform handles. If there is
+	// no curator region beneath the pointer, the existing transform cursor
+	// implementation decides whether a resize cursor should appear.
+	//
+	// RETURNS: [JestCuratorObject|null] hovered curator region or null.
+	// * e - [MouseEvent|null] current mouse event.
+	updateCursor( e=null ) {
+		//--------------------------------
+		// Check Curator Region
+		//--------------------------------
+		// Suppress the base class's automatic cursor because this composite
+		// tool must still consider marquee transform handles.
+		const object = super.updateItemCursor( e, false );
+
+		if ( object ) {
+			if ( this.target?.el )
+				this.target.el.style.cursor = 'pointer';
+
+			return object;
+		}
+
+		//--------------------------------
+		// Check Transform Handle
+		//--------------------------------
+		this.updateTransformCursor( e );
+		return null;
+	}
+
+	//--------------------------------
 	// Get Target Grid Size
 	//--------------------------------
 	// RETURNS: [object] Editable tile counts as { cols, rows }.
@@ -49304,6 +49767,11 @@ class JestToolMarquee extends JestTool {
 		this.target.unregister( 'mousemove', 'transforming' );
 		// Remove the transform cursor hover listener.
 		this.target.unregister( 'mousemove', 'transformCursor' );
+
+		// Remove the unified marquee/curator cursor listener.
+		this.target.unregister( 'mousemove', 'marqueeCursor' );
+		// Remove defined-region double-click handling.
+		this.target.unregister( 'dblclick', 'definedMarqueeDoubleClick' );
 	}
 
 	// Remove window listener(s).
@@ -49624,22 +50092,22 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 	// Setup Form Function(s)
 	//-------------------------
 	// Generate a warp region text-field editor "form" inside the curator.
-	const createEditWarpForm	= function( client, tool ) {
+	const createEditWarpForm = function( client, tool ) {
 		// Block action if app is busy.
 		//if ( client.busy() ) return; // app busy‐gate
 		//--------------------------------
 		// Create Data Form (for warp info)
 		//--------------------------------
 		// Create DOM Panel element [object].
-		const form		= new JestForm( client );
+		const form   = new JestForm( client );
 		form.build(); // build the form
 		// Create fields.
-		const fields	= {
-			x	 : 'Warp X Coordinate',
-			y	 : 'Warp Y Coordinate', /*w:'width', h:'height',*/
+		const fields = {
+			x     : 'Warp X Coordinate',
+			y     : 'Warp Y Coordinate', /*w:'width', h:'height',*/
 			level : 'Destination Level',
-			dx	: 'Destination X',
-			dy	: 'Destination Y'
+			dx    : 'Destination X',
+			dy    : 'Destination Y'
 			};
 		for ( const key in fields ) { // iterate & create
 			// Create input [object]
@@ -49659,20 +50127,20 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 	};
 
 	// Generate a sign region text-field editor "form" inside the curator.
-	const createEditSignForm	= function( client, tool ) {
+	const createEditSignForm = function( client, tool ) {
 		// Block action if app is busy.
 		//if ( client.busy() ) return; // app busy‐gate
 		//--------------------------------
 		// Create Data Form (for warp info)
 		//--------------------------------
 		// Create DOM Panel element [object].
-		const form		= new JestForm( client );
+		const form   = new JestForm( client );
 		form.build(); // build the form
 		// Create fields.
-		const fields	= {
-			x	 : 'Sign X Coordinate',
-			y	 : 'Sign Y Coordinate',
-			name  : 'Sign Name' /*w:'width', h:'height',*/
+		const fields = {
+			x    : 'Sign X Coordinate',
+			y    : 'Sign Y Coordinate',
+			name : 'Sign Name' /*w:'width', h:'height',*/
 			};
 		for ( const key in fields ) { // iterate & create
 			// Create input [object]
@@ -49700,9 +50168,9 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 	};
 
 	// Define the plugin [object]
-	var type	= 'tools';
-	var subtype	= 'levelMarquee';
-	var plugin	= {
+	var type    = 'tools';
+	var subtype = 'levelMarquee';
+	var plugin  = {
 		//--------------------------------
 		// Plug Tool Into Tiler Application
 		//--------------------------------
@@ -49719,7 +50187,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 			// Create Marquee Tool [object]
 			//---------------------------------
 			// Add a marquee tool to the level canvas board.
-			const tool      = new JestToolMarquee( client, subtype );
+			const tool = new JestToolMarquee( client, subtype );
 			client.toolbox.registerTool( subtype, tool );
 			tool.build(); // build the tool
 
@@ -50543,6 +51011,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					const toolbar  = curator.toolbar;
 					const visible  = curator.getVisibleOptions();  // get visible items
 					const selected = curator.getSelectedObject();  // get selected item
+					const hovered  = tool.hovered; // currently mouseover hovered item
 					// Get curator object item information.
 					const form     = object ? object.display.target : null;
 					const data     = object ? object.data : null;
@@ -50917,6 +51386,74 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 					}
 				});
 
+			//--------------------------------
+			// Curator Region Hit-Test Provider
+			//--------------------------------
+			// Supply sign or warp objects belonging to the curator type that
+			// is currently visible in the marquee sidebar.
+			tool.register(
+				'getItems', 'levelMarqueeRegions',
+				( items ) => {
+					// Require an active level before returning regions.
+					const s = client.getFileStatus( tool, true );
+					if ( !s ) return;
+
+					// Only sign and warp types represent canvas rectangles.
+					const type = curator.getSelectedType();
+					if ( !['sign','warp'].includes(type) )
+						return;
+
+					// getVisibleObjects() already applies the curator filter,
+					// including the active file check registered below.
+					const objects = curator.getVisibleObjects( type );
+
+					for ( const object of objects ) {
+						if ( object.data.file!==s.fileKey ) continue;
+						items.push( object );
+					}
+				});
+
+			//--------------------------------
+			// Curator Region Sidebar Selection
+			//--------------------------------
+			// Select one canvas region in the correct curator type and list.
+			const selectRegionObject = object => {
+				if ( !object?.data ) return null; // abort
+
+				const type = object.data.type;
+				if ( !['sign','warp'].includes(type) )
+					return null; // abort
+
+				// Switch the sidebar to the clicked object's type first.
+				curator.setType( type );
+
+				// Select its exact dropdown entry and display its edit form.
+				curator.select( object.data.id );
+				return object;
+			};
+
+			// A single click selects the sign or warp in the sidebar.
+			tool.register(
+				'itemSelected', 'selectLevelMarqueeRegion',
+				object => {
+					selectRegionObject( object );
+				});
+
+			// A double-click selects the object and opens the expanded editor
+			// only for signs. Warps remain selected in their sidebar form.
+			tool.register(
+				'itemDoubleClick', 'editLevelMarqueeRegion',
+				object => {
+					// Only allow double-click if inside a curator item boundaries.
+					if ( !selectRegionObject(object) ) return;
+					// Open the dialog to edit the sign.
+					if ( object.data.type==='sign' )
+						client.openMarquee( tool );
+				});
+
+			//--------------------------------
+			// Setup Curator Buttons
+			//--------------------------------
 			// Intercept objects panel creation event.
 			curator.register(
 				'btnCreate', subtype,
@@ -51624,6 +52161,32 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/leve
 									editorCtx.strokeRect( x-1, y-1, w+2, h+2 );
 									editorCtx.strokeStyle = 'rgba(255,0,0,1)';
 									editorCtx.strokeRect( x-2, y-2, w+4, h+4 );
+								}
+
+								//--------------------------------
+								// Highlight Hovered Region
+								//--------------------------------
+								// Draw a separate black-and-white marching-ant
+								// border around the sign or warp beneath the
+								// pointer. This remains visible over either the
+								// red sign outline or yellow warp outline.
+								if ( item===hovered ) {
+									const hoverOffset = (e.tickCount*0.5) % 8;
+
+									editorCtx.globalCompositeOperation = 'source-over';
+									editorCtx.lineWidth = 1;
+									editorCtx.setLineDash( [4,4] );
+
+									// Draw the dark half of the marching ants.
+									editorCtx.strokeStyle = '#000';
+									editorCtx.lineDashOffset = -hoverOffset;
+									editorCtx.strokeRect( x-4, y-4, w+8, h+8 );
+
+									// Offset the light half to alternate with
+									// the black dashes as the ticker advances.
+									editorCtx.strokeStyle = '#fff';
+									editorCtx.lineDashOffset = -(hoverOffset+4);
+									editorCtx.strokeRect( x-4, y-4, w+8, h+8 );
 								}
 								// Restore the context.
 								editorCtx.restore();
@@ -57635,16 +58198,10 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 // JestToolEntities Class
 //-------------------------
 // This class frames an [object] that serves as a base usable tool.
-class JestToolEntities extends JestTool {
+class JestToolEntities extends JestToolCurator {
 	// UI handling properties
 	toolbar     = null;         // [object] JestToolbar for buttons
 	imageSelect = null;         // JestInputFileSelect [object] for sprite image(s).
-
-	// Canvas target
-	target      = null;         // [ElementCanvas] workspace canvas
-	// Entity selection
-	selected    = null;         // [JestCuratorObject|null] selected entity
-	hovered     = null;         // [JestCuratorObject|null] hovered entity
 	// Dragging measurements
 	dragStartX  = null;         // [number] original entity X
 	dragStartY  = null;         // [number] original entity Y
@@ -57693,32 +58250,6 @@ class JestToolEntities extends JestTool {
 	}
 
 	//---------------------------------
-	// Set Target
-	//---------------------------------
-	// Assign the workspace canvas.
-	// RETURNS: [boolean].
-	// * target - [ElementCanvas] canvas to interact with
-	setTarget( target ) {
-		//--------------------------------
-		// Validate Target
-		//--------------------------------
-		if ( !(target instanceof ElementCanvas) ) {
-			console.warn( 'Entities target must be an ElementCanvas.' );
-			return false;
-		}
-		// Cannot change canvas during interaction.
-		if ( this.skim('enabled') || this.skim('mode')==='dragging' ) {
-			console.warn( 'Entities cannot change target while enabled.' );
-			return false;
-		}
-		//--------------------------------
-		// Store Target
-		//--------------------------------
-		this.target = target;
-		return true;
-	}
-
-	//---------------------------------
 	// Enable & Disable
 	//---------------------------------
 	// Enable the entities tool.
@@ -57729,6 +58260,7 @@ class JestToolEntities extends JestTool {
 		// Add event listener(s)
 		this.jot( 'enabled', true ); // enable entities
 		this.reset(); // reset the tool
+		return true;  // success
 	}
 
 	// Disable the entities tool.
@@ -57742,7 +58274,7 @@ class JestToolEntities extends JestTool {
 		this.removeTargetListeners();
 		this.removeGlobalListeners();
 		this.jot( 'enabled', false );
-		this.updateCursor(); // update cursor
+		this.updateItemCursor(); // update cursor
 		return true;
 	}
 
@@ -57761,35 +58293,38 @@ class JestToolEntities extends JestTool {
 		//--------------------------------
 		// Clear Selection
 		//--------------------------------
-		this.selected		= null;
-		this.dragStartX		= null;
-		this.dragStartY		= null;
-		this.grabOffsetX	= 0;
-		this.grabOffsetY	= 0;
-		this.moved			= false;
-		this.hovered		= null;
+		this.dragStartX  = null;
+		this.dragStartY  = null;
+		this.grabOffsetX = 0;
+		this.grabOffsetY = 0;
+		this.moved       = false;
+		this.hovered     = null;
+		this.selected    = null;
 		// Return to idle mode.
 		this.jot( 'mode', 'empty' );
 
 		//--------------------------------
-		// Register Mouse Listener
+		// Register Mouse Listeners
 		//--------------------------------
-		// If canvas is accessible & tool is enabled.
+		// Install curator-item interaction only when a canvas exists and
+		// the Entities tool currently owns input.
 		if ( this.target && this.skim('enabled') ) {
-			// Set mousedown mouse event.
+			// Select the entity and begin a possible drag.
 			this.target.register(
 				'mousedown', 'entitySelectStart',
 				e=>this.checkClick(e), 'dom'
 				);
-			// Set mousedown mouse event.
+
+			// Open the selected entity's larger editor.
 			this.target.register(
 				'dblclick', 'entityDoubleClick',
-				e=>this.checkDoubleClick(e), 'dom'
+				e=>this.checkItemDoubleClick(e), 'dom'
 				);
-			// Set mousemove event (for hover detection).
+
+			// Track the entity currently beneath the pointer.
 			this.target.register(
 				'mousemove', 'entityHover',
-				e=>this.updateCursor(e), 'dom'
+				e=>this.updateItemCursor(e), 'dom'
 				);
 		}
 
@@ -57797,249 +58332,6 @@ class JestToolEntities extends JestTool {
 		// Emit Reset Event
 		//--------------------------------
 		this.emit( 'reset', null, this );
-	}
-
-	//-------------------------
-	// Selection Method(s)
-	//-------------------------
-	// Check whether the user clicked an entity.
-	// RETURNS: [void].
-	// * e - [MouseEvent] mouse event
-	checkClick( e ) {
-		//--------------------------------
-		// Validate Interaction
-		//--------------------------------
-		if ( !this.skim('enabled') ) return;
-		if ( this.skim('mode')==='dragging' ) return;
-		if ( e.button!==0 ) return;
-		//--------------------------------
-		// Check Keyboard Modifiers
-		//--------------------------------
-		// Determine if shift key is pressed.
-		const add    = e.shiftKey;
-		// Check for alt/option key.
-		const sub    = e.altKey;
-		//--------------------------------
-		// Calculate Mouse Position
-		//--------------------------------
-		const mouse  = this.target.mousePos( e );
-		// Ignore preview clicks before selecting or deselecting a Hook.
-		if ( !this.target.containsRinkPoint(mouse) ) return;
-		//--------------------------------
-		// Find Clicked Entity
-		//--------------------------------
-		const object = this.getEntityAt( mouse.x, mouse.y );
-		// Clicking empty space deselects.
-		if ( !object ) {
-			this.deselect();
-			return;
-		}
-		//--------------------------------
-		// Select Entity
-		//--------------------------------
-		this.select( e, object );
-		//--------------------------------
-		// Begin Dragging
-		//--------------------------------
-		this.startDragEntity( e );
-	}
-
-	//-------------------------
-	// Selection Method(s)
-	//-------------------------
-	// Check whether the user double-clicked an entity.
-	// RETURNS: [void].
-	// * e - [MouseEvent] mouse event
-	checkDoubleClick( e ) {
-		//--------------------------------
-		// Validate Interaction
-		//--------------------------------
-		if ( !this.skim('enabled') ) return;
-		if ( this.skim('mode')==='dragging' ) return;
-		if ( e.button!==0 ) return;
-		//--------------------------------
-		// Calculate Mouse Position
-		//--------------------------------
-		// Check mouse click position coordinates.
-		const mouse  = this.target.mousePos( e );
-		// Ignore preview clicks before selecting or deselecting a Hook.
-		if ( !this.target.containsRinkPoint(mouse) ) return;
-		//--------------------------------
-		// Find Clicked Entity
-		//--------------------------------
-		// Check if a recognized accessible entity has been double-clicked.
-		const object = this.getEntityAt( mouse.x, mouse.y );
-		if ( !object ) return;
-		//--------------------------------
-		// Emit Double-Click Event
-		//--------------------------------
-		// Emit the event signifying the object has been double-clicked.
-		this.emit( 'doubleclick', null, object );
-	}
-
-	//-------------------------
-	// Entity Hover Handling
-	//-------------------------
-	// Update the cursor according to the entity beneath it.
-	// * e - [MouseEvent] mouse event
-	updateCursor( e=null ) {
-	    //--------------------------------
-	    // Validate Tool State
-	    //--------------------------------
-		// Require target to be available.
-	    if ( !this.target ) return;
-	    // Access the actual canvas element.
-	    const canvas = this.target.el;
-
-	    // Restore cursor when disabled.
-	    if ( !this.skim('enabled') ) {
-			this.hovered = null;
-	        canvas.style.cursor = '';
-			return; // finished
-	    }
-
-	    //--------------------------------
-	    // Determine Hovered Entity
-	    //--------------------------------
-		// Get current tool mode.
-	    const mode = this.skim( 'mode' );
-
-	    // Dragging takes priority.
-	    if ( mode==='dragging' ) {
-			this.hovered = this.selected;
-	        canvas.style.cursor = 'grabbing';
-	        return; // finished
-	    }
-
-		// Find the entity beneath the mouse.
-		let object = null;
-	    if ( e ) {
-			// Check if mouse is hovering, grabbing, etc.
-		    const mouse  = this.target.mousePos( e );
-			// Hit-test Hooks only within the permittable rink.
-			if ( this.target.containsRinkPoint(mouse) )
-				object   = this.getEntityAt( mouse.x, mouse.y );
-	    }
-
-		//--------------------------------
-	    // Update Hover State
-	    //--------------------------------
-		// Emit new hover-over event.
-	    if ( this.hovered!==object ) {
-	        this.hovered = object;
-	        this.emit( 'hover', null, object );
-	    }
-
-	    // Update cursor.
-	    canvas.style.cursor = object ? 'grab' : '';
-	}
-
-	// Find the uppermost entity under the cursor.
-	// RETURNS: [JestCuratorObject|null].
-	// * x,y - [number] mouse position in canvas pixels
-	getEntityAt( x, y ) {
-		//--------------------------------
-		// Request Entity Objects
-		//--------------------------------
-		// Plugin supplies the current level's entities.
-		const items = [];
-		this.emit( 'getEntities', null, items );
-
-		//--------------------------------
-		// Check Entity Bounds
-		//--------------------------------
-		// Reverse order prioritizes the topmost drawn entity.
-		for ( let i=items.length-1; i>=0; i-- ) {
-			// Access curator item returned from getEntities() hook.
-			const object = items[i];
-			const data   = object?.data;
-
-			//--------------------------------
-			// Resolve Entity Dimensions
-			//--------------------------------
-			const image  = data?.image;
-
-			// Check whether the entity image is ready.
-			const valid  = Boolean( image?.canvas && image.skim('image')==='drawn' );
-
-			// Skip hidden objects.
-			if ( object.skim('visible')===false ) continue;
-
-			// Convert entity coordinates into pixels.
-			const units  = this.anchor.units;
-			const bx     = Number(data.x) * units;
-			const by     = Number(data.y) * units;
-
-			// Notes use the dedicated 32x32 editor marker.
-			const defaultWidth  = data?.type==='note' ? 32 : 45;
-			const defaultHeight = data?.type==='note' ? 32 : 48;
-			const bw     = valid ? image.canvas.width  : defaultWidth;
-			const bh     = valid ? image.canvas.height : defaultHeight;
-
-			// Require valid bounds.
-			if ( ![bx,by,bw,bh].every(Number.isFinite) )
-				continue; // skip
-
-			//--------------------------------
-			// Check Point Intersection
-			//--------------------------------
-			if ( x>=bx && x<bx+bw
-				 && y>=by && y<by+bh )
-				return object;
-		}
-		return null;
-	}
-
-	// Select an entity object.
-	// RETURNS: [boolean].
-	// * e		- [MouseEvent] mouse event
-	// * object	- [JestCuratorObject] entity to select
-	select( e=null, object=null ) {
-		//--------------------------------
-		// Require Valid Item to Select
-		//--------------------------------
-		// Object must be set.
-		if ( !object ) return false;
-		//--------------------------------
-		// Store Selection
-		//--------------------------------
-		// Store item as selected.
-		this.selected	= object;
-		// Change mode to selected.
-		this.jot( 'mode', 'selected' );
-		//--------------------------------
-		// Emit Selection Event
-		//--------------------------------
-		// Emit a new selected item event.
-		this.emit( 'selected', null, object );
-		this.updateCursor( e ); // update cursor
-		return true;
-	}
-
-	// Clear the current entity selection.
-	// RETURNS: [void].
-	deselect() {
-		//--------------------------------
-		// Mode Gatekeep
-		//--------------------------------
-		// Do not interrupt an active drag.
-		if ( this.skim('mode')==='dragging' ) return;
-		const previous = this.selected;
-
-		//--------------------------------
-		// Clear Selection
-		//--------------------------------
-		// Clear selection.
-		this.selected = null;
-
-		//--------------------------------
-		// Switch Mode & Emit Event
-		//--------------------------------
-		// Switch mode to empty.
-		this.jot( 'mode', 'empty' );
-		// Notify plugin.
-		if ( previous ) // if deselecting, emit event
-			this.emit( 'deselected', null, previous );
 	}
 
 	//-----------------------------
@@ -58078,7 +58370,7 @@ class JestToolEntities extends JestTool {
 		// Change Mode
 		//--------------------------------
 		this.jot( 'mode', 'dragging' );
-		this.updateCursor(); // update cursor
+		this.updateItemCursor(); // update cursor
 
 		//--------------------------------
 		// Add Event Listeners
@@ -58195,7 +58487,7 @@ class JestToolEntities extends JestTool {
 		this.moved      = false;
 		this.dragStartX = null;
 		this.dragStartY = null;
-		this.updateCursor( e ); // update cursor
+		this.updateItemCursor( e ); // update cursor
 	}
 
 	//------------------------------
@@ -58210,6 +58502,181 @@ class JestToolEntities extends JestTool {
 			axisLock  : !!( e.shiftKey && !e.altKey ),
 			duplicate : !!( e.altKey && !e.shiftKey )
 			};
+	}
+
+	//-------------------------
+	// Selection Method(s)
+	//-------------------------
+	// Check whether the user pressed an entity and begin dragging it.
+	// RETURNS: [JestCuratorObject|null] clicked entity or null.
+	// * e - [MouseEvent] mouse-down event.
+	checkClick( e ) {
+		//--------------------------------
+		// Validate Entity Interaction
+		//--------------------------------
+		// Do not begin a second selection while a drag is active.
+		if ( this.skim('mode')==='dragging' )
+			return null;
+
+		//--------------------------------
+		// Run Shared Curator Hit Testing
+		//--------------------------------
+		// Calling super is essential. Calling this.checkClick() here caused
+		// the original infinite recursion at line 330.
+		const object = super.checkItemClick( e, true );
+		if ( !object ) return null;
+
+		//--------------------------------
+		// Begin Entity Drag
+		//--------------------------------
+		// The shared method has already committed item selection and emitted
+		// itemSelected. The selected entity can now become draggable.
+		this.startDragEntity( e );
+		return object;
+	}
+
+	//---------------------------------
+	// Set Target
+	//---------------------------------
+	// Assign the workspace canvas.
+	// RETURNS: [boolean].
+	// * target - [ElementCanvas] canvas to interact with
+	setTarget( target ) {
+		//--------------------------------
+		// Validate Mode
+		//--------------------------------
+		// Cannot change canvas during interaction.
+		if ( this.skim('enabled') || this.skim('mode')==='dragging' ) {
+			console.warn( 'Entities cannot change target while enabled.' );
+			return false; // abort
+		}
+		//--------------------------------
+		// Call Parent setTarget()
+		//--------------------------------
+		// Immediately return the parent's call to setTarget().
+		return super.setTarget( target );
+	}
+
+	// Calculate one entity's hit-test rectangle.
+	// RETURNS: [object|null] { x, y, w, h } in canvas pixels.
+	// * object - [JestCuratorObject] entity being measured.
+	getItemBounds( object ) {
+		const data = object?.data;
+		if ( !data ) return null;
+
+		//--------------------------------
+		// Resolve Entity Image
+		//--------------------------------
+		const image = data.image;
+		const valid = Boolean(
+			image?.canvas &&
+			image.skim('image')==='drawn'
+			);
+
+		//--------------------------------
+		// Calculate Canvas Position
+		//--------------------------------
+		const units = this.anchor.units;
+		const x     = Number( data.x ) * units;
+		const y     = Number( data.y ) * units;
+
+		//--------------------------------
+		// Calculate Entity Dimensions
+		//--------------------------------
+		// Notes use the dedicated 32x32 marker. Hooks without a loaded
+		// custom image use the existing fallback NPC dimensions.
+		const fallbackWidth  = data.type==='note' ? 32 : 45;
+		const fallbackHeight = data.type==='note' ? 32 : 48;
+		const w = valid ? image.canvas.width  : fallbackWidth;
+		const h = valid ? image.canvas.height : fallbackHeight;
+
+		// The shared JestToolCurator method performs the final validation
+		// and point-versus-rectangle comparison.
+		return { x, y, w, h };
+	}
+
+	// Determine whether an entity curator object may receive input.
+	// RETURNS: [boolean] true when interaction is allowed.
+	// * e - [MouseEvent|null] current mouse event.
+	canInteractWithItems( e=null ) {
+		// Require the shared curator conditions first.
+		if ( !super.canInteractWithItems(e) )
+			return false; // abort
+
+		// An active drag owns the mouse until endDragEntity() finishes.
+		return this.skim('mode')!=='dragging';
+	}
+
+	// Update entity hover and cursor state.
+	// RETURNS: [JestCuratorObject|null] hovered or dragged object.
+	// * e - [MouseEvent|null] current mouse event.
+	updateItemCursor( e=null ) {
+		//--------------------------------
+		// Preserve Drag Cursor
+		//--------------------------------
+		if ( this.skim('mode')==='dragging' ) {
+			this.hovered = this.selected;
+
+			// Use the actual target canvas; the former implementation used
+			// an undefined local variable named canvas.
+			if ( this.target?.el )
+				this.target.el.style.cursor = 'grabbing';
+
+			return this.selected;
+		}
+
+		//--------------------------------
+		// Use Shared Hover Detection
+		//--------------------------------
+		return super.updateItemCursor( e, true );
+	}
+
+	// Select an entity object.
+	// RETURNS: [JestCuratorObject|false] selected object or false.
+	// * e      - [MouseEvent|null] source event.
+	// * object - [JestCuratorObject] entity to select.
+	selectItem( e=null, object=null ) {
+		if ( !object ) return false; // abort
+
+		//--------------------------------
+		// Set Mode Before Emitting
+		//--------------------------------
+		// itemSelected listeners must see the completed "selected" mode.
+		this.jot( 'mode', 'selected' );
+
+		// The parent commits the object and emits itemSelected.
+		return super.selectItem( e, object );
+	}
+
+	// Clear the current entity selection.
+	// RETURNS: [JestCuratorObject|null] previous object or null.
+	deselectItem() {
+		// Do not interrupt an active entity drag.
+		if ( this.skim('mode')==='dragging' )
+			return null; // abort
+
+		//--------------------------------
+		// Set Mode Before Emitting
+		//--------------------------------
+		// itemDeselected listeners must see the completed "empty" mode.
+		this.jot( 'mode', 'empty' );
+
+		// The parent deselects any item and emits event.
+		return super.deselectItem();
+	}
+
+	//--------------------------------
+	// Compatibility Methods
+	//--------------------------------
+	// Preserve existing callers such as tool.select(null,object) without
+	// forcing the Entities plugin to change every programmatic selection.
+	select( e=null, object=null ) {
+		return this.selectItem( e, object );
+	}
+
+	// Preserve existing delete and reset callers using tool.deselect().
+	deselect() {
+		return this.deselectItem();
 	}
 
 	//-------------------------
@@ -58572,7 +59039,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Supply visible entity hooks for mouse interaction.
 			tool.register(
-				'getEntities', 'curatorHooks',
+				'getItems', 'curatorHooks',
 				( items ) => {
 					// Require an active level.
 					const s = client.getFileStatus( tool, true );
@@ -58599,7 +59066,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Select the clicked entity in the curator.
 			tool.register(
-				'doubleclick', 'openEntity',
+				'itemDoubleClick', 'openEntity',
 				( object ) => {
 					// Require a valid object.
 					if ( !object ) return;
@@ -58612,7 +59079,7 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/entities/ent
 			//--------------------------------
 			// Select the clicked entity in the curator.
 			tool.register(
-				'selected', 'curatorSelect',
+				'itemSelected', 'curatorSelect',
 				( object ) => {
 					// Require a valid object.
 					if ( !object ) return;

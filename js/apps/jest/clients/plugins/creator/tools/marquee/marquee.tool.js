@@ -9,12 +9,11 @@ console.log( 'jestAlert: js/apps/jest/clients/plugins/creator/tools/marquee/marq
 // JestToolMarquee Class
 //-------------------------
 // This class frames an [object] that serves as a base usable tool.
-class JestToolMarquee extends JestTool {
+class JestToolMarquee extends JestToolCurator {
 	// Object propert(ies)
-	target        = null;       // [object] ElementCanvas for drawing.
 	tracer        = null;       // [object] Anchor used for active tracing.
 	// New Selection Region Stack
-	multiselect = true;         // [bool] Whether multiselection is possible (add/subtract).
+	multiselect   = true;       // [bool] Whether multiselection is possible (add/subtract).
 	rects         = [];         // List of all additive and subtractive selections
 	bounds        = null;       // [object] of total rect(s) boundaries.
 	mask          = null;       // 2d [array] of mask using add/subtract rect(s).
@@ -75,22 +74,23 @@ class JestToolMarquee extends JestTool {
 	// Set Marquee Drawing Target
 	//---------------------------------
 	// Set the canvas [object] to make selectable.
-	// RETURNS: [void]
-	// * target		- [ElementCanvas] The target to allow selectability on.
+	// RETURNS: [boolean].
+	// * target - [ElementCanvas] canvas to interact with
 	setTarget( target ) {
+		//--------------------------------
+		// Validate Mode
+		//--------------------------------
 		// If no selection is made, return null.
-		const enabled	= this.skim( 'enabled' );
-		const mode		= this.skim( 'mode' );
+		const enabled  = this.skim( 'enabled' );
+		const mode     = this.skim( 'mode' );
 		if ( enabled || mode!=='empty' ) {
 			console.warn( `Marquee cannot change target while enabled or active.` );
 		}
-		// Validate argument(s)
-		if ( !(target instanceof ElementCanvas) ) {
-			console.warn( `Argument "canvas" must be of type ElementCanvas.` );
-			return false; // failed
-		}
-		// Continue to set the canvas.
-		this.target	= target;
+		//--------------------------------
+		// Call Parent setTarget()
+		//--------------------------------
+		// Immediately return the parent's call to setTarget().
+		return super.setTarget( target );
 	}
 
 	//---------------------------------
@@ -165,6 +165,7 @@ class JestToolMarquee extends JestTool {
 		//-------------------------
 		const previous	= this.getSelectionState();
 		this.deselect( drop );			// deselect if selected
+
 		//-------------------------
 		// Reset Selection
 		//-------------------------
@@ -174,21 +175,25 @@ class JestToolMarquee extends JestTool {
 		this.anchor.resize( 0, 0 );		// set anchor size to 0x0
 		this.tracer.move( 0, 0 );		// move tracer to origin
 		this.tracer.resize( 0, 0 );		// set tracer size to 0x0
+
 		// Empty contents.
 		this.rects		= [];			// reset selections
 		this.bounds		= null;			// reset selection boundaries
 		this.layerId	= null;			// capture layer id
 		this.mask		= null;			// reset mask
 		this.contents	= null;			// reset contents to [null]
+
 		// Reset the transform controls.
 		this.transform  = null;
 		this.transformDrag = null;
+
 		//-------------------------
 		// Remove Event Listener(s)
 		//-------------------------
 		// Tear down all listener(s).
 		this.removeTargetListeners();	// remove target events
 		this.removeGlobalListeners();	// remove window events
+
 		//-------------------------
 		// Add Event Listener(s)
 		//-------------------------
@@ -198,6 +203,26 @@ class JestToolMarquee extends JestTool {
 		// Update the cursor when the pointer moves over the canvas.
 		this.target.register(
 			'mousemove', 'transformCursor', e=>this.updateTransformCursor(e), 'dom' );
+
+		//--------------------------------
+		// Add Canvas Event Listeners
+		//--------------------------------
+		// Install one mousedown listener only. checkClick() will first test
+		// curator regions and then fall through to ordinary tile selection.
+		if ( this.target && this.skim('enabled') ) {
+			// Use the same cursor handler for curator regions and transform
+			// handles so two mousemove listeners cannot overwrite each
+			// other's CSS cursor.
+			this.target.register(
+				'mousemove', 'marqueeCursor', e=>this.updateCursor(e), 'dom' );
+
+			// Double-clicking a recognized curator region emits the shared
+			// itemDoubleClick event.
+			this.target.register(
+				'dblclick', 'definedMarqueeDoubleClick',
+				e=>this.checkItemDoubleClick(e), 'dom' );
+		}
+
 		//-------------------------
 		// Emit Reset Event
 		//-------------------------
@@ -245,6 +270,18 @@ class JestToolMarquee extends JestTool {
 		// The helper returns true when the operation must be canceled.
 		if ( this.client.alertToolBlocked(this,'begin marquee selection') )
 			return; // tool unavailable
+
+		//--------------------------------
+		// Check Defined Curator Regions
+		//--------------------------------
+		// Give signs and warps first refusal on this click.
+		// Empty space does not clear the curator sidebar selection
+		// because it must continue into the ordinary marquee selection.
+		const item = super.checkItemClick( e, false );
+
+		// A curator region consumed the click. Do not start, float, drop,
+		// resize, or otherwise alter the existing tile marquee.
+		if ( item ) return item;
 
 		//-------------------------
 		// Calibrate Mode
@@ -1020,7 +1057,7 @@ class JestToolMarquee extends JestTool {
 		// from changing, so the displayed bounds always match the selection.
 		const width  = this.anchor.width;
 		const height = this.anchor.height;
-		
+
 		this.client.reportLevelCoordinates?.({
 			mode   : 'dragging',
 			x      : this.anchor.x,
@@ -1569,6 +1606,77 @@ class JestToolMarquee extends JestTool {
 	}
 
 	//--------------------------------
+	// Curator Region Interaction
+	//--------------------------------
+	// Determine whether defined signs and warps can receive input.
+	// RETURNS: [boolean] true when curator-region input is safe.
+	// * e - [MouseEvent|null] current mouse event.
+	canInteractWithItems( e=null ) {
+		// Require the standard target and enabled-state conditions.
+		if ( !super.canInteractWithItems(e) )
+			return false; // abort
+
+		// Do not steal input from an operation that already owns the mouse.
+		// A completed "selected" tile marquee is allowed: clicking a defined
+		// region selects that region without changing the tile marquee.
+		const mode = this.skim( 'mode' );
+		return !['selecting','floating','dragging','transforming'].includes( mode );
+	}
+
+	// Calculate one sign or warp region's canvas-pixel rectangle.
+	// RETURNS: [object|null] { x, y, w, h } in canvas pixels.
+	// * object - [JestCuratorObject] defined marquee region.
+	getItemBounds( object ) {
+		const data = object?.data;
+		if ( !data ) return null;
+
+		// Only saved sign and warp regions are canvas-interactive here.
+		if ( !['sign','warp'].includes(data.type) )
+			return null;
+
+		//--------------------------------
+		// Convert Tile Units to Pixels
+		//--------------------------------
+		const units = this.anchor.units;
+		const x     = Number( data.x ) * units;
+		const y     = Number( data.y ) * units;
+		const w     = Number( data.w ?? 4 ) * units;
+		const h     = Number( data.h ?? 4 ) * units;
+
+		return { x, y, w, h };
+	}
+
+	// Update the marquee canvas cursor.
+	//
+	// Defined regions take precedence over transform handles. If there is
+	// no curator region beneath the pointer, the existing transform cursor
+	// implementation decides whether a resize cursor should appear.
+	//
+	// RETURNS: [JestCuratorObject|null] hovered curator region or null.
+	// * e - [MouseEvent|null] current mouse event.
+	updateCursor( e=null ) {
+		//--------------------------------
+		// Check Curator Region
+		//--------------------------------
+		// Suppress the base class's automatic cursor because this composite
+		// tool must still consider marquee transform handles.
+		const object = super.updateItemCursor( e, false );
+
+		if ( object ) {
+			if ( this.target?.el )
+				this.target.el.style.cursor = 'pointer';
+
+			return object;
+		}
+
+		//--------------------------------
+		// Check Transform Handle
+		//--------------------------------
+		this.updateTransformCursor( e );
+		return null;
+	}
+
+	//--------------------------------
 	// Get Target Grid Size
 	//--------------------------------
 	// RETURNS: [object] Editable tile counts as { cols, rows }.
@@ -1594,6 +1702,11 @@ class JestToolMarquee extends JestTool {
 		this.target.unregister( 'mousemove', 'transforming' );
 		// Remove the transform cursor hover listener.
 		this.target.unregister( 'mousemove', 'transformCursor' );
+
+		// Remove the unified marquee/curator cursor listener.
+		this.target.unregister( 'mousemove', 'marqueeCursor' );
+		// Remove defined-region double-click handling.
+		this.target.unregister( 'dblclick', 'definedMarqueeDoubleClick' );
 	}
 
 	// Remove window listener(s).

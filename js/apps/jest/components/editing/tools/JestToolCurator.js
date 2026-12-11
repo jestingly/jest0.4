@@ -57,9 +57,8 @@ class JestToolCurator extends JestTool {
 	// * e - [MouseEvent|null] current mouse event.
 	canInteractWithItems( e=null ) {
 		// Require both an active canvas and an enabled tool.
-		if ( !this.target ) return false;
-		if ( !this.skim('enabled') ) return false;
-
+		if ( !this.target ) return false; // abort
+		if ( !this.skim('enabled') ) return false; // abort
 		return true; // interaction allowed
 	}
 
@@ -89,7 +88,7 @@ class JestToolCurator extends JestTool {
 
 		// Ignore preview and neighboring-canvas areas outside the editable rink.
 		if ( !this.target.containsRinkPoint(mouse) )
-			return null;
+			return null; // abort
 
 		//--------------------------------
 		// Find Curator Object
@@ -111,7 +110,7 @@ class JestToolCurator extends JestTool {
 		// selectItem() is dynamically dispatched so an inheriting tool can
 		// set its mode before the itemSelected event is emitted.
 		if ( !this.selectItem(e,object) )
-			return null;
+			return null; // abort
 
 		return object;
 	}
@@ -136,13 +135,13 @@ class JestToolCurator extends JestTool {
 
 		// Do not interact with previews outside the editable rink.
 		if ( !this.target.containsRinkPoint(mouse) )
-			return null;
+			return null; // abort
 
 		//--------------------------------
 		// Find Curator Object
 		//--------------------------------
 		const object = this.getItemAt( mouse.x, mouse.y );
-		if ( !object ) return null;
+		if ( !object ) return null; // abort
 
 		//--------------------------------
 		// Synchronize Selection
@@ -157,7 +156,6 @@ class JestToolCurator extends JestTool {
 		//--------------------------------
 		// Do not use "doubleclick": specialized tools may already use it.
 		this.emit( 'itemDoubleClick', null, object );
-
 		return object;
 	}
 
@@ -172,8 +170,8 @@ class JestToolCurator extends JestTool {
 		//--------------------------------
 		// Validate Target
 		//--------------------------------
+		// Check if the current target exists.
 		if ( !this.target?.el ) return null;
-
 		const canvas = this.target.el;
 
 		//--------------------------------
@@ -182,8 +180,7 @@ class JestToolCurator extends JestTool {
 		if ( !this.canInteractWithItems(e) ) {
 			this.clearItemHover();
 
-			// A composite tool such as marquee may allow another cursor
-			// routine to decide the cursor after this method returns.
+			// Allow another cursor routine to decide cursor.
 			if ( applyCursor )
 				canvas.style.cursor = '';
 
@@ -206,11 +203,9 @@ class JestToolCurator extends JestTool {
 		//--------------------------------
 		// Update Hover State
 		//--------------------------------
+		// Trigger item hovered event.
 		if ( this.hovered!==object ) {
 			this.hovered = object;
-
-			// Use a namespaced event so this cannot collide with another
-			// kind of hover event owned by the specialized tool.
 			this.emit( 'itemHover', null, object );
 		}
 
@@ -219,20 +214,19 @@ class JestToolCurator extends JestTool {
 		//--------------------------------
 		if ( applyCursor )
 			canvas.style.cursor = object ? 'pointer' : '';
-
 		return object;
 	}
 
 	// Clear the current curator-object hover state.
 	// RETURNS: [JestCuratorObject|null] previously hovered object.
 	clearItemHover() {
+		// Log previous hovered item, then clear hovered.
 		const previous = this.hovered;
 		this.hovered   = null;
 
-		// Notify listeners only when the hover state actually changed.
+		// Notify listeners when the hover state changes.
 		if ( previous )
 			this.emit( 'itemHover', null, null );
-
 		return previous;
 	}
 
@@ -242,12 +236,9 @@ class JestToolCurator extends JestTool {
 	// Request the curator objects supplied by the active tool plugin.
 	// RETURNS: [array<JestCuratorObject>] available curator objects.
 	getItems() {
-		const items = [];
-
-		// Use a generic event name. The old "getEntities" name prevented
-		// non-entity tools from using the same interaction implementation.
+		// Emit the get items event.
+		const items = []; // generic items
 		this.emit( 'getItems', null, items );
-
 		return items;
 	}
 
@@ -255,10 +246,6 @@ class JestToolCurator extends JestTool {
 	// Curator Item Bounds
 	//---------------------------------
 	// Return one curator object's canvas-pixel rectangle.
-	//
-	// Specialized tools override this method because an entity image and a
-	// marquee region derive their dimensions from different data.
-	//
 	// RETURNS: [object|null] { x, y, w, h } in canvas pixels.
 	// * object - [JestCuratorObject] object being measured.
 	getItemBounds( object ) {
@@ -315,16 +302,12 @@ class JestToolCurator extends JestTool {
 		//--------------------------------
 		// Commit State Before Emitting
 		//--------------------------------
-		// Every state write occurs before itemSelected. Event listeners
-		// therefore observe the completed selection, and no later write
-		// unexpectedly overrides a listener's decision.
+		// Every state write occurs before itemSelected.
 		this.selected = object;
 		this.hovered  = object;
 
-		// The event is deliberately not named "selected", because marquee
-		// already emits "selected" for a completed tile-region selection.
+		// Emit an item selected event.
 		this.emit( 'itemSelected', null, object );
-
 		return object;
 	}
 

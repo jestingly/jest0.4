@@ -189,11 +189,13 @@ class JestToolEntities extends JestToolCurator {
 		// Add a listener for when the mouse moves.
 		this.target.register(
 			'mousemove', 'entityDragging',
-			e=>this.dragEntity(e), 'window' );
+			e=>this.dragEntity(e), 'window'
+			);
 		// Add a listener for all mouse-up event(s).
 		this.target.register(
 			jsos.mouseUps, 'entityDragged',
-			e=>this.endDragEntity(e), 'window' );
+			e=>this.endDragEntity(e), 'window'
+			);
 
 		//--------------------------------
 		// Emit Drag Start
@@ -219,8 +221,8 @@ class JestToolEntities extends JestToolCurator {
 		//--------------------------------
 		// Calculate New Coordinates
 		//--------------------------------
-		const mouse	= this.target.mousePos( e );
-		const units	= this.anchor.units;
+		const mouse	 = this.target.mousePos( e );
+		const units  = this.anchor.units;
 		// Convert pixel position to level coordinates.
 		let x = (mouse.x-this.grabOffsetX) / units;
 		let y = (mouse.y-this.grabOffsetY) / units;
@@ -272,7 +274,7 @@ class JestToolEntities extends JestToolCurator {
 		// Validate Dragging State
 		//--------------------------------
 		if ( this.skim('mode')!=='dragging' ) return;
-		const object	= this.selected;
+		const object = this.selected;
 		//--------------------------------
 		// Remove Event Listeners
 		//--------------------------------
@@ -327,7 +329,7 @@ class JestToolEntities extends JestToolCurator {
 		//--------------------------------
 		// Do not begin a second selection while a drag is active.
 		if ( this.skim('mode')==='dragging' )
-			return null;
+			return null; // abort
 
 		//--------------------------------
 		// Run Shared Curator Hit Testing
